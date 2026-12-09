@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [dev, main, 'release/**']
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  SOLUTION: Src/Dentology/Dentology.sln
+
+jobs:
+  api:
+    name: API (lint + build + tests + Newman)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore $SOLUTION
+
+      - name: Lint
+        run: dotnet format $SOLUTION --verify-no-changes --no-restore
+
+      - name: Build
+        run: dotnet build $SOLUTION -c Release --no-restore
+
+      - name: Unit and integration tests
+        run: >
+          dotnet test $SOLUTION -c Release --no-build
+          --filter "FullyQualifiedName!~Dentology.Client.Tests"
+          --collect:"XPlat Code Coverage" --results-directory TestResults/api
+
+      - name: Start API
+        run: |
+          dotnet run --project Src/Dentology/Dentology.API -c Release --no-build --urls http://localhost:5114 &
+          for i in $(seq 1 30); do curl -sf http://localhost:5114/health && exit 0; sleep 1; done
+          echo "API did not start" && exit 1
+
+      - name: Newman (Postman contract tests)
+        run: >
+          npx --yes newman@6 run Tests/Postman/Dentology.postman_collection.json
+          -e Tests/Postman/local.postman_environment.json
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-api
+          path: TestResults/api
+
+  client:
+    name: Client (lint + publish + bUnit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: |
+          dotnet restore Src/Dentology/Dentology.Client
+          dotnet restore Tests/Dentology.Client.Tests
+
+      - name: Lint
+        run: |
+          dotnet format Src/Dentology/Dentology.Client --verify-no-changes --no-restore
+          dotnet format Tests/Dentology.Client.Tests --verify-no-changes --no-restore
+
+      - name: Publish (trimmed, compressed)
+        run: dotnet publish Src/Dentology/Dentology.Client -c Release --no-restore -o publish/client
+
+      - name: bUnit tests
+        run: >
+          dotnet test Tests/Dentology.Client.Tests -c Release --no-restore
+          --collect:"XPlat Code Coverage" --results-directory TestResults/client
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-client
+          path: TestResults/client
