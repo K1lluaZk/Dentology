@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dentology.Domain\Dentology.Domain.csproj" />
+    <ProjectReference Include="..\Dentology.Persistence\Dentology.Persistence.csproj" />
+  </ItemGroup>
+
+</Project>

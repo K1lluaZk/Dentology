@@ -1,0 +1,25 @@
+using System.Globalization;
+using Dentology.Client;
+using Dentology.Client.Shared.Auth;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+
+var builder = WebAssemblyHostBuilder.CreateDefault(args);
+builder.RootComponents.Add<App>("#app");
+builder.RootComponents.Add<HeadOutlet>("head::after");
+
+// The UI is Spanish only (Dominican Republic). Text lives in Resources/*.resx.
+CultureInfo.DefaultThreadCurrentCulture = LocalizationSetup.UiCulture;
+CultureInfo.DefaultThreadCurrentUICulture = LocalizationSetup.UiCulture;
+builder.Services.AddClientLocalization();
+
+// Typed API clients are added per feature; they all point at the API base URL.
+var apiBaseUrl = builder.Configuration["ApiBaseUrl"] ?? builder.HostEnvironment.BaseAddress;
+builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(apiBaseUrl) });
+
+builder.Services.AddAuthorizationCore();
+builder.Services.AddCascadingAuthenticationState();
+builder.Services.AddScoped<AuthenticationStateProvider, JwtAuthenticationStateProvider>();
+
+await builder.Build().RunAsync();
