@@ -29,9 +29,14 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 
-    // Local SQLite database: create it / apply pending migrations on startup.
+    // Local SQLite database: apply pending migrations on startup.
+    // EF Core 11 throws if the assembly has no migrations at all, so skip until the first one exists.
     using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<DentologyDbContext>().Database.MigrateAsync();
+    var database = scope.ServiceProvider.GetRequiredService<DentologyDbContext>().Database;
+    if (database.GetMigrations().Any())
+    {
+        await database.MigrateAsync();
+    }
 }
 
 app.UseHttpsRedirection();
