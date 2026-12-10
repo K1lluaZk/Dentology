@@ -29,6 +29,35 @@ Run the client (http://localhost:5044):
 dotnet run --project Src/Dentology/Dentology.Client --launch-profile http
 ```
 
+### Sign in with demo data
+
+In Development the API creates a demo clinic ("Clínica Dental Demo", branch "Sede principal") with one
+user per role, the first time it starts on an empty database. Choose their password once with
+User Secrets (it never goes in the code or in `appsettings`), then start the API:
+
+```bash
+dotnet user-secrets set "DevSeed:Password" "Demo1234" --project Src/Dentology/Dentology.API
+```
+
+| Email | Role | Menu |
+|---|---|---|
+| `admin@dentology.local` | Admin | everything except Atención |
+| `dentista@dentology.local` | Dentist | Agenda, Sala de espera, Atención, Pacientes |
+| `recepcion@dentology.local` | Receptionist | Agenda, Sala de espera, Pacientes, Caja |
+| `asistente@dentology.local` | Assistant | Agenda, Sala de espera, Atención, Pacientes |
+
+The password needs at least 8 characters with letters and digits. If the database already has a clinic,
+nothing is seeded: delete `dentology.db` to start over.
+
+Access tokens are signed with `Jwt:SigningKey`. In Development, if it is not set, the API generates a
+random key at startup, so everyone is signed out when the API restarts. To keep sessions across restarts:
+
+```bash
+dotnet user-secrets set "Jwt:SigningKey" "<at least 32 random characters>" --project Src/Dentology/Dentology.API
+```
+
+Outside Development the API refuses to start without `Jwt:SigningKey`.
+
 ## Database
 
 SQLite, file `dentology.db` next to the API (git-ignored). In Development the API applies pending
