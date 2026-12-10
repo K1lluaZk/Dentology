@@ -6,14 +6,16 @@ Decisions: [`docs/decisions.md`](docs/decisions.md).
 ## What this is
 
 Multi-tenant web app for dental clinics: scheduling → clinical care → treatment plan → billing → follow-up.
-.NET 10 API (layered, RealEase `98ba728` structure) + Blazor WebAssembly SPA.
+.NET 11 API (layered, RealEase `98ba728` structure) + Blazor WebAssembly SPA.
+Runs locally only for now: **SQLite** database, no cloud services (see `docs/decisions.md`).
 
 ## Rules
 
 1. **Don't break what works.** Minimal, localized changes. If a change affects another module, say so in the PR before doing it.
-2. **Good practices.** Clear names, one responsibility per layer, no duplicated logic. **No secrets in code**: User Secrets / `.env` locally, Azure Key Vault in the cloud.
+2. **Good practices.** Clear names, one responsibility per layer, no duplicated logic. **No secrets in code**: use User Secrets locally.
 3. **Every new feature or bug fix ships with a test.** Run the full suite before closing a task.
 4. **Git Flow.** `main`, `dev`, `feature/<jira-id>-<description>`, `release/x.y.0`, `hotfix/x.y.z`. Never work directly on `main` or `dev`. Conventional Commits, one logical change per commit.
+   **AI agents never commit to, push to or merge into `main` or `dev`.** Work on a separate branch and push it; only the owner merges.
 5. **CI/CD.** Every PR runs lint + tests + build. No green pipeline, no merge.
 6. **No new library without a written justification** (add it to `docs/decisions.md` and the work plan §4.2 table).
 7. **Architecture.** Respect the layers below. Don't add references that skip or invert them.
@@ -24,8 +26,8 @@ Multi-tenant web app for dental clinics: scheduling → clinical care → treatm
 | Project | Responsibility | May reference |
 |---|---|---|
 | `Dentology.Domain` | Entities, `BaseEntity`, `IRepository<T>`, enums, state machines | — |
-| `Dentology.Persistence` | `DbContext`, EF configurations, migrations | Domain |
-| `Dentology.Infrastructure` | Repositories, `UnitOfWork`, exceptions, external services (Blob, WhatsApp, Email, PDF) | Domain, Persistence |
+| `Dentology.Persistence` | `DbContext` (EF Core + SQLite), EF configurations, migrations | Domain |
+| `Dentology.Infrastructure` | Repositories, `UnitOfWork`, exceptions, external services (file storage, WhatsApp, Email, PDF) | Domain, Persistence |
 | `Dentology.Application` | Use-case services, manual entity ↔ DTO mapping | Domain, Infrastructure, Contracts |
 | `Dentology.API` | Controllers, SignalR hubs, Hangfire jobs, middleware | Application, Infrastructure, Persistence, Domain |
 | `Dentology.Contracts` | DTOs shared by API and Client (DataAnnotations validation) | — |
@@ -48,7 +50,6 @@ Fixed patterns (work plan §5.3):
 dotnet build Src/Dentology/Dentology.sln
 dotnet test Src/Dentology/Dentology.sln
 dotnet format Src/Dentology/Dentology.sln --verify-no-changes
-docker compose up -d          # SQL Server + Azurite (needs .env, see .env.example)
 ```
 
 ## Definition of Done

@@ -9,6 +9,8 @@
 > **Backend architecture reference:** RealEase, original version, commit `98ba728`
 > **Working name:** `OdontoSystem` (rename before creating the repo if you want a product name)
 
+> **Update 2026-12-10:** product name is **Dentology**; for now it runs locally with **SQLite** and **no Azure**. Where this plan and [`decisions.md`](decisions.md) disagree, `decisions.md` wins.
+
 ---
 
 ## Table of Contents

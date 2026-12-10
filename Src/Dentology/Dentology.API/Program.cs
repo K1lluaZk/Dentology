@@ -1,4 +1,6 @@
 using Dentology.API.Middleware;
+using Dentology.Persistence;
+using Dentology.Persistence.Context;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,7 +10,10 @@ var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddGlobalErrorHandling();
-builder.Services.AddHealthChecks();
+var connectionString = builder.Configuration.GetConnectionString("Dentology")
+    ?? throw new InvalidOperationException("Connection string 'Dentology' is not configured.");
+builder.Services.AddPersistence(connectionString);
+builder.Services.AddHealthChecks().AddDbContextCheck<DentologyDbContext>("database");
 builder.Services.AddCors(options => options.AddPolicy(ClientCorsPolicy, policy => policy
     .WithOrigins(allowedOrigins)
     .AllowAnyHeader()
@@ -22,6 +27,10 @@ app.UseGlobalErrorHandling();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+
+    // Local SQLite database: create it if missing and apply pending migrations.
+    using var scope = app.Services.CreateScope();
+    await scope.ServiceProvider.GetRequiredService<DentologyDbContext>().Database.InitializeAsync();
 }
 
 app.UseHttpsRedirection();
@@ -31,4 +40,4 @@ app.UseAuthorization();
 app.MapHealthChecks("/health");
 app.MapControllers();
 
-app.Run();
+await app.RunAsync();

@@ -1,13 +1,12 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Dentology.API.IntegrationTests;
 
-public class HealthEndpointTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public class HealthEndpointTests(DentologyApiFactory factory)
+    : IClassFixture<DentologyApiFactory>
 {
     [Fact]
-    public async Task Health_ReturnsHealthy()
+    public async Task Health_WithReachableDatabase_ReturnsHealthy()
     {
         using var client = factory.CreateClient();
 
