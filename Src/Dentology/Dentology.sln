@@ -29,6 +29,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dentology.API.IntegrationTe
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dentology.Client.Tests", "..\..\Tests\Dentology.Client.Tests\Dentology.Client.Tests.csproj", "{F963293E-ABD8-475A-8C95-773E2F818A08}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dentology.Persistence.Tests", "..\..\Tests\Dentology.Persistence.Tests\Dentology.Persistence.Tests.csproj", "{F916E127-4671-407F-8E64-31D7BD6EBAB4}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -171,6 +173,18 @@ Global
 		{F963293E-ABD8-475A-8C95-773E2F818A08}.Release|x64.Build.0 = Release|Any CPU
 		{F963293E-ABD8-475A-8C95-773E2F818A08}.Release|x86.ActiveCfg = Release|Any CPU
 		{F963293E-ABD8-475A-8C95-773E2F818A08}.Release|x86.Build.0 = Release|Any CPU
+		{F916E127-4671-407F-8E64-31D7BD6EBAB4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F916E127-4671-407F-8E64-31D7BD6EBAB4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F916E127-4671-407F-8E64-31D7BD6EBAB4}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F916E127-4671-407F-8E64-31D7BD6EBAB4}.Debug|x64.Build.0 = Debug|Any CPU
+		{F916E127-4671-407F-8E64-31D7BD6EBAB4}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F916E127-4671-407F-8E64-31D7BD6EBAB4}.Debug|x86.Build.0 = Debug|Any CPU
+		{F916E127-4671-407F-8E64-31D7BD6EBAB4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F916E127-4671-407F-8E64-31D7BD6EBAB4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F916E127-4671-407F-8E64-31D7BD6EBAB4}.Release|x64.ActiveCfg = Release|Any CPU
+		{F916E127-4671-407F-8E64-31D7BD6EBAB4}.Release|x64.Build.0 = Release|Any CPU
+		{F916E127-4671-407F-8E64-31D7BD6EBAB4}.Release|x86.ActiveCfg = Release|Any CPU
+		{F916E127-4671-407F-8E64-31D7BD6EBAB4}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -187,5 +201,6 @@ Global
 		{045FB086-DC62-46E9-96ED-498D72984F55} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{17777DF2-28E3-482C-97A9-4659517AD195} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{F963293E-ABD8-475A-8C95-773E2F818A08} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{F916E127-4671-407F-8E64-31D7BD6EBAB4} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal
