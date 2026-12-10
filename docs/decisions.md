@@ -69,3 +69,11 @@ Decided while reviewing the first designs. Design canvas: https://claude.ai/arti
 - **Closing the note** requires at least one procedure or the "No charge" box (§9.2). Procedures can be removed while the note is a draft.
 - **Leaving the treatment screen** ("Salir sin cerrar") keeps the appointment `InTreatment` and saves the draft; it does not go back to the waiting room.
 - **Addenda** become available only after the note is closed.
+
+### Login, patients and cash register screens
+
+- **Login:** email + password, "keep me signed in" (keeps the refresh-token cookie), forgot password. After repeated failures the account locks for a while; the screen says how many attempts remain. Starting values: **5 attempts, 15-minute lockout** (ASP.NET Core Identity defaults), to confirm.
+- **Patient list:** one search box for name, national ID or phone; quick filters "with balance due" and "with medical alerts"; patients with active alerts are marked in the list.
+- **Medical history (anamnesis) is versioned:** editing creates a new version and keeps the old ones. Medical alerts have a severity (Severe / Caution) and are deactivated with a reason, never deleted.
+- **Record payment:** the cashier selects which pending charges the payment covers; the amount may be lower than the total (partial payment). The appointment then moves to `Completed` and the rest stays as balance on the patient account (§9.3). Card and transfer payments ask for an approval/reference number.
+- **Cash closing per shift:** expected cash = **opening float** + cash payments; the cashier enters the counted cash and the difference is shown. A note is required when the difference is not zero. After closing, no more payments can be recorded in that shift.
