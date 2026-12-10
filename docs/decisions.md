@@ -77,3 +77,10 @@ Decided while reviewing the first designs. Design canvas: https://claude.ai/arti
 - **Medical history (anamnesis) is versioned:** editing creates a new version and keeps the old ones. Medical alerts have a severity (Severe / Caution) and are deactivated with a reason, never deleted.
 - **Record payment:** the cashier selects which pending charges the payment covers; the amount may be lower than the total (partial payment). The appointment then moves to `Completed` and the rest stays as balance on the patient account (§9.3). Card and transfer payments ask for an approval/reference number.
 - **Cash closing per shift:** expected cash = **opening float** + cash payments; the cashier enters the counted cash and the difference is shown. A note is required when the difference is not zero. After closing, no more payments can be recorded in that shift.
+
+## 2026-12-10 — Client app shell
+
+- **Bootstrap removed** from the Blazor client (it came with the project template, ~8 MB in `wwwroot/lib`). The app uses its own small stylesheet with the design tokens of the Phase 1 canvas (`wwwroot/css/app.css` + scoped `.razor.css`). Smaller first load (§16) and no unused framework.
+- **Role names** live in `Dentology.Contracts.Auth.Roles` (Admin, Dentist, Receptionist, Assistant), shared by the API and the client.
+- **Side menu by role** (`Layout/NavigationItems.cs`): Treatment for Dentist and Assistant; Cash register for Admin and Receptionist; Settings for Admin; everyone else sees Schedule, Waiting room and Patients. An anonymous user only sees Home until login exists (Sprint 1).
+- Icons are inline SVG (`Shared/Components/Icon.razor`), no icon library. Fonts: Inter if installed, otherwise the system font; no external font download.
