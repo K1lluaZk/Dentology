@@ -39,4 +39,43 @@
   <data name="NotAuthorized_Message" xml:space="preserve">
     <value>No tiene permiso para ver esta página.</value>
   </data>
+  <data name="AppTagline" xml:space="preserve">
+    <value>Gestión clínica</value>
+  </data>
+  <data name="Nav_Section_Operation" xml:space="preserve">
+    <value>Operación</value>
+  </data>
+  <data name="Nav_Schedule" xml:space="preserve">
+    <value>Agenda</value>
+  </data>
+  <data name="Nav_WaitingRoom" xml:space="preserve">
+    <value>Sala de espera</value>
+  </data>
+  <data name="Nav_Treatment" xml:space="preserve">
+    <value>Atención</value>
+  </data>
+  <data name="Nav_Patients" xml:space="preserve">
+    <value>Pacientes</value>
+  </data>
+  <data name="Nav_CashRegister" xml:space="preserve">
+    <value>Caja</value>
+  </data>
+  <data name="Nav_Settings" xml:space="preserve">
+    <value>Configuración</value>
+  </data>
+  <data name="Nav_RoleLabel" xml:space="preserve">
+    <value>Rol</value>
+  </data>
+  <data name="Role_Admin" xml:space="preserve">
+    <value>Administrador</value>
+  </data>
+  <data name="Role_Dentist" xml:space="preserve">
+    <value>Dentista</value>
+  </data>
+  <data name="Role_Receptionist" xml:space="preserve">
+    <value>Recepción</value>
+  </data>
+  <data name="Role_Assistant" xml:space="preserve">
+    <value>Asistente</value>
+  </data>
 </root>
