@@ -1,15 +1,21 @@
 @inherits LayoutComponentBase
+@inject IStringLocalizer<SharedResource> L
 
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
+<div class="app-shell">
+    <NavMenu />
 
-    <main>
-        <div class="top-row px-4"></div>
+    <div class="app-main">
+        <header class="topbar">
+            <div class="topbar-context">@L["AppName"]</div>
+            <AuthorizeView>
+                <Authorized>
+                    <span class="user-chip">@context.User.Identity?.Name</span>
+                </Authorized>
+            </AuthorizeView>
+        </header>
 
-        <article class="content px-4">
+        <main class="content">
             @Body
-        </article>
-    </main>
+        </main>
+    </div>
 </div>
