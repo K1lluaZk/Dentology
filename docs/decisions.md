@@ -35,3 +35,9 @@ Decisions from the work plan (§2) plus anything decided while building. Newest 
 - **Integration tests use SQLite in memory** instead of Testcontainers + SQL Server: same engine as the app, no Docker needed.
 - SQLite does not store `DateTime.Kind`, so the `DbContext` marks every `DateTime` read back from the database as UTC.
 - Files (Phase 3 imaging) will go to local disk behind `IFileStorage` until a cloud store is chosen.
+
+## 2026-12-10 — Move from .NET 10 to .NET 11
+
+- **Runtime: .NET 11** (`net11.0`, SDK pinned in `global.json` to 11.0.1xx). Reason: the development machine only has the .NET 11 SDK.
+- Trade-off: .NET 11 is an STS release (shorter support than the .NET 10 LTS chosen in work plan §4.1). Upgrade to .NET 12 (LTS) when it ships.
+- All Microsoft packages move to 11.0.1 (ASP.NET Core, EF Core, `dotnet-ef`). Test libraries are unchanged.

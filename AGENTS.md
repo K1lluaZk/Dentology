@@ -6,7 +6,7 @@ Decisions: [`docs/decisions.md`](docs/decisions.md).
 ## What this is
 
 Multi-tenant web app for dental clinics: scheduling → clinical care → treatment plan → billing → follow-up.
-.NET 10 API (layered, RealEase `98ba728` structure) + Blazor WebAssembly SPA.
+.NET 11 API (layered, RealEase `98ba728` structure) + Blazor WebAssembly SPA.
 Runs locally only for now: **SQLite** database, no cloud services (see `docs/decisions.md`).
 
 ## Rules
