@@ -29,6 +29,21 @@ Run the client (http://localhost:5044):
 dotnet run --project Src/Dentology/Dentology.Client --launch-profile http
 ```
 
+## Database
+
+SQLite, file `dentology.db` next to the API (git-ignored). In Development the API applies pending
+migrations on startup. To delete all local data, stop the API and delete the file.
+
+Migrations use the local `dotnet-ef` tool:
+
+```bash
+dotnet tool restore
+```
+
+```bash
+dotnet ef migrations add <Name> --project Src/Dentology/Dentology.Persistence --startup-project Src/Dentology/Dentology.API --output-dir Migrations
+```
+
 ## Tests
 
 ```bash
@@ -45,7 +60,7 @@ npx newman run Tests/Postman/Dentology.postman_collection.json -e Tests/Postman/
 
 ```
 Src/Dentology/      Solution and source projects (Domain, Persistence, Infrastructure, Application, API, Contracts, Client)
-Tests/              xUnit, integration, bUnit and Postman tests
+Tests/              xUnit, integration (in-memory SQLite), bUnit and Postman tests
 docs/               Work plan and decision log
 .github/workflows/  CI
 ```
