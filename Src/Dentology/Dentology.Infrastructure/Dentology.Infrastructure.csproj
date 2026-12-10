@@ -1,6 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <!-- ASP.NET Core Identity's PasswordHasher (shared framework, no extra package). -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- Brings Microsoft.IdentityModel.JsonWebTokens, used to issue the access tokens. -->
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <!-- Pinned above the vulnerable transitive version; see Directory.Packages.props. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Dentology.Domain\Dentology.Domain.csproj" />
     <ProjectReference Include="..\Dentology.Persistence\Dentology.Persistence.csproj" />
   </ItemGroup>
