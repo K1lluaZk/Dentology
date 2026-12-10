@@ -11,8 +11,8 @@ Decisions from the work plan (§2) plus anything decided while building. Newest 
 | D2 | Multiple branches | Yes, in the data model (`BranchId`) | **Open** | |
 | D3 | Tax invoicing | NCF in Phase 2, designed for e-CF (Law 32-23). Confirm timeline with DGII/accountant | **Open** | |
 | D4 | Presentation layer | Blazor WebAssembly SPA | Decided | 2026-12 |
-| D5 | Database | SQL Server (Azure SQL) | **Open** | |
-| D6 | Hosting | API on Azure App Service, SPA on Azure Static Web Apps | **Open** | |
+| D5 | Database | **SQLite** for now (EF Core, file `dentology.db`). Revisit SQL Server/PostgreSQL before going to production | Decided | 2026-12-10 |
+| D6 | Hosting | **Local only for now, no Azure or other cloud services.** Revisit before the pilot goes live | Decided | 2026-12-10 |
 | D7 | WhatsApp reminders | .NET (Hangfire) | **Open** | |
 | D8 | X-rays | Images only (JPG/PNG); DICOM in backlog | **Open** | |
 | D9 | Backlog tool | Jira (Scrum, 2-week sprints) | **Open** | |
@@ -23,5 +23,15 @@ Decisions from the work plan (§2) plus anything decided while building. Newest 
 - **Syncfusion Blazor not added yet.** It needs a license key and the Community license terms are still unverified (kickoff checklist). Add it when the first Scheduler story starts, registering the key from configuration, never from code.
 - **`Dentology.Application.Tests`** exists but has no tests until Sprint 1 adds the first service.
 - **`Dentology.E2E` (Selenium)** not created yet. It arrives with the first end-to-end flow (Sprint 8), running nightly against QA.
-- **`deploy.yml` not created yet.** It needs the Azure resources (App Service, Static Web Apps, Azure SQL, Key Vault); add it once they exist.
+- **`deploy.yml` not created.** No hosting yet (D6).
 - **Analyzers:** `AnalysisLevel=latest-recommended`, warnings as errors in Domain and Application. `CA1707` (underscores in test names) is off for `Tests/`; `CA1716` is off because `Shared` is the folder name in the plan.
+
+## 2026-12-10 — Local-only setup with SQLite
+
+- Personal project: everything runs on the developer machine for now. No Azure (App Service, Static Web Apps, Azure SQL, Blob Storage, Key Vault, Application Insights).
+- `docker-compose.yml` (SQL Server + Azurite) removed: SQLite needs no server.
+- **New library: `Microsoft.EntityFrameworkCore.Sqlite`.** EF Core was already planned (§4.1); this is only the provider for D5. `Microsoft.EntityFrameworkCore.Design` is added to the API for `dotnet ef migrations`.
+- **New library: `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore`.** Adds the database to `/health` with one line instead of a hand-written check.
+- **Integration tests use SQLite in memory** instead of Testcontainers + SQL Server: same engine as the app, no Docker needed.
+- SQLite does not store `DateTime.Kind`, so the `DbContext` marks every `DateTime` read back from the database as UTC.
+- Files (Phase 3 imaging) will go to local disk behind `IFileStorage` until a cloud store is chosen.

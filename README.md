@@ -2,21 +2,18 @@
 
 Multi-tenant management system for dental clinics: scheduling, clinical records, treatment plans, billing and inventory.
 
-- **API:** ASP.NET Core (.NET 10), layered architecture, EF Core + SQL Server
+- **API:** ASP.NET Core (.NET 10), layered architecture, EF Core + SQLite (local only for now, no cloud services)
 - **Client:** Blazor WebAssembly SPA, Spanish UI
 - **Plan:** [`docs/work-plan.md`](docs/work-plan.md) · **Decisions:** [`docs/decisions.md`](docs/decisions.md) · **Rules:** [`AGENTS.md`](AGENTS.md)
 
 ## Prerequisites
 
 - .NET SDK 10.0 (see `global.json`)
-- Docker (for SQL Server and Azurite)
 - Node.js (only to run the Postman collection with Newman)
 
 ## Getting started
 
 ```bash
-cp .env.example .env    # then set a strong MSSQL_SA_PASSWORD
-docker compose up -d
 dotnet build Src/Dentology/Dentology.sln
 ```
 
