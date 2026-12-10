@@ -1,5 +1,7 @@
 @inherits LayoutComponentBase
 @inject IStringLocalizer<SharedResource> L
+@inject ISessionService Session
+@inject NavigationManager Navigation
 
 <div class="app-shell">
     <NavMenu />
@@ -9,7 +11,10 @@
             <div class="topbar-context">@L["AppName"]</div>
             <AuthorizeView>
                 <Authorized>
-                    <span class="user-chip">@context.User.Identity?.Name</span>
+                    <div class="topbar-user">
+                        <span class="user-chip">@context.User.Identity?.Name</span>
+                        <button type="button" class="btn sign-out" @onclick="SignOutAsync">@L["Topbar_SignOut"]</button>
+                    </div>
                 </Authorized>
             </AuthorizeView>
         </header>
@@ -19,3 +24,11 @@
         </main>
     </div>
 </div>
+
+@code {
+    private async Task SignOutAsync()
+    {
+        await Session.SignOutAsync();
+        Navigation.NavigateTo("login", replace: true);
+    }
+}
