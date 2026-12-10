@@ -7,12 +7,13 @@ namespace Dentology.API.IntegrationTests;
 /// Runs the API against a private in-memory SQLite database, so tests never touch
 /// the developer's dentology.db file.
 /// </summary>
-public sealed class DentologyApiFactory : WebApplicationFactory<Program>
+public class DentologyApiFactory : WebApplicationFactory<Program>
 {
+    protected virtual string ConnectionString { get; } =
+        $"Data Source=file:tests-{Guid.NewGuid():N}?mode=memory&cache=shared";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseSetting(
-            "ConnectionStrings:Dentology",
-            $"Data Source=file:tests-{Guid.NewGuid():N}?mode=memory&cache=shared");
+        builder.UseSetting("ConnectionStrings:Dentology", ConnectionString);
     }
 }
