@@ -41,3 +41,39 @@ Decisions from the work plan (§2) plus anything decided while building. Newest 
 - **Runtime: .NET 11** (`net11.0`, SDK pinned in `global.json` to 11.0.1xx). Reason: the development machine only has the .NET 11 SDK.
 - Trade-off: .NET 11 is an STS release (shorter support than the .NET 10 LTS chosen in work plan §4.1). Upgrade to .NET 12 (LTS) when it ships.
 - All Microsoft packages move to 11.0.1 (ASP.NET Core, EF Core, `dotnet-ef`). Test libraries are unchanged.
+
+## 2026-12-10 — Phase 1 screen review (Agenda, Waiting room, Treatment)
+
+Decided while reviewing the first designs. Design canvas: https://claude.ai/artifact/MBd8vvxBfRsd5jnDeqRdue
+
+- **Product name stays Dentology** (the first mock-ups said "Nexo Dental").
+- **Walk-in patients (no prior appointment).** "Register arrival" → "No prior appointment" creates an `Appointment` on the spot (start = arrival time, reason entered at the front desk, dentist optional) and moves it straight to `InWaitingRoom`. The appointment records that it was a walk-in. No new status: the rest of the state machine (§9) is unchanged.
+- **Chair is optional until treatment starts.** An appointment may have no `ChairId` while `Scheduled`, `Confirmed` or `InWaitingRoom` (walk-ins get one later with "Assign chair"). `InWaitingRoom → InTreatment` requires a chair.
+- **UI labels for every status** (Spanish, in `.resx`), each with its own colour and always shown with text, never colour alone:
+
+  | Status | Label |
+  |---|---|
+  | `Scheduled` | Agendada |
+  | `Confirmed` | Confirmada |
+  | `InWaitingRoom` | En sala de espera |
+  | `InTreatment` | En atención |
+  | `PendingPayment` | Por cobrar |
+  | `Completed` | Completada |
+  | `Cancelled` | Cancelada |
+  | `NoShow` | No asistió |
+  | (blocked slot, not a status) | Bloqueado |
+
+- **Actions offered per status** (appointment panel): Scheduled → Confirm, Register arrival, Move, Cancel, No-show · Confirmed → Register arrival, Move, Cancel, No-show · InWaitingRoom → Start treatment · InTreatment → (dentist closes the note) · PendingPayment → Record payment · Completed, Cancelled, NoShow → Reschedule (new appointment linked to the original). Cancel and No-show ask for a reason.
+- **Menu by role** follows §12: the Receptionist menu has no "Atención" (clinical notes); the Dentist menu has no "Caja".
+- **Clinical note uses plain text fields**, Reason / Findings / Treatment done, not a rich-text editor (no extra library; easier to print and audit).
+- **Closing the note** requires at least one procedure or the "No charge" box (§9.2). Procedures can be removed while the note is a draft.
+- **Leaving the treatment screen** ("Salir sin cerrar") keeps the appointment `InTreatment` and saves the draft; it does not go back to the waiting room.
+- **Addenda** become available only after the note is closed.
+
+### Login, patients and cash register screens
+
+- **Login:** email + password, "keep me signed in" (keeps the refresh-token cookie), forgot password. After repeated failures the account locks for a while; the screen says how many attempts remain. Starting values: **5 attempts, 15-minute lockout** (ASP.NET Core Identity defaults), to confirm.
+- **Patient list:** one search box for name, national ID or phone; quick filters "with balance due" and "with medical alerts"; patients with active alerts are marked in the list.
+- **Medical history (anamnesis) is versioned:** editing creates a new version and keeps the old ones. Medical alerts have a severity (Severe / Caution) and are deactivated with a reason, never deleted.
+- **Record payment:** the cashier selects which pending charges the payment covers; the amount may be lower than the total (partial payment). The appointment then moves to `Completed` and the rest stays as balance on the patient account (§9.3). Card and transfer payments ask for an approval/reference number.
+- **Cash closing per shift:** expected cash = **opening float** + cash payments; the cashier enters the counted cash and the difference is shown. A note is required when the difference is not zero. After closing, no more payments can be recorded in that shift.
