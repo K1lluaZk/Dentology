@@ -84,3 +84,36 @@ Decided while reviewing the first designs. Design canvas: https://claude.ai/arti
 - **Role names** live in `Dentology.Contracts.Auth.Roles` (Admin, Dentist, Receptionist, Assistant), shared by the API and the client.
 - **Side menu by role** (`Layout/NavigationItems.cs`): Treatment for Dentist and Assistant; Cash register for Admin and Receptionist; Settings for Admin; everyone else sees Schedule, Waiting room and Patients. An anonymous user only sees Home until login exists (Sprint 1).
 - Icons are inline SVG (`Shared/Components/Icon.razor`), no icon library. Fonts: Inter if installed, otherwise the system font; no external font download.
+
+## 2026-12-10 — Sprint 1: multi-tenant core, sign-in and permissions
+
+- **Tenant isolation:** named query filter `Tenant` on every `BaseEntity` (next to `SoftDelete`), reading the
+  clinic from the JWT through `ICurrentUserContext`. With no tenant (startup, anonymous) filtered queries
+  return nothing. Only sign-in and refresh ignore it, by name. Rows of another clinic answer **404**, not 403,
+  so their existence is not revealed.
+- **Audit:** an EF Core `SaveChangesInterceptor` assigns the clinic to new rows, fills `CreatedAt/By` and
+  `UpdatedAt/By`, turns deletes into soft deletes and writes `AuditLog` rows for entities marked
+  `IAuditedEntity` (Clinic, Branch, User for now). `[AuditIgnore]` keeps password hashes and failed-attempt
+  counters out of the log.
+- **Users are a Dentology entity, not ASP.NET Core Identity's `IdentityUser`.** Every entity must inherit
+  `BaseEntity` and the Domain has no framework dependencies, so the full Identity stores do not fit.
+  We use Identity's `PasswordHasher` (PBKDF2, from the shared framework, no new package) and implement the
+  lockout ourselves with Identity's defaults: **5 failed attempts lock the account for 15 minutes**.
+- **Emails are unique across all clinics.** Sign-in is by email before the tenant is known.
+- **Roles are fixed** (Admin, Dentist, Receptionist, Assistant) and stored on the user. The §12 matrix lives in
+  `Dentology.Contracts.Auth.Permissions`, shared by API and client; the API registers one policy per permission.
+  The `Role`, `Permission` and `RolePermission` tables of §11 are postponed until a clinic needs custom roles.
+- **Tokens:** 15-minute HMAC-SHA256 access token, kept in memory in the client. Random refresh token in an
+  **httpOnly, SameSite=Strict cookie** scoped to `/api/auth`, stored as a SHA-256 hash and rotated on every
+  refresh. "Keep me signed in" makes the cookie persistent (14 days); otherwise it is a session cookie and the
+  token lives 12 hours. Signing key from User Secrets; random per start in Development if missing.
+- **New library: `Microsoft.AspNetCore.Authentication.JwtBearer`** (work plan §4.1 already lists JWT). It also
+  brings `Microsoft.IdentityModel.JsonWebTokens`, used to issue the tokens. `Microsoft.Bcl.Cryptography` is pinned
+  to the patched version because JwtBearer's IdentityModel dependency asks for a vulnerable one
+  (GHSA-jhxf-6qff-p2jg).
+- **The login says how many attempts are left** (as decided for the screen). This tells whoever knows a
+  colleague's email that the account exists; accepted for a staff-only app. Unknown emails get the plain
+  "incorrect email or password" message without a count.
+- **Forgot password:** no email service yet, so the link explains that the clinic's admin resets passwords.
+- **Demo data** only in Development and only when `DevSeed:Password` is set in User Secrets.
+- **Migrations** are generated with `dotnet ef`; a test fails if the model changes without a new migration.

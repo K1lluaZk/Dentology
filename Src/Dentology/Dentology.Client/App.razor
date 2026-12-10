@@ -4,8 +4,18 @@
     <Found Context="routeData">
         <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
             <NotAuthorized>
-                <p role="alert">@L["NotAuthorized_Message"]</p>
+                @if (context.User.Identity?.IsAuthenticated == true)
+                {
+                    <p role="alert">@L["NotAuthorized_Message"]</p>
+                }
+                else
+                {
+                    <RedirectToLogin />
+                }
             </NotAuthorized>
+            <Authorizing>
+                <p class="auth-checking" role="status">@L["Auth_Checking"]</p>
+            </Authorizing>
         </AuthorizeRouteView>
         <FocusOnNavigate RouteData="@routeData" Selector="h1" />
     </Found>

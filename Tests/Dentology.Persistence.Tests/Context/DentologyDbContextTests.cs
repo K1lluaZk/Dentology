@@ -5,7 +5,7 @@ namespace Dentology.Persistence.Tests.Context;
 
 public class DentologyDbContextTests
 {
-    private static readonly DateTime Now = new(2026, 12, 10, 15, 30, 0, DateTimeKind.Utc);
+    private static readonly DateTime Now = TestDbContext.Now;
 
     [Fact]
     public async Task SoftDeletedEntities_AreHiddenFromQueries()
@@ -45,9 +45,10 @@ public class DentologyDbContextTests
     public async Task DateTimes_AreReadBackAsUtc()
     {
         using var context = TestDbContext.Create();
-        var entity = new TestEntity { Name = "dated", CreatedAt = Now, UpdatedAt = Now };
-        entity.MarkAsDeleted(Now);
+        var entity = new TestEntity { Name = "dated" };
         context.TestEntities.Add(entity);
+        await context.SaveChangesAsync();
+        entity.MarkAsDeleted(Now);
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 
@@ -63,7 +64,7 @@ public class DentologyDbContextTests
     public async Task NullDateTimes_StayNull()
     {
         using var context = TestDbContext.Create();
-        context.TestEntities.Add(new TestEntity { Name = "fresh", CreatedAt = Now });
+        context.TestEntities.Add(new TestEntity { Name = "fresh" });
         await context.SaveChangesAsync();
         context.ChangeTracker.Clear();
 

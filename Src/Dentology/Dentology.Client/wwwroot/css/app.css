@@ -147,3 +147,8 @@ h1:focus {
 .loading-progress-text:after {
     content: var(--blazor-load-percentage-text, "Cargando");
 }
+
+.auth-checking {
+    padding: 28px;
+    color: var(--color-text-muted);
+}

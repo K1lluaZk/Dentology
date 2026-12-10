@@ -1,0 +1,23 @@
+using Dentology.Domain.Repository;
+using Dentology.Infrastructure.Repositories;
+using Dentology.Infrastructure.Security;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Dentology.Infrastructure;
+
+public static class InfrastructureServiceCollectionExtensions
+{
+    /// <summary>Repositories, unit of work and security services. Call after <c>AddPersistence</c>.</summary>
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services)
+    {
+        services.AddScoped(typeof(IRepository<>), typeof(BaseRepository<>));
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IClinicRepository, ClinicRepository>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+        services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
+        services.AddSingleton<ITokenService, JwtTokenService>();
+        return services;
+    }
+}

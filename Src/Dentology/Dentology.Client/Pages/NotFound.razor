@@ -1,5 +1,6 @@
 @page "/not-found"
 @layout MainLayout
+@attribute [AllowAnonymous]
 @inject IStringLocalizer<SharedResource> L
 
 <PageTitle>@L["NotFound_Title"] · @L["AppName"]</PageTitle>
