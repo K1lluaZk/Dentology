@@ -1,7 +1,6 @@
 using Dentology.API.Middleware;
 using Dentology.Persistence;
 using Dentology.Persistence.Context;
-using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,14 +28,9 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 
-    // Local SQLite database: apply pending migrations on startup.
-    // EF Core 11 throws if the assembly has no migrations at all, so skip until the first one exists.
+    // Local SQLite database: create it if missing and apply pending migrations.
     using var scope = app.Services.CreateScope();
-    var database = scope.ServiceProvider.GetRequiredService<DentologyDbContext>().Database;
-    if (database.GetMigrations().Any())
-    {
-        await database.MigrateAsync();
-    }
+    await scope.ServiceProvider.GetRequiredService<DentologyDbContext>().Database.InitializeAsync();
 }
 
 app.UseHttpsRedirection();
