@@ -1,0 +1,120 @@
+@page "/pacientes/{Id:guid}"
+@inject IStringLocalizer<SharedResource> L
+@inject IPatientsApi Api
+
+<PageTitle>@(_patient?.FullName ?? L["Nav_Patients"]) · @L["AppName"]</PageTitle>
+
+@if (_error is not null)
+{
+    <PageHeader Eyebrow="@L["Nav_Patients"]" Title="@L["Patient_NotFoundTitle"]" />
+    <div class="alert alert-error" role="alert">@_error</div>
+    <p><a href="pacientes">@L["Patient_Back"]</a></p>
+}
+else if (_patient is null)
+{
+    <p class="state" role="status">@L["Common_Loading"]</p>
+}
+else
+{
+    <PageHeader Eyebrow="@L["Patient_Eyebrow", _patient.RecordNumber]" Title="@_patient.FullName" Subtitle="@L["Patient_Subtitle"]">
+        <Actions>
+            <a class="btn" href="pacientes">@L["Patient_Back"]</a>
+            <AuthorizeView>
+                @if (context.User.Can(Permissions.PatientsManage))
+                {
+                    <a class="btn btn-primary" href="pacientes/@_patient.Id/editar">@L["Patient_Edit"]</a>
+                }
+            </AuthorizeView>
+        </Actions>
+    </PageHeader>
+
+    <div class="detail-grid">
+        <section class="card">
+            <h2>@L["Patient_SectionData"]</h2>
+            <dl>
+                <dt>@L["PatientForm_NationalId"]</dt>
+                <dd>@(_patient.NationalId ?? L["Patient_NotRecorded"])</dd>
+                <dt>@L["Patient_Birth"]</dt>
+                <dd>@BirthText</dd>
+                <dt>@L["PatientForm_Sex"]</dt>
+                <dd>@SexText</dd>
+                <dt>@L["PatientForm_Phone"]</dt>
+                <dd>@(_patient.Phone ?? L["Patient_NotRecorded"])</dd>
+                <dt>@L["PatientForm_Email"]</dt>
+                <dd>@(_patient.Email ?? L["Patient_NotRecorded"])</dd>
+                <dt>@L["PatientForm_Address"]</dt>
+                <dd>@(_patient.Address ?? L["Patient_NotRecorded"])</dd>
+            </dl>
+        </section>
+
+        <section class="card">
+            <h2>@L["PatientForm_SectionInsurance"]</h2>
+            @if (_patient.Insurance is { } insurance)
+            {
+                <dl>
+                    <dt>@L["PatientForm_Insurance"]</dt>
+                    <dd>@insurance.InsuranceName</dd>
+                    <dt>@L["PatientForm_PolicyNumber"]</dt>
+                    <dd>@(insurance.PolicyNumber ?? L["Patient_NotRecorded"])</dd>
+                    <dt>@L["Patient_InsuranceSince"]</dt>
+                    <dd>@Formatting.Date(insurance.Since)</dd>
+                </dl>
+            }
+            else
+            {
+                <p class="muted">@L["Patient_NoInsurance"]</p>
+            }
+        </section>
+
+        <section class="card">
+            <h2>@L["PatientForm_SectionEmergency"]</h2>
+            @if (_patient.EmergencyContact is { } contact)
+            {
+                <dl>
+                    <dt>@L["PatientForm_EmergencyName"]</dt>
+                    <dd>@contact.Name@(contact.Relationship is { } r ? $" ({r})" : null)</dd>
+                    <dt>@L["PatientForm_Phone"]</dt>
+                    <dd>@contact.Phone</dd>
+                </dl>
+            }
+            else
+            {
+                <p class="muted">@L["Patient_NoEmergencyContact"]</p>
+            }
+        </section>
+    </div>
+
+    <p class="muted registered">@L["Patient_RegisteredOn", Formatting.Date(_patient.CreatedAt)]</p>
+}
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private PatientDto? _patient;
+    private string? _error;
+
+    private string BirthText => _patient?.BirthDate is { } birth
+        ? $"{Formatting.Date(birth)} · {L["Patients_AgeYears", _patient.Age ?? 0]}"
+        : L["Patient_NotRecorded"];
+
+    private string SexText => _patient?.Sex switch
+    {
+        "Female" => L["Sex_Female"],
+        "Male" => L["Sex_Male"],
+        _ => L["Patient_NotRecorded"],
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _patient = null;
+        _error = null;
+        var result = await Api.GetAsync(Id);
+        _patient = result.Value;
+        if (result.Error is { } error)
+        {
+            _error = L[error.Status == System.Net.HttpStatusCode.NotFound ? "Patient_NotFound"
+                : error.IsNetwork ? "Common_NetworkError" : "Common_LoadError"];
+        }
+    }
+}
