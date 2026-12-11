@@ -1,0 +1,255 @@
+@page "/pacientes/nuevo"
+@page "/pacientes/{Id:guid}/editar"
+@attribute [Authorize(Roles = Roles.Admin + "," + Roles.Dentist + "," + Roles.Receptionist)]
+@inject IStringLocalizer<SharedResource> L
+@inject IPatientsApi Api
+@inject NavigationManager Navigation
+@inject TimeProvider Clock
+
+<PageTitle>@Title · @L["AppName"]</PageTitle>
+
+<PageHeader Eyebrow="@L["Nav_Patients"]" Title="@Title" Subtitle="@L["PatientForm_Subtitle"]">
+    <Actions>
+        <a class="btn" href="@(IsNew ? "pacientes" : $"pacientes/{Id}")">@L["Common_Cancel"]</a>
+    </Actions>
+</PageHeader>
+
+@if (_loadError is not null)
+{
+    <div class="alert alert-error" role="alert">@_loadError</div>
+}
+else if (_form is null)
+{
+    <p class="state" role="status">@L["Common_Loading"]</p>
+}
+else
+{
+    <form class="patient-form" @onsubmit="SaveAsync" novalidate>
+        @if (_saveError is not null)
+        {
+            <div class="alert alert-error" role="alert">
+                @_saveError
+                @if (_existingPatientId is { } existingId)
+                {
+                    <a href="pacientes/@existingId">@L["PatientForm_OpenExisting", _existingRecordNumber ?? string.Empty]</a>
+                }
+            </div>
+        }
+
+        <fieldset class="card">
+            <legend>@L["PatientForm_SectionPersonal"]</legend>
+            <div class="form-grid">
+                <FormField Label="@L["PatientForm_FirstName"]" Error="@ErrorFor(nameof(SavePatientRequest.FirstName))" Required="true">
+                    <input autocomplete="given-name" @bind="_form.FirstName" />
+                </FormField>
+                <FormField Label="@L["PatientForm_LastName"]" Error="@ErrorFor(nameof(SavePatientRequest.LastName))" Required="true">
+                    <input autocomplete="family-name" @bind="_form.LastName" />
+                </FormField>
+                <FormField Label="@L["PatientForm_NationalId"]" Hint="@L["PatientForm_NationalIdHint"]" Error="@ErrorFor(nameof(SavePatientRequest.NationalId))">
+                    <input inputmode="numeric" placeholder="000-0000000-0" @bind="_form.NationalId" />
+                </FormField>
+                <FormField Label="@L["PatientForm_BirthDate"]" Error="@ErrorFor(nameof(SavePatientRequest.BirthDate))">
+                    <input type="date" @bind="_form.BirthDate" />
+                </FormField>
+                <FormField Label="@L["PatientForm_Sex"]">
+                    <select @bind="_form.Sex">
+                        <option value="">@L["PatientForm_SexUnspecified"]</option>
+                        <option value="Female">@L["Sex_Female"]</option>
+                        <option value="Male">@L["Sex_Male"]</option>
+                    </select>
+                </FormField>
+            </div>
+        </fieldset>
+
+        <fieldset class="card">
+            <legend>@L["PatientForm_SectionContact"]</legend>
+            <div class="form-grid">
+                <FormField Label="@L["PatientForm_Phone"]" Hint="@L["PatientForm_PhoneHint"]" Error="@ErrorFor(nameof(SavePatientRequest.Phone))" Required="true">
+                    <input type="tel" autocomplete="tel" placeholder="809-555-0000" @bind="_form.Phone" />
+                </FormField>
+                <FormField Label="@L["PatientForm_Email"]" Error="@ErrorFor(nameof(SavePatientRequest.Email))">
+                    <input type="email" autocomplete="email" @bind="_form.Email" />
+                </FormField>
+                <FormField Label="@L["PatientForm_Address"]" Wide="true">
+                    <input autocomplete="street-address" @bind="_form.Address" />
+                </FormField>
+            </div>
+        </fieldset>
+
+        <fieldset class="card">
+            <legend>@L["PatientForm_SectionEmergency"]</legend>
+            <div class="form-grid">
+                <FormField Label="@L["PatientForm_EmergencyName"]" Error="@ErrorFor(nameof(SavePatientRequest.EmergencyContactName))">
+                    <input @bind="_form.EmergencyContactName" />
+                </FormField>
+                <FormField Label="@L["PatientForm_EmergencyRelationship"]">
+                    <input placeholder="@L["PatientForm_EmergencyRelationshipHint"]" @bind="_form.EmergencyContactRelationship" />
+                </FormField>
+                <FormField Label="@L["PatientForm_Phone"]" Error="@ErrorFor(nameof(SavePatientRequest.EmergencyContactPhone))">
+                    <input type="tel" placeholder="809-555-0000" @bind="_form.EmergencyContactPhone" />
+                </FormField>
+            </div>
+        </fieldset>
+
+        <fieldset class="card">
+            <legend>@L["PatientForm_SectionInsurance"]</legend>
+            <div class="form-grid">
+                <FormField Label="@L["PatientForm_Insurance"]" Error="@ErrorFor(nameof(SavePatientRequest.InsuranceProviderId))">
+                    <select @bind="_insuranceId">
+                        <option value="">@L["Patients_InsuranceNone"]</option>
+                        @foreach (var provider in _providers.Where(p => p.IsActive || p.Id.ToString() == _insuranceId))
+                        {
+                            <option value="@provider.Id">@provider.Name</option>
+                        }
+                    </select>
+                </FormField>
+                @if (!string.IsNullOrEmpty(_insuranceId))
+                {
+                    <FormField Label="@L["PatientForm_PolicyNumber"]">
+                        <input @bind="_form.PolicyNumber" />
+                    </FormField>
+                }
+            </div>
+            @if (!IsNew)
+            {
+                <p class="hint">@L["PatientForm_InsuranceHistoryHint"]</p>
+            }
+        </fieldset>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary" disabled="@_saving">
+                @(_saving ? L["Common_Saving"] : IsNew ? L["PatientForm_Create"] : L["Common_SaveChanges"])
+            </button>
+        </div>
+    </form>
+}
+
+@code {
+    [Parameter]
+    public Guid? Id { get; set; }
+
+    private SavePatientRequest? _form;
+    private string _insuranceId = string.Empty;
+    private IReadOnlyList<InsuranceProviderDto> _providers = [];
+    private Dictionary<string, string> _errors = [];
+    private string? _loadError;
+    private string? _saveError;
+    private Guid? _existingPatientId;
+    private string? _existingRecordNumber;
+    private bool _saving;
+
+    private bool IsNew => Id is null;
+
+    private string Title => IsNew ? L["PatientForm_NewTitle"] : L["PatientForm_EditTitle"];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var providers = await Api.GetInsuranceProvidersAsync();
+        _providers = providers.Value ?? [];
+
+        if (Id is not { } id)
+        {
+            _form = new SavePatientRequest();
+            return;
+        }
+
+        var result = await Api.GetAsync(id);
+        if (result.Value is not { } patient)
+        {
+            _loadError = L[result.Error?.Status == System.Net.HttpStatusCode.NotFound ? "Patient_NotFound" : "Common_LoadError"];
+            return;
+        }
+
+        _form = new SavePatientRequest
+        {
+            FirstName = patient.FirstName,
+            LastName = patient.LastName,
+            NationalId = patient.NationalId,
+            BirthDate = patient.BirthDate,
+            Sex = patient.Sex,
+            Phone = patient.Phone ?? string.Empty,
+            Email = patient.Email,
+            Address = patient.Address,
+            EmergencyContactName = patient.EmergencyContact?.Name,
+            EmergencyContactRelationship = patient.EmergencyContact?.Relationship,
+            EmergencyContactPhone = patient.EmergencyContact?.Phone,
+            PolicyNumber = patient.Insurance?.PolicyNumber,
+        };
+        _insuranceId = patient.Insurance?.InsuranceProviderId.ToString() ?? string.Empty;
+    }
+
+    private string? ErrorFor(string field) => _errors.TryGetValue(field, out var key) ? L[key].Value : null;
+
+    private async Task SaveAsync()
+    {
+        if (_form is null || _saving)
+        {
+            return;
+        }
+
+        _saveError = null;
+        _existingPatientId = null;
+        _form.InsuranceProviderId = Guid.TryParse(_insuranceId, out var providerId) ? providerId : null;
+        if (_form.InsuranceProviderId is null)
+        {
+            _form.PolicyNumber = null;
+        }
+
+        if (string.IsNullOrEmpty(_form.Sex))
+        {
+            _form.Sex = null;
+        }
+
+        _errors = PatientFormValidator.Validate(_form, DateOnly.FromDateTime(Clock.GetLocalNow().DateTime));
+        if (_errors.Count > 0)
+        {
+            _saveError = L["PatientForm_FixErrors"];
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var result = IsNew ? await Api.CreateAsync(_form) : await Api.UpdateAsync(Id!.Value, _form);
+            if (result.Value is { } saved)
+            {
+                Navigation.NavigateTo($"pacientes/{saved.Id}");
+                return;
+            }
+
+            ShowServerError(result.Error!);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    /// <summary>Puts the API's error next to its field when there is one.</summary>
+    private void ShowServerError(ApiError error)
+    {
+        (string? field, string message) = error.Code switch
+        {
+            PatientErrorCodes.NationalIdTaken => (nameof(SavePatientRequest.NationalId), "PatientForm_Error_NationalIdTaken"),
+            PatientErrorCodes.InvalidNationalId => (nameof(SavePatientRequest.NationalId), "PatientForm_Error_NationalId"),
+            PatientErrorCodes.InvalidPhone => (nameof(SavePatientRequest.Phone), "PatientForm_Error_Phone"),
+            PatientErrorCodes.InvalidBirthDate => (nameof(SavePatientRequest.BirthDate), "PatientForm_Error_BirthDate"),
+            PatientErrorCodes.IncompleteEmergencyContact => (nameof(SavePatientRequest.EmergencyContactPhone), "PatientForm_Error_EmergencyName"),
+            PatientErrorCodes.InvalidInsuranceProvider => (nameof(SavePatientRequest.InsuranceProviderId), "PatientForm_Error_Insurance"),
+            _ => (null, error.IsNetwork ? "Common_NetworkError" : error.Status == System.Net.HttpStatusCode.Forbidden ? "Common_Forbidden" : "Common_SaveError"),
+        };
+
+        if (field is not null)
+        {
+            _errors[field] = message;
+        }
+
+        if (error.Code == PatientErrorCodes.NationalIdTaken && Guid.TryParse(error.GetString("existingPatientId"), out var existingId))
+        {
+            _existingPatientId = existingId;
+            _existingRecordNumber = error.GetString("existingRecordNumber");
+        }
+
+        _saveError = L[message];
+    }
+}
