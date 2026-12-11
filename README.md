@@ -82,10 +82,11 @@ dotnet ef migrations add <Name> --project Src/Dentology/Dentology.Persistence --
 dotnet test Src/Dentology/Dentology.sln
 ```
 
-API contract tests (with the API running):
+API contract tests (with the API running). The "signed in" requests use the demo accounts, so pass
+the `DevSeed:Password` you chose:
 
 ```bash
-npx newman run Tests/Postman/Dentology.postman_collection.json -e Tests/Postman/local.postman_environment.json
+npx newman run Tests/Postman/Dentology.postman_collection.json -e Tests/Postman/local.postman_environment.json --env-var demoPassword=Demo1234
 ```
 
 ## Repository layout

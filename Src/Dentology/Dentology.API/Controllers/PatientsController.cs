@@ -14,17 +14,19 @@ public sealed class PatientsController(IPatientService patientService) : Control
 {
     /// <summary>
     /// Search by name (any word order, accents ignored), cédula or phone (3+ digits).
-    /// Filter by insurer, or <c>withoutInsurance=true</c> for "Privado".
+    /// Filter by insurer, or <c>withoutInsurance=true</c> for "Privado";
+    /// <c>withMedicalAlerts=true</c> keeps patients with an active medical alert.
     /// </summary>
     [HttpGet]
     public Task<PagedResult<PatientListItemDto>> Search(
         [FromQuery] string? search,
         [FromQuery] Guid? insuranceProviderId,
         [FromQuery] bool withoutInsurance,
+        [FromQuery] bool withMedicalAlerts,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = PatientService.DefaultPageSize,
         CancellationToken cancellationToken = default)
-        => patientService.SearchAsync(search, insuranceProviderId, withoutInsurance, page, pageSize, cancellationToken);
+        => patientService.SearchAsync(search, insuranceProviderId, withoutInsurance, page, pageSize, withMedicalAlerts, cancellationToken);
 
     [HttpGet("{id:guid}")]
     public Task<PatientDto> Get(Guid id, CancellationToken cancellationToken)

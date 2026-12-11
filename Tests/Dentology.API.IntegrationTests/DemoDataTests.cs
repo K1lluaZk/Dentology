@@ -1,0 +1,49 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using Dentology.Contracts.Dtos.Auth;
+using Dentology.Contracts.Dtos.Common;
+using Dentology.Contracts.Dtos.Patients;
+using Microsoft.AspNetCore.Hosting;
+
+namespace Dentology.API.IntegrationTests;
+
+/// <summary>The Development seed: demo users, patients, anamnesis and alerts, reachable through the API.</summary>
+public sealed class DemoDataTests : IDisposable
+{
+    private const string DemoPassword = "Demo1234";
+    private readonly SeededApiFactory _factory = new();
+
+    public void Dispose() => _factory.Dispose();
+
+    [Fact]
+    public async Task DemoPatients_ComeWithAlertsAndAnamnesis()
+    {
+        using var client = _factory.CreateClient();
+        var login = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest { Email = "dentista@dentology.local", Password = DemoPassword });
+        login.EnsureSuccessStatusCode();
+        var session = await login.Content.ReadFromJsonAsync<SessionResponse>();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session!.AccessToken);
+
+        var patients = await client.GetFromJsonAsync<PagedResult<PatientListItemDto>>("/api/patients?pageSize=100");
+        var withAlerts = await client.GetFromJsonAsync<PagedResult<PatientListItemDto>>("/api/patients?withMedicalAlerts=true");
+        var camila = patients!.Items.Single(p => p.RecordNumber == "HC-0001");
+        var alerts = await client.GetFromJsonAsync<List<MedicalAlertDto>>($"/api/patients/{camila.Id}/medical-alerts");
+        var history = await client.GetFromJsonAsync<List<MedicalHistoryDto>>($"/api/patients/{camila.Id}/medical-history");
+
+        Assert.Equal(8, patients.Total);
+        Assert.Equal(3, withAlerts!.Total);
+        Assert.Equal(2, camila.ActiveAlertCount);
+        Assert.Equal(AlertSeverities.Severe, alerts![0].Severity);
+        Assert.Equal("Warfarina 5 mg diaria", Assert.Single(history!).Medications);
+    }
+
+    private sealed class SeededApiFactory : DentologyApiFactory
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.UseEnvironment("Development");
+            builder.UseSetting("DevSeed:Password", DemoPassword);
+        }
+    }
+}

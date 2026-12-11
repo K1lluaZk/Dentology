@@ -244,8 +244,560 @@
               }
             }
           ]
+        },
+        {
+          "name": "Medical history without token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/00000000-0000-0000-0000-000000000001/medical-history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Medical alerts without token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/00000000-0000-0000-0000-000000000001/medical-alerts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
         }
       ]
+    },
+    {
+      "name": "Patients (signed in)",
+      "description": "Needs the Development demo data: the API must run with DevSeed:Password = {{demoPassword}} (CI sets it). Signs in as the demo receptionist and dentist.",
+      "item": [
+        {
+          "name": "Sign in as receptionist",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"recepcion@dentology.local\",\n  \"password\": \"{{demoPassword}}\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('receptionToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create patient",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/patients",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Newman\",\n  \"lastName\": \"Prueba\",\n  \"phone\": \"8095550177\",\n  \"sex\": \"Male\"\n}"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "const patient = pm.response.json();",
+                  "pm.test('has a record number', () => pm.expect(patient.recordNumber).to.match(/^HC-\\d{4,}$/));",
+                  "pm.test('phone is formatted', () => pm.expect(patient.phone).to.eql('809-555-0177'));",
+                  "pm.collectionVariables.set('patientId', patient.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search patients by name",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients?search=newman%20prueba",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('finds the new patient', () => pm.expect(pm.response.json().items.map(p => p.id)).to.include(pm.collectionVariables.get('patientId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get patient",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('is the patient', () => pm.expect(pm.response.json().fullName).to.eql('Newman Prueba'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown patient",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/00000000-0000-0000-0000-000000000001",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add medical alert",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/medical-alerts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Alergia a la penicilina\",\n  \"severity\": \"Severe\"\n}"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "const alert = pm.response.json();",
+                  "pm.test('is active and severe', () => { pm.expect(alert.isActive).to.be.true; pm.expect(alert.severity).to.eql('Severe'); });",
+                  "pm.collectionVariables.set('alertId', alert.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add alert with unknown severity",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/medical-alerts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Asma\",\n  \"severity\": \"Grave\"\n}"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code', () => pm.expect(pm.response.json().code).to.eql('invalid_alert_severity'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List patients with alerts",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients?withMedicalAlerts=true&pageSize=100",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const row = pm.response.json().items.find(p => p.id === pm.collectionVariables.get('patientId'));",
+                  "pm.test('patient is marked', () => pm.expect(row.activeAlertCount).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Receptionist cannot deactivate alerts",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/medical-alerts/{{alertId}}/deactivate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"No\"\n}"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Receptionist cannot read the anamnesis",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/medical-history",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in as dentist",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"dentista@dentology.local\",\n  \"password\": \"{{demoPassword}}\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('dentistToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anamnesis starts empty",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/medical-history",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('no versions', () => pm.expect(pm.response.json()).to.have.length(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Save anamnesis",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/medical-history",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 0,\n  \"allergies\": \"Penicilina (urticaria)\",\n  \"medications\": \"Ninguno\",\n  \"isPregnant\": null\n}"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('is version 1 by the dentist', () => { pm.expect(pm.response.json().version).to.eql(1); pm.expect(pm.response.json().recordedBy).to.eql('Dr. Carlos Méndez'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Save anamnesis on an old version",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/medical-history",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 0,\n  \"allergies\": \"Ninguna\"\n}"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code', () => pm.expect(pm.response.json().code).to.eql('medical_history_outdated'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deactivate alert",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/medical-alerts/{{alertId}}/deactivate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Prueba cutánea negativa\"\n}"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('is inactive with reason', () => { pm.expect(pm.response.json().isActive).to.be.false; pm.expect(pm.response.json().deactivationReason).to.eql('Prueba cutánea negativa'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inactive alerts are hidden by default",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/medical-alerts",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('no active alerts', () => pm.expect(pm.response.json()).to.have.length(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inactive alerts on request",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/medical-alerts?includeInactive=true",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('keeps the deactivated alert', () => pm.expect(pm.response.json()[0].isActive).to.be.false);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "receptionToken",
+      "value": ""
+    },
+    {
+      "key": "dentistToken",
+      "value": ""
+    },
+    {
+      "key": "patientId",
+      "value": ""
+    },
+    {
+      "key": "alertId",
+      "value": ""
     }
   ]
 }
