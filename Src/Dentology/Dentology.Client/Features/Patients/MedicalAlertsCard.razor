@@ -1,0 +1,239 @@
+@* The patient's medical alerts: add one, deactivate one with a reason, see the deactivated ones. *@
+@inject IStringLocalizer<SharedResource> L
+@inject IMedicalRecordsApi Api
+
+<section class="card alerts-card" aria-labelledby="alerts-title">
+    <div class="card-head">
+        <h2 id="alerts-title">@L["Alerts_Title"]</h2>
+        @if (CanAdd && !_adding)
+        {
+            <button type="button" class="btn add-alert" @onclick="StartAdding">@L["Alerts_Add"]</button>
+        }
+    </div>
+
+    @if (_error is not null)
+    {
+        <div class="alert alert-error" role="alert">@_error</div>
+    }
+
+    @if (_adding)
+    {
+        <form class="alert-form" @onsubmit="AddAsync" novalidate>
+            <FormField Label="@L["Alerts_Description"]" Error="@_descriptionError" Required="true" Wide="true">
+                <input maxlength="200" placeholder="@L["Alerts_DescriptionHint"]" @bind="_newDescription" />
+            </FormField>
+            <FormField Label="@L["Alerts_Severity"]">
+                <select @bind="_newSeverity">
+                    <option value="@AlertSeverities.Severe">@L["Alerts_Severe"]</option>
+                    <option value="@AlertSeverities.Caution">@L["Alerts_Caution"]</option>
+                </select>
+            </FormField>
+            <div class="form-buttons">
+                <button type="button" class="btn" @onclick="CancelAdding">@L["Common_Cancel"]</button>
+                <button type="submit" class="btn btn-primary" disabled="@_busy">@L["Alerts_Save"]</button>
+            </div>
+        </form>
+    }
+
+    @if (_active.Count == 0)
+    {
+        <p class="muted">@L["Alerts_None"]</p>
+    }
+    else
+    {
+        <ul class="alert-list">
+            @foreach (var alert in _active)
+            {
+                <li class="alert-item">
+                    <SeverityBadge Severity="@alert.Severity" />
+                    <div class="alert-text">
+                        <div class="alert-description">@alert.Description</div>
+                        <div class="alert-meta">@Recorded(alert)</div>
+                    </div>
+                    @if (CanDeactivate && _deactivatingId != alert.Id)
+                    {
+                        <button type="button" class="btn btn-small deactivate" @onclick="() => StartDeactivating(alert.Id)">@L["Alerts_Deactivate"]</button>
+                    }
+                    @if (_deactivatingId == alert.Id)
+                    {
+                        <form class="deactivate-form" @onsubmit="() => DeactivateAsync(alert.Id)" novalidate>
+                            <FormField Label="@L["Alerts_Reason"]" Hint="@L["Alerts_ReasonHint"]" Error="@_reasonError" Required="true" Wide="true">
+                                <input maxlength="300" @bind="_reason" />
+                            </FormField>
+                            <div class="form-buttons">
+                                <button type="button" class="btn" @onclick="CancelDeactivating">@L["Common_Cancel"]</button>
+                                <button type="submit" class="btn btn-danger" disabled="@_busy">@L["Alerts_DeactivateConfirm"]</button>
+                            </div>
+                        </form>
+                    }
+                </li>
+            }
+        </ul>
+    }
+
+    @if (_inactive.Count > 0)
+    {
+        <button type="button" class="link-button toggle-inactive" aria-expanded="@(_showInactive ? "true" : "false")" @onclick="() => _showInactive = !_showInactive">
+            @(_showInactive ? L["Alerts_HideInactive"] : L["Alerts_ShowInactive", _inactive.Count])
+        </button>
+        @if (_showInactive)
+        {
+            <ul class="alert-list inactive">
+                @foreach (var alert in _inactive)
+                {
+                    <li class="alert-item">
+                        <span class="badge badge-muted">@L["Alerts_Inactive"]</span>
+                        <div class="alert-text">
+                            <div class="alert-description">@alert.Description</div>
+                            <div class="alert-meta">@Deactivated(alert)</div>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public Guid PatientId { get; set; }
+
+    /// <summary>Active and deactivated alerts, as the API returns them.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<MedicalAlertDto> Alerts { get; set; } = [];
+
+    [Parameter]
+    public bool CanAdd { get; set; }
+
+    [Parameter]
+    public bool CanDeactivate { get; set; }
+
+    /// <summary>Raised after an alert was added or deactivated, so the page reloads them.</summary>
+    [Parameter]
+    public EventCallback Changed { get; set; }
+
+    private List<MedicalAlertDto> _active = [];
+    private List<MedicalAlertDto> _inactive = [];
+    private bool _adding;
+    private string _newDescription = string.Empty;
+    private string _newSeverity = AlertSeverities.Severe;
+    private string? _descriptionError;
+    private Guid? _deactivatingId;
+    private string _reason = string.Empty;
+    private string? _reasonError;
+    private bool _showInactive;
+    private bool _busy;
+    private string? _error;
+
+    protected override void OnParametersSet()
+    {
+        _active = [.. Alerts.Where(a => a.IsActive)];
+        _inactive = [.. Alerts.Where(a => !a.IsActive)];
+    }
+
+    private string Recorded(MedicalAlertDto alert) => alert.CreatedBy is { } author
+        ? L["Alerts_RecordedOn", Formatting.Date(alert.CreatedAt), author]
+        : L["Alerts_RecordedOnNoAuthor", Formatting.Date(alert.CreatedAt)];
+
+    private string Deactivated(MedicalAlertDto alert)
+    {
+        var date = alert.DeactivatedAt is { } at ? Formatting.Date(at) : string.Empty;
+        return alert.DeactivatedBy is { } author
+            ? L["Alerts_DeactivatedOn", date, author, alert.DeactivationReason ?? string.Empty]
+            : L["Alerts_DeactivatedOnNoAuthor", date, alert.DeactivationReason ?? string.Empty];
+    }
+
+    private void StartAdding()
+    {
+        _adding = true;
+        _deactivatingId = null;
+        _newDescription = string.Empty;
+        _newSeverity = AlertSeverities.Severe;
+        _descriptionError = null;
+        _error = null;
+    }
+
+    private void CancelAdding() => _adding = false;
+
+    private async Task AddAsync()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _error = null;
+        _descriptionError = string.IsNullOrWhiteSpace(_newDescription) ? L["Alerts_Error_Description"].Value : null;
+        if (_descriptionError is not null)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = await Api.AddAlertAsync(PatientId, new CreateMedicalAlertRequest { Description = _newDescription.Trim(), Severity = _newSeverity });
+            if (result.Error is { } error)
+            {
+                _error = ErrorText(error);
+                return;
+            }
+
+            _adding = false;
+            await Changed.InvokeAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void StartDeactivating(Guid alertId)
+    {
+        _deactivatingId = alertId;
+        _adding = false;
+        _reason = string.Empty;
+        _reasonError = null;
+        _error = null;
+    }
+
+    private void CancelDeactivating() => _deactivatingId = null;
+
+    private async Task DeactivateAsync(Guid alertId)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _error = null;
+        _reasonError = string.IsNullOrWhiteSpace(_reason) ? L["Alerts_Error_Reason"].Value : null;
+        if (_reasonError is not null)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = await Api.DeactivateAlertAsync(PatientId, alertId, new DeactivateMedicalAlertRequest { Reason = _reason.Trim() });
+            if (result.Error is { } error && error.Code != MedicalRecordErrorCodes.AlertAlreadyInactive)
+            {
+                _error = ErrorText(error);
+                return;
+            }
+
+            _deactivatingId = null;
+            await Changed.InvokeAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private string ErrorText(ApiError error) => L[
+        error.IsNetwork ? "Common_NetworkError"
+        : error.Status == System.Net.HttpStatusCode.Forbidden ? "Common_Forbidden"
+        : "Common_SaveError"];
+}

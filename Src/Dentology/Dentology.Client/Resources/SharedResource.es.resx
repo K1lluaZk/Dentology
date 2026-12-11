@@ -405,4 +405,163 @@
   <data name="Patient_NotFound" xml:space="preserve">
     <value>Este paciente no existe o no pertenece a tu clínica.</value>
   </data>
+  <data name="Patients_FilterAlerts" xml:space="preserve">
+    <value>Con alertas médicas</value>
+  </data>
+  <data name="Patients_AlertCount" xml:space="preserve">
+    <value>{0} alertas médicas</value>
+  </data>
+  <data name="Patients_AlertCountOne" xml:space="preserve">
+    <value>1 alerta médica</value>
+  </data>
+  <data name="Alerts_BannerTitle" xml:space="preserve">
+    <value>Alertas médicas · {0}</value>
+  </data>
+  <data name="Alerts_Title" xml:space="preserve">
+    <value>Alertas médicas</value>
+  </data>
+  <data name="Alerts_Add" xml:space="preserve">
+    <value>+ Agregar alerta</value>
+  </data>
+  <data name="Alerts_None" xml:space="preserve">
+    <value>Sin alertas médicas activas.</value>
+  </data>
+  <data name="Alerts_Description" xml:space="preserve">
+    <value>Descripción</value>
+  </data>
+  <data name="Alerts_DescriptionHint" xml:space="preserve">
+    <value>Ej.: Alergia a la penicilina</value>
+  </data>
+  <data name="Alerts_Severity" xml:space="preserve">
+    <value>Gravedad</value>
+  </data>
+  <data name="Alerts_Severe" xml:space="preserve">
+    <value>Grave</value>
+  </data>
+  <data name="Alerts_Caution" xml:space="preserve">
+    <value>Precaución</value>
+  </data>
+  <data name="Alerts_Save" xml:space="preserve">
+    <value>Guardar alerta</value>
+  </data>
+  <data name="Alerts_RecordedOn" xml:space="preserve">
+    <value>Registrada {0} · {1}</value>
+  </data>
+  <data name="Alerts_RecordedOnNoAuthor" xml:space="preserve">
+    <value>Registrada {0}</value>
+  </data>
+  <data name="Alerts_Deactivate" xml:space="preserve">
+    <value>Desactivar…</value>
+  </data>
+  <data name="Alerts_DeactivateConfirm" xml:space="preserve">
+    <value>Desactivar alerta</value>
+  </data>
+  <data name="Alerts_Reason" xml:space="preserve">
+    <value>Motivo</value>
+  </data>
+  <data name="Alerts_ReasonHint" xml:space="preserve">
+    <value>Por qué ya no aplica</value>
+  </data>
+  <data name="Alerts_ShowInactive" xml:space="preserve">
+    <value>Ver desactivadas ({0})</value>
+  </data>
+  <data name="Alerts_HideInactive" xml:space="preserve">
+    <value>Ocultar desactivadas</value>
+  </data>
+  <data name="Alerts_Inactive" xml:space="preserve">
+    <value>Desactivada</value>
+  </data>
+  <data name="Alerts_DeactivatedOn" xml:space="preserve">
+    <value>Desactivada {0} · {1}: {2}</value>
+  </data>
+  <data name="Alerts_DeactivatedOnNoAuthor" xml:space="preserve">
+    <value>Desactivada {0}: {1}</value>
+  </data>
+  <data name="Alerts_Error_Description" xml:space="preserve">
+    <value>Describe la alerta.</value>
+  </data>
+  <data name="Alerts_Error_Reason" xml:space="preserve">
+    <value>Escribe el motivo.</value>
+  </data>
+  <data name="Alerts_Error_AlreadyInactive" xml:space="preserve">
+    <value>Esta alerta ya estaba desactivada.</value>
+  </data>
+  <data name="History_Title" xml:space="preserve">
+    <value>Anamnesis</value>
+  </data>
+  <data name="History_None" xml:space="preserve">
+    <value>Todavía no se ha registrado la anamnesis.</value>
+  </data>
+  <data name="History_Version" xml:space="preserve">
+    <value>Versión {0} · actualizada el {1} por {2}</value>
+  </data>
+  <data name="History_VersionNoAuthor" xml:space="preserve">
+    <value>Versión {0} · actualizada el {1}</value>
+  </data>
+  <data name="History_Edit" xml:space="preserve">
+    <value>Editar anamnesis</value>
+  </data>
+  <data name="History_Create" xml:space="preserve">
+    <value>Registrar anamnesis</value>
+  </data>
+  <data name="History_ShowVersions" xml:space="preserve">
+    <value>Ver versiones ({0})</value>
+  </data>
+  <data name="History_HideVersions" xml:space="preserve">
+    <value>Ocultar versiones</value>
+  </data>
+  <data name="History_VersionsHint" xml:space="preserve">
+    <value>Cada cambio crea una versión nueva; las anteriores se conservan.</value>
+  </data>
+  <data name="History_Diseases" xml:space="preserve">
+    <value>Enfermedades</value>
+  </data>
+  <data name="History_Medications" xml:space="preserve">
+    <value>Medicamentos actuales</value>
+  </data>
+  <data name="History_Allergies" xml:space="preserve">
+    <value>Alergias</value>
+  </data>
+  <data name="History_Surgeries" xml:space="preserve">
+    <value>Cirugías previas</value>
+  </data>
+  <data name="History_Pregnancy" xml:space="preserve">
+    <value>Embarazo</value>
+  </data>
+  <data name="History_Habits" xml:space="preserve">
+    <value>Hábitos</value>
+  </data>
+  <data name="History_Notes" xml:space="preserve">
+    <value>Observaciones</value>
+  </data>
+  <data name="History_Yes" xml:space="preserve">
+    <value>Sí</value>
+  </data>
+  <data name="History_No" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="History_FormTitle" xml:space="preserve">
+    <value>Anamnesis</value>
+  </data>
+  <data name="History_FormSubtitle" xml:space="preserve">
+    <value>Antecedentes médicos de {0}. Al guardar se crea una versión nueva.</value>
+  </data>
+  <data name="History_Save" xml:space="preserve">
+    <value>Guardar anamnesis</value>
+  </data>
+  <data name="History_TooLong" xml:space="preserve">
+    <value>Máximo 1000 caracteres.</value>
+  </data>
+  <data name="History_Outdated" xml:space="preserve">
+    <value>Alguien guardó otra versión mientras editabas. Recarga para ver los cambios antes de guardar.</value>
+  </data>
+  <data name="History_Reload" xml:space="preserve">
+    <value>Recargar</value>
+  </data>
+  <data name="Alerts_LoadError" xml:space="preserve">
+    <value>No se pudieron cargar las alertas médicas. Recarga la página antes de atender al paciente.</value>
+  </data>
+  <data name="History_LoadError" xml:space="preserve">
+    <value>No se pudo cargar la anamnesis. Inténtalo de nuevo.</value>
+  </data>
 </root>

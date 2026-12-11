@@ -5,14 +5,15 @@ namespace Dentology.Application.Patients;
 
 internal static class PatientMappings
 {
-    public static PatientListItemDto ToListItem(this Patient patient, DateOnly today) => new(
+    public static PatientListItemDto ToListItem(this Patient patient, DateOnly today, int activeAlertCount) => new(
         patient.Id,
         Patient.FormatRecordNumber(patient.RecordNumber),
         patient.FullName,
         patient.NationalId is { } id ? NationalId.Format(id) : null,
         patient.Phone is { } phone ? PhoneNumber.Format(phone) : null,
         patient.CurrentInsurance?.InsuranceProvider?.Name,
-        patient.AgeOn(today));
+        patient.AgeOn(today),
+        activeAlertCount);
 
     public static PatientDto ToDto(this Patient patient, DateOnly today) => new(
         patient.Id,

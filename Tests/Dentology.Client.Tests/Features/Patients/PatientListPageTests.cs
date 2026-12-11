@@ -20,7 +20,7 @@ public class PatientListPageTests : SpanishTestContext
         Services.AddSingleton<ISessionService>(new FakeSessionService());
         _api.Providers.Add(new InsuranceProviderDto(Guid.NewGuid(), "ARS Demo Salud", true));
         _api.Patients.Add(FakePatientsApi.Row("Ana Ramírez", "ARS Demo Salud", 1));
-        _api.Patients.Add(FakePatientsApi.Row("José Batista", null, 2));
+        _api.Patients.Add(FakePatientsApi.Row("José Batista", null, 2) with { ActiveAlertCount = 2 });
     }
 
     private IRenderedComponent<PatientListPage> RenderList()
@@ -154,5 +154,35 @@ public class PatientListPageTests : SpanishTestContext
         var cut = RenderList();
 
         Assert.Equal(shown, cut.FindAll("a[href='pacientes/nuevo']").Count == 1);
+    }
+
+    [Fact]
+    public void PatientsWithAlerts_AreMarked_WithText()
+    {
+        AddAuthorization().SetAuthorized("Laura").SetRoles(Roles.Receptionist);
+
+        var cut = RenderList();
+
+        var rows = cut.FindAll("tbody tr");
+        Assert.Empty(rows[0].QuerySelectorAll(".alert-pill"));
+        Assert.Equal("2 alertas médicas", rows[1].QuerySelector(".alert-pill .visually-hidden")!.TextContent);
+    }
+
+    [Fact]
+    public void AlertsFilter_TogglesTheQuery()
+    {
+        AddAuthorization().SetAuthorized("Laura").SetRoles(Roles.Receptionist);
+        var cut = RenderList();
+
+        cut.Find(".alerts-filter").Click();
+
+        Assert.True(_api.Queries[^1].WithMedicalAlerts);
+        Assert.Equal("true", cut.Find(".alerts-filter").GetAttribute("aria-pressed"));
+        Assert.Single(cut.FindAll("tbody tr"));
+
+        cut.Find(".alerts-filter").Click();
+
+        Assert.False(_api.Queries[^1].WithMedicalAlerts);
+        Assert.Equal(2, cut.FindAll("tbody tr").Count);
     }
 }

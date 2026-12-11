@@ -2,8 +2,17 @@ using Dentology.Domain.Repository;
 
 namespace Dentology.Domain.Patients;
 
-/// <summary>Search criteria for the patient list. <see cref="Text"/> matches name, cédula or phone.</summary>
-public sealed record PatientSearch(string? Text, Guid? InsuranceProviderId, bool WithoutInsurance, int Page, int PageSize);
+/// <summary>
+/// Search criteria for the patient list. <see cref="Text"/> matches name, cédula or phone;
+/// <see cref="WithMedicalAlerts"/> keeps only patients with an active medical alert.
+/// </summary>
+public sealed record PatientSearch(
+    string? Text,
+    Guid? InsuranceProviderId,
+    bool WithoutInsurance,
+    int Page,
+    int PageSize,
+    bool WithMedicalAlerts = false);
 
 public interface IPatientRepository : IRepository<Patient>
 {

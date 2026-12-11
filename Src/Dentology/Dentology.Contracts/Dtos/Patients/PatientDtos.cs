@@ -2,7 +2,10 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Dentology.Contracts.Dtos.Patients;
 
-/// <summary>A row of the patient list. Cédula and phone come formatted (000-0000000-0, 809-555-0118).</summary>
+/// <summary>
+/// A row of the patient list. Cédula and phone come formatted (000-0000000-0, 809-555-0118).
+/// <see cref="ActiveAlertCount"/>: medical alerts in force, so the list can mark the patient.
+/// </summary>
 public sealed record PatientListItemDto(
     Guid Id,
     string RecordNumber,
@@ -10,7 +13,8 @@ public sealed record PatientListItemDto(
     string? NationalId,
     string? Phone,
     string? InsuranceName,
-    int? Age);
+    int? Age,
+    int ActiveAlertCount = 0);
 
 public sealed record EmergencyContactDto(string Name, string? Relationship, string Phone);
 

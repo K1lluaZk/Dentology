@@ -15,6 +15,7 @@ public interface IPatientService
         bool withoutInsurance,
         int page,
         int pageSize,
+        bool withMedicalAlerts = false,
         CancellationToken cancellationToken = default);
 
     Task<PatientDto> GetAsync(Guid id, CancellationToken cancellationToken = default);
@@ -28,6 +29,7 @@ public interface IPatientService
 public sealed class PatientService(
     IPatientRepository patients,
     IRepository<InsuranceProvider> insuranceProviders,
+    IMedicalRecordRepository medicalRecords,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider) : IPatientService
 {
@@ -40,16 +42,22 @@ public sealed class PatientService(
         bool withoutInsurance,
         int page,
         int pageSize,
+        bool withMedicalAlerts = false,
         CancellationToken cancellationToken = default)
     {
         page = Math.Max(page, 1);
         pageSize = pageSize <= 0 ? DefaultPageSize : Math.Min(pageSize, MaxPageSize);
         var (items, total) = await patients
-            .SearchAsync(new PatientSearch(text, insuranceProviderId, withoutInsurance, page, pageSize), cancellationToken)
+            .SearchAsync(new PatientSearch(text, insuranceProviderId, withoutInsurance, page, pageSize, withMedicalAlerts), cancellationToken)
             .ConfigureAwait(false);
+        var alerts = await medicalRecords.CountActiveAlertsAsync(items.Select(p => p.Id), cancellationToken).ConfigureAwait(false);
 
         var today = ClinicClock.Today(timeProvider);
-        return new PagedResult<PatientListItemDto>([.. items.Select(p => p.ToListItem(today))], total, page, pageSize);
+        return new PagedResult<PatientListItemDto>(
+            [.. items.Select(p => p.ToListItem(today, alerts.GetValueOrDefault(p.Id)))],
+            total,
+            page,
+            pageSize);
     }
 
     public async Task<PatientDto> GetAsync(Guid id, CancellationToken cancellationToken = default)

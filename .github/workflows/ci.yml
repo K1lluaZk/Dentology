@@ -41,6 +41,9 @@ jobs:
           --collect:"XPlat Code Coverage" --results-directory TestResults/api
 
       - name: Start API
+        # Throwaway demo data for the signed-in Newman requests (Development seed); not a real credential.
+        env:
+          DevSeed__Password: Newman1234
         run: |
           dotnet run --project Src/Dentology/Dentology.API -c Release --no-build --urls http://localhost:5114 &
           for i in $(seq 1 30); do curl -sf http://localhost:5114/health && exit 0; sleep 1; done

@@ -15,6 +15,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IClinicRepository, ClinicRepository>();
         services.AddScoped<IPatientRepository, PatientRepository>();
+        services.AddScoped<IMedicalRecordRepository, MedicalRecordRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 

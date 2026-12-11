@@ -1,6 +1,7 @@
 @page "/pacientes/{Id:guid}"
 @inject IStringLocalizer<SharedResource> L
 @inject IPatientsApi Api
+@inject IMedicalRecordsApi MedicalRecords
 
 <PageTitle>@(_patient?.FullName ?? L["Nav_Patients"]) · @L["AppName"]</PageTitle>
 
@@ -19,80 +20,120 @@ else
     <PageHeader Eyebrow="@L["Patient_Eyebrow", _patient.RecordNumber]" Title="@_patient.FullName" Subtitle="@L["Patient_Subtitle"]">
         <Actions>
             <a class="btn" href="pacientes">@L["Patient_Back"]</a>
-            <AuthorizeView>
-                @if (context.User.Can(Permissions.PatientsManage))
-                {
-                    <a class="btn btn-primary" href="pacientes/@_patient.Id/editar">@L["Patient_Edit"]</a>
-                }
-            </AuthorizeView>
+            @if (_user.Can(Permissions.PatientsManage))
+            {
+                <a class="btn btn-primary" href="pacientes/@_patient.Id/editar">@L["Patient_Edit"]</a>
+            }
         </Actions>
     </PageHeader>
 
-    <div class="detail-grid">
-        <section class="card">
-            <h2>@L["Patient_SectionData"]</h2>
-            <dl>
-                <dt>@L["PatientForm_NationalId"]</dt>
-                <dd>@(_patient.NationalId ?? L["Patient_NotRecorded"])</dd>
-                <dt>@L["Patient_Birth"]</dt>
-                <dd>@BirthText</dd>
-                <dt>@L["PatientForm_Sex"]</dt>
-                <dd>@SexText</dd>
-                <dt>@L["PatientForm_Phone"]</dt>
-                <dd>@(_patient.Phone ?? L["Patient_NotRecorded"])</dd>
-                <dt>@L["PatientForm_Email"]</dt>
-                <dd>@(_patient.Email ?? L["Patient_NotRecorded"])</dd>
-                <dt>@L["PatientForm_Address"]</dt>
-                <dd>@(_patient.Address ?? L["Patient_NotRecorded"])</dd>
-            </dl>
-        </section>
+    @if (_alertsError is not null)
+    {
+        <div class="alert alert-error" role="alert">@_alertsError</div>
+    }
+    else
+    {
+        <MedicalAlertBanner Alerts="_alerts" />
+    }
 
-        <section class="card">
-            <h2>@L["PatientForm_SectionInsurance"]</h2>
-            @if (_patient.Insurance is { } insurance)
+    <div class="record-layout">
+        <div class="record-main">
+            @if (_user.Can(Permissions.ClinicalRecordsView))
             {
-                <dl>
-                    <dt>@L["PatientForm_Insurance"]</dt>
-                    <dd>@insurance.InsuranceName</dd>
-                    <dt>@L["PatientForm_PolicyNumber"]</dt>
-                    <dd>@(insurance.PolicyNumber ?? L["Patient_NotRecorded"])</dd>
-                    <dt>@L["Patient_InsuranceSince"]</dt>
-                    <dd>@Formatting.Date(insurance.Since)</dd>
-                </dl>
+                @if (_historyError is not null)
+                {
+                    <div class="alert alert-error" role="alert">@_historyError</div>
+                }
+                else if (_history is not null)
+                {
+                    <MedicalHistoryCard PatientId="_patient.Id" Versions="_history" CanEdit="@_user.Can(Permissions.ClinicalRecordsEdit)" />
+                }
             }
-            else
-            {
-                <p class="muted">@L["Patient_NoInsurance"]</p>
-            }
-        </section>
 
-        <section class="card">
-            <h2>@L["PatientForm_SectionEmergency"]</h2>
-            @if (_patient.EmergencyContact is { } contact)
+            @if (_alertsError is null)
             {
+                <MedicalAlertsCard PatientId="_patient.Id"
+                                   Alerts="_alerts"
+                                   CanAdd="@_user.Can(Permissions.MedicalAlertsAdd)"
+                                   CanDeactivate="@_user.Can(Permissions.MedicalAlertsDeactivate)"
+                                   Changed="LoadAlertsAsync" />
+            }
+        </div>
+
+        <aside class="record-side">
+            <section class="card">
+                <h2>@L["Patient_SectionData"]</h2>
                 <dl>
-                    <dt>@L["PatientForm_EmergencyName"]</dt>
-                    <dd>@contact.Name@(contact.Relationship is { } r ? $" ({r})" : null)</dd>
+                    <dt>@L["PatientForm_NationalId"]</dt>
+                    <dd>@(_patient.NationalId ?? L["Patient_NotRecorded"])</dd>
+                    <dt>@L["Patient_Birth"]</dt>
+                    <dd>@BirthText</dd>
+                    <dt>@L["PatientForm_Sex"]</dt>
+                    <dd>@SexText</dd>
                     <dt>@L["PatientForm_Phone"]</dt>
-                    <dd>@contact.Phone</dd>
+                    <dd>@(_patient.Phone ?? L["Patient_NotRecorded"])</dd>
+                    <dt>@L["PatientForm_Email"]</dt>
+                    <dd>@(_patient.Email ?? L["Patient_NotRecorded"])</dd>
+                    <dt>@L["PatientForm_Address"]</dt>
+                    <dd>@(_patient.Address ?? L["Patient_NotRecorded"])</dd>
                 </dl>
-            }
-            else
-            {
-                <p class="muted">@L["Patient_NoEmergencyContact"]</p>
-            }
-        </section>
-    </div>
+            </section>
 
-    <p class="muted registered">@L["Patient_RegisteredOn", Formatting.Date(_patient.CreatedAt)]</p>
+            <section class="card">
+                <h2>@L["PatientForm_SectionInsurance"]</h2>
+                @if (_patient.Insurance is { } insurance)
+                {
+                    <dl>
+                        <dt>@L["PatientForm_Insurance"]</dt>
+                        <dd>@insurance.InsuranceName</dd>
+                        <dt>@L["PatientForm_PolicyNumber"]</dt>
+                        <dd>@(insurance.PolicyNumber ?? L["Patient_NotRecorded"])</dd>
+                        <dt>@L["Patient_InsuranceSince"]</dt>
+                        <dd>@Formatting.Date(insurance.Since)</dd>
+                    </dl>
+                }
+                else
+                {
+                    <p class="muted">@L["Patient_NoInsurance"]</p>
+                }
+            </section>
+
+            <section class="card">
+                <h2>@L["PatientForm_SectionEmergency"]</h2>
+                @if (_patient.EmergencyContact is { } contact)
+                {
+                    <dl>
+                        <dt>@L["PatientForm_EmergencyName"]</dt>
+                        <dd>@contact.Name@(contact.Relationship is { } r ? $" ({r})" : null)</dd>
+                        <dt>@L["PatientForm_Phone"]</dt>
+                        <dd>@contact.Phone</dd>
+                    </dl>
+                }
+                else
+                {
+                    <p class="muted">@L["Patient_NoEmergencyContact"]</p>
+                }
+            </section>
+
+            <p class="muted registered">@L["Patient_RegisteredOn", Formatting.Date(_patient.CreatedAt)]</p>
+        </aside>
+    </div>
 }
 
 @code {
     [Parameter]
     public Guid Id { get; set; }
 
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private System.Security.Claims.ClaimsPrincipal _user = new();
     private PatientDto? _patient;
     private string? _error;
+    private IReadOnlyList<MedicalAlertDto> _alerts = [];
+    private string? _alertsError;
+    private IReadOnlyList<MedicalHistoryDto>? _history;
+    private string? _historyError;
 
     private string BirthText => _patient?.BirthDate is { } birth
         ? $"{Formatting.Date(birth)} · {L["Patients_AgeYears", _patient.Age ?? 0]}"
@@ -109,12 +150,36 @@ else
     {
         _patient = null;
         _error = null;
+        _history = null;
+        _historyError = null;
+        _alerts = [];
+        _alertsError = null;
+        _user = AuthenticationState is null ? new() : (await AuthenticationState).User;
+
         var result = await Api.GetAsync(Id);
-        _patient = result.Value;
         if (result.Error is { } error)
         {
             _error = L[error.Status == System.Net.HttpStatusCode.NotFound ? "Patient_NotFound"
                 : error.IsNetwork ? "Common_NetworkError" : "Common_LoadError"];
+            return;
         }
+
+        _patient = result.Value;
+        var alerts = LoadAlertsAsync();
+        if (_user.Can(Permissions.ClinicalRecordsView))
+        {
+            var history = await MedicalRecords.GetHistoryAsync(Id);
+            _history = history.Value;
+            _historyError = history.Error is null ? null : L["History_LoadError"].Value;
+        }
+
+        await alerts;
+    }
+
+    private async Task LoadAlertsAsync()
+    {
+        var alerts = await MedicalRecords.GetAlertsAsync(Id);
+        _alerts = alerts.Value ?? [];
+        _alertsError = alerts.Error is null ? null : L["Alerts_LoadError"].Value;
     }
 }
