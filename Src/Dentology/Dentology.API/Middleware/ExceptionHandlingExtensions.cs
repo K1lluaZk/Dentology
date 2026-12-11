@@ -1,14 +1,15 @@
 namespace Dentology.API.Middleware;
 
 /// <summary>
-/// Global error handling: unhandled exceptions become RFC 7807 ProblemDetails responses
-/// and are logged, instead of being swallowed.
+/// Global error handling: expected errors become ProblemDetails with their own status and code
+/// (<see cref="DentologyExceptionHandler"/>); anything else is a logged 500 ProblemDetails.
 /// </summary>
 public static class ExceptionHandlingExtensions
 {
     public static IServiceCollection AddGlobalErrorHandling(this IServiceCollection services)
     {
         services.AddProblemDetails();
+        services.AddExceptionHandler<DentologyExceptionHandler>();
         return services;
     }
 

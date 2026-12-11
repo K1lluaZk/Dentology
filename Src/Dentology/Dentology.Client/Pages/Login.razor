@@ -1,0 +1,180 @@
+@page "/login"
+@layout LoginLayout
+@attribute [AllowAnonymous]
+@using Dentology.Contracts.Dtos.Auth
+@inject IStringLocalizer<SharedResource> L
+@inject ISessionService Session
+@inject NavigationManager Navigation
+
+<PageTitle>@L["Login_Title"] · @L["AppName"]</PageTitle>
+
+<div class="login-page">
+    <section class="hero">
+        <div class="brand">
+            <span class="brand-mark"><Icon Name="tooth" /></span>
+            <div>
+                <div class="brand-name">@L["AppName"]</div>
+                <div class="brand-tagline">@L["AppTagline"]</div>
+            </div>
+        </div>
+        <div class="hero-body">
+            <div class="eyebrow">@L["Login_HeroEyebrow"]</div>
+            <p class="hero-title">@L["Login_HeroTitle"]</p>
+            <p class="hero-text">@L["Login_HeroText"]</p>
+            <div class="hero-tags">
+                <span>@L["Nav_Schedule"]</span>
+                <span>@L["Nav_Patients"]</span>
+                <span>@L["Nav_CashRegister"]</span>
+            </div>
+        </div>
+        <div class="hero-footer">@L["Login_Copyright"]</div>
+    </section>
+
+    <main class="form-side">
+        <div class="form-column">
+            <form class="login-card" @onsubmit="SubmitAsync" novalidate>
+                <div>
+                    <div class="card-eyebrow">@L["Login_Eyebrow"]</div>
+                    <h1>@L["Login_Title"]</h1>
+                    <div class="card-subtitle">@L["Login_Subtitle"]</div>
+                </div>
+
+                @if (_error is not null)
+                {
+                    <div class="alert" role="alert">@_error</div>
+                }
+
+                <label class="field">
+                    @L["Login_Email"]
+                    <input type="email" autocomplete="username" @bind="_model.Email"
+                           class="@(_emailInvalid ? "is-invalid" : null)" aria-invalid="@(_emailInvalid ? "true" : "false")" />
+                    @if (_emailInvalid)
+                    {
+                        <span class="field-error">@L["Login_Validation_Email"]</span>
+                    }
+                </label>
+
+                <label class="field">
+                    @L["Login_Password"]
+                    <span class="password-wrap">
+                        <input type="@(_showPassword ? "text" : "password")" autocomplete="current-password" @bind="_model.Password"
+                               class="@(_passwordInvalid || _failed ? "is-invalid" : null)" aria-invalid="@(_passwordInvalid ? "true" : "false")" />
+                        <button type="button" class="toggle-password" @onclick="() => _showPassword = !_showPassword"
+                                aria-pressed="@(_showPassword ? "true" : "false")">
+                            @(_showPassword ? L["Login_HidePassword"] : L["Login_ShowPassword"])
+                        </button>
+                    </span>
+                    @if (_passwordInvalid)
+                    {
+                        <span class="field-error">@L["Login_Validation_Password"]</span>
+                    }
+                </label>
+
+                <div class="options">
+                    <label class="remember">
+                        <input type="checkbox" @bind="_model.RememberMe" />
+                        @L["Login_RememberMe"]
+                    </label>
+                    <button type="button" class="link-button" @onclick="() => _showForgotHelp = !_showForgotHelp"
+                            aria-expanded="@(_showForgotHelp ? "true" : "false")">
+                        @L["Login_ForgotPassword"]
+                    </button>
+                </div>
+
+                @if (_showForgotHelp)
+                {
+                    <p class="help" role="note">@L["Login_ForgotPasswordHelp"]</p>
+                }
+
+                <button type="submit" class="submit" disabled="@_submitting">
+                    @(_submitting ? L["Login_Submitting"] : L["Login_Submit"])
+                </button>
+            </form>
+            <p class="secure-note">@L["Login_SecureNote"]</p>
+        </div>
+    </main>
+</div>
+
+@code {
+    private readonly LoginRequest _model = new();
+    private string? _error;
+    private bool _submitting;
+    private bool _showPassword;
+    private bool _showForgotHelp;
+    private bool _emailInvalid;
+    private bool _passwordInvalid;
+    private bool _failed;
+
+    [SupplyParameterFromQuery]
+    public string? ReturnUrl { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Already signed in (for example, back button): go straight in.
+        if (AuthenticationState is not null && (await AuthenticationState).User.Identity?.IsAuthenticated == true)
+        {
+            Navigation.NavigateTo(SafeReturnUrl(), replace: true);
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        _emailInvalid = !IsEmail(_model.Email);
+        _passwordInvalid = string.IsNullOrEmpty(_model.Password);
+        if (_emailInvalid || _passwordInvalid || _submitting)
+        {
+            return;
+        }
+
+        _submitting = true;
+        _error = null;
+        try
+        {
+            var result = await Session.SignInAsync(_model);
+            if (result.Succeeded)
+            {
+                Navigation.NavigateTo(SafeReturnUrl(), replace: true);
+                return;
+            }
+
+            _failed = result.Error is SignInError.InvalidCredentials or SignInError.LockedOut;
+            _error = ErrorMessage(result);
+            _model.Password = string.Empty;
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private string ErrorMessage(SignInResult result) => result switch
+    {
+        { Error: SignInError.InvalidCredentials, RemainingAttempts: 1 } => L["Login_Error_RemainingOne"],
+        { Error: SignInError.InvalidCredentials, RemainingAttempts: { } left } => L["Login_Error_Remaining", left],
+        { Error: SignInError.InvalidCredentials } => L["Login_Error_Invalid"],
+        { Error: SignInError.LockedOut, LockedUntil: { } until } =>
+            L["Login_Error_Locked", until.ToLocalTime().ToString("t", LocalizationSetup.UiCulture)],
+        { Error: SignInError.LockedOut } => L["Login_Error_LockedNoTime"],
+        { Error: SignInError.Network } => L["Login_Error_Network"],
+        _ => L["Login_Error_Unexpected"],
+    };
+
+    /// <summary>Only app-relative return URLs, so the login cannot send the user to another site.</summary>
+    private string SafeReturnUrl()
+    {
+        if (string.IsNullOrWhiteSpace(ReturnUrl) || ReturnUrl.Contains("//", StringComparison.Ordinal)
+            || ReturnUrl.Contains('\\', StringComparison.Ordinal) || Uri.TryCreate(ReturnUrl, UriKind.Absolute, out _)
+            || ReturnUrl.StartsWith("login", StringComparison.OrdinalIgnoreCase))
+        {
+            return string.Empty;
+        }
+
+        return ReturnUrl.TrimStart('/');
+    }
+
+    private static bool IsEmail(string? value)
+        => !string.IsNullOrWhiteSpace(value) && new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(value);
+}

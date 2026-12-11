@@ -1,31 +1,57 @@
+@using System.Security.Claims
 @inject IStringLocalizer<SharedResource> L
 
-<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">@L["AppName"]</a>
-        <button title="@L["Nav_ToggleMenu"]" class="navbar-toggler" @onclick="ToggleNavMenu">
-            <span class="navbar-toggler-icon"></span>
+<aside class="sidebar">
+    <div class="brand-row">
+        <a class="brand" href="">
+            <span class="brand-mark"><Icon Name="tooth" /></span>
+            <span>
+                <span class="brand-name">@L["AppName"]</span>
+                <span class="brand-tagline">@L["AppTagline"]</span>
+            </span>
+        </a>
+        <button type="button" class="menu-toggle" aria-expanded="@(_collapsed ? "false" : "true")" @onclick="ToggleNavMenu">
+            <Icon Name="menu" Label="@L["Nav_ToggleMenu"]" />
         </button>
     </div>
-</div>
 
-<div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
-    <nav class="nav flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> @L["Nav_Home"]
+    <nav class="nav @(_collapsed ? "collapsed" : null)" aria-label="@L["Nav_Section_Operation"]">
+        <div class="nav-section">@L["Nav_Section_Operation"]</div>
+        @foreach (var item in _items)
+        {
+            <NavLink class="nav-link" href="@item.Href" Match="@(item.Href.Length == 0 ? NavLinkMatch.All : NavLinkMatch.Prefix)" @onclick="Collapse">
+                <Icon Name="@item.Icon" />
+                <span>@L[item.ResourceKey]</span>
             </NavLink>
-        </div>
+        }
+
+        @if (_role is not null)
+        {
+            <div class="nav-footer">
+                <div class="role-badge">@L["Nav_RoleLabel"]: @L[$"Role_{_role}"]</div>
+            </div>
+        }
     </nav>
-</div>
+</aside>
 
 @code {
-    private bool collapseNavMenu = true;
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
 
-    private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
+    private IReadOnlyList<NavItem> _items = [];
+    private string? _role;
+    private bool _collapsed = true;
 
-    private void ToggleNavMenu()
+    protected override async Task OnParametersSetAsync()
     {
-        collapseNavMenu = !collapseNavMenu;
+        var user = AuthenticationState is null
+            ? new ClaimsPrincipal(new ClaimsIdentity())
+            : (await AuthenticationState).User;
+
+        _items = NavigationItems.For(user);
+        _role = NavigationItems.DisplayRole(user);
     }
+
+    private void ToggleNavMenu() => _collapsed = !_collapsed;
+
+    private void Collapse() => _collapsed = true;
 }

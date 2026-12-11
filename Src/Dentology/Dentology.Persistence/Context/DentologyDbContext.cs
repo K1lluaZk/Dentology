@@ -1,5 +1,7 @@
 using System.Linq.Expressions;
+using Dentology.Domain.Auditing;
 using Dentology.Domain.Core;
+using Dentology.Domain.Identity;
 using Dentology.Persistence.Conventions;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,16 +16,38 @@ public class DentologyDbContext : DbContext
     /// <summary>Name of the global query filter that hides soft-deleted rows.</summary>
     public const string SoftDeleteFilter = "SoftDelete";
 
-    public DentologyDbContext(DbContextOptions<DentologyDbContext> options)
+    /// <summary>Name of the global query filter that hides other clinics' rows.</summary>
+    public const string TenantFilter = "Tenant";
+
+    private readonly ICurrentUserContext _currentUser;
+
+    public DentologyDbContext(DbContextOptions<DentologyDbContext> options, ICurrentUserContext currentUser)
         : base(options)
     {
+        _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
     }
 
     /// <summary>For derived contexts (tests) that need their own options type.</summary>
-    protected DentologyDbContext(DbContextOptions options)
+    protected DentologyDbContext(DbContextOptions options, ICurrentUserContext currentUser)
         : base(options)
     {
+        _currentUser = currentUser ?? throw new ArgumentNullException(nameof(currentUser));
     }
+
+    /// <summary>
+    /// Tenant used by the query filter, read on every query (EF parameterizes context members).
+    /// </summary>
+    public Guid? CurrentClinicId => _currentUser.ClinicId;
+
+    public DbSet<Clinic> Clinics => Set<Clinic>();
+
+    public DbSet<Branch> Branches => Set<Branch>();
+
+    public DbSet<User> Users => Set<User>();
+
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -40,28 +64,39 @@ public class DentologyDbContext : DbContext
 
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(DentologyDbContext).Assembly);
-        ApplySoftDeleteFilter(modelBuilder);
+        ApplyGlobalFilters(modelBuilder);
     }
 
     /// <summary>
-    /// Hides soft-deleted rows from every query on a <see cref="BaseEntity"/> type.
-    /// Named filter, so the tenant filter (Sprint 1) can be added next to it.
-    /// Use <c>IgnoreQueryFilters([SoftDeleteFilter])</c> to see deleted rows (audit, restore).
+    /// Two named filters on every <see cref="BaseEntity"/> type:
+    /// <see cref="SoftDeleteFilter"/> hides deleted rows and <see cref="TenantFilter"/> hides rows of
+    /// other clinics (no tenant = no rows). Ignore one by name with <c>IgnoreQueryFilters([...])</c>.
     /// </summary>
-    private static void ApplySoftDeleteFilter(ModelBuilder modelBuilder)
+    private void ApplyGlobalFilters(ModelBuilder modelBuilder)
     {
         var rootEntityTypes = modelBuilder.Model.GetEntityTypes()
             .Where(type => typeof(BaseEntity).IsAssignableFrom(type.ClrType) && type.BaseType is null)
             .ToList();
 
+        var currentClinicId = Expression.Property(Expression.Constant(this), nameof(CurrentClinicId));
+
         foreach (var entityType in rootEntityTypes)
         {
             var entity = Expression.Parameter(entityType.ClrType, "entity");
+
             var isNotDeleted = Expression.Lambda(
                 Expression.Not(Expression.Property(entity, nameof(BaseEntity.IsDeleted))),
                 entity);
 
-            modelBuilder.Entity(entityType.ClrType).HasQueryFilter(SoftDeleteFilter, isNotDeleted);
+            var belongsToCurrentClinic = Expression.Lambda(
+                Expression.Equal(
+                    Expression.Convert(Expression.Property(entity, nameof(BaseEntity.ClinicId)), typeof(Guid?)),
+                    currentClinicId),
+                entity);
+
+            modelBuilder.Entity(entityType.ClrType)
+                .HasQueryFilter(SoftDeleteFilter, isNotDeleted)
+                .HasQueryFilter(TenantFilter, belongsToCurrentClinic);
         }
     }
 }

@@ -30,6 +30,26 @@ public sealed class DatabaseInitializerTests : IDisposable
         Assert.True(await context.Database.CanConnectAsync());
     }
 
+    [Fact]
+    public async Task InitializeAsync_AppliesMigrations()
+    {
+        using var context = CreateContext();
+
+        await context.Database.InitializeAsync();
+
+        Assert.Empty(await context.Database.GetPendingMigrationsAsync());
+        Assert.Equal(0, await context.Clinics.IgnoreQueryFilters().CountAsync());
+    }
+
+    [Fact]
+    public void Migrations_MatchTheModel()
+    {
+        // Fails when an entity or configuration changed without `dotnet ef migrations add`.
+        using var context = CreateContext();
+
+        Assert.False(context.Database.HasPendingModelChanges());
+    }
+
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();
@@ -37,5 +57,6 @@ public sealed class DatabaseInitializerTests : IDisposable
     }
 
     private DentologyDbContext CreateContext() => new(
-        new DbContextOptionsBuilder<DentologyDbContext>().UseSqlite($"Data Source={_databasePath}").Options);
+        new DbContextOptionsBuilder<DentologyDbContext>().UseSqlite($"Data Source={_databasePath}").Options,
+        AnonymousUserContext.Instance);
 }

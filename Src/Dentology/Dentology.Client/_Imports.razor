@@ -11,3 +11,8 @@
 @using Microsoft.JSInterop
 @using Dentology.Client
 @using Dentology.Client.Layout
+@using Dentology.Client.Shared.Components
+@using Dentology.Contracts.Auth
+@using Dentology.Client.Shared.Auth
+@* Every page needs a signed-in user unless it says [AllowAnonymous]. *@
+@attribute [Authorize]

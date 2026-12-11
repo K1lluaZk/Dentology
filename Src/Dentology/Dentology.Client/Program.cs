@@ -20,6 +20,10 @@ builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(apiBaseUr
 
 builder.Services.AddAuthorizationCore();
 builder.Services.AddCascadingAuthenticationState();
-builder.Services.AddScoped<AuthenticationStateProvider, JwtAuthenticationStateProvider>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<IAuthApi, AuthApiClient>();
+builder.Services.AddScoped<JwtAuthenticationStateProvider>();
+builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<JwtAuthenticationStateProvider>());
+builder.Services.AddScoped<ISessionService>(sp => sp.GetRequiredService<JwtAuthenticationStateProvider>());
 
 await builder.Build().RunAsync();
