@@ -56,6 +56,10 @@ public class DentologyDbContext : DbContext
 
     public DbSet<InsuranceProvider> InsuranceProviders => Set<InsuranceProvider>();
 
+    public DbSet<MedicalHistory> MedicalHistories => Set<MedicalHistory>();
+
+    public DbSet<MedicalAlert> MedicalAlerts => Set<MedicalAlert>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         ArgumentNullException.ThrowIfNull(configurationBuilder);

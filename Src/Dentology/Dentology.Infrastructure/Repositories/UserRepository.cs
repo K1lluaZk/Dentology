@@ -21,4 +21,19 @@ public sealed class UserRepository(DentologyDbContext context) : BaseRepository<
         return Set.IgnoreQueryFilters()
             .AnyAsync(u => u.NormalizedEmail == normalized, cancellationToken);
     }
+
+    public async Task<IReadOnlyDictionary<Guid, string>> GetNamesAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        // Deleted users still sign what they did in the past.
+        var wanted = ids.Distinct().ToList();
+        if (wanted.Count == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        return await Set.IgnoreQueryFilters([DentologyDbContext.SoftDeleteFilter])
+            .Where(u => wanted.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => u.FullName, cancellationToken)
+            .ConfigureAwait(false);
+    }
 }
