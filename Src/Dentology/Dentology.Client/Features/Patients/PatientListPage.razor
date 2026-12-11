@@ -23,6 +23,9 @@
             <input type="search" placeholder="@L["Patients_SearchPlaceholder"]" value="@_search"
                    @oninput="OnSearchInput" aria-describedby="search-help" />
         </label>
+        <button type="button" class="btn alerts-filter" aria-pressed="@(_withAlerts ? "true" : "false")" @onclick="ToggleAlertsFilterAsync">
+            @L["Patients_FilterAlerts"]
+        </button>
         <label class="filter">
             <span class="visually-hidden">@L["Patients_InsuranceFilter"]</span>
             <select value="@_insuranceFilter" @onchange="OnInsuranceFilterChanged">
@@ -48,7 +51,7 @@
     else if (_result.Items.Count == 0)
     {
         <p class="state" role="status">
-            @(string.IsNullOrWhiteSpace(_search) && string.IsNullOrEmpty(_insuranceFilter) ? L["Patients_EmptyClinic"] : L["Patients_NoMatches"])
+            @(string.IsNullOrWhiteSpace(_search) && string.IsNullOrEmpty(_insuranceFilter) && !_withAlerts ? L["Patients_EmptyClinic"] : L["Patients_NoMatches"])
         </p>
     }
     else
@@ -70,7 +73,16 @@
                     {
                         <tr>
                             <td>
-                                <div class="patient-name">@patient.FullName</div>
+                                <div class="patient-name">
+                                    @patient.FullName
+                                    @if (patient.ActiveAlertCount > 0)
+                                    {
+                                        <span class="badge badge-caution alert-pill" title="@AlertCountText(patient.ActiveAlertCount)">
+                                            <span aria-hidden="true">▲ @patient.ActiveAlertCount</span>
+                                            <span class="visually-hidden">@AlertCountText(patient.ActiveAlertCount)</span>
+                                        </span>
+                                    }
+                                </div>
                                 <div class="muted">@patient.RecordNumber</div>
                             </td>
                             <td class="nowrap">@(patient.NationalId ?? "—")</td>
@@ -101,6 +113,7 @@
 
     private string _search = string.Empty;
     private string _insuranceFilter = string.Empty;
+    private bool _withAlerts;
     private int _page = 1;
     private IReadOnlyList<InsuranceProviderDto> _providers = [];
     private Contracts.Dtos.Common.PagedResult<PatientListItemDto>? _result;
@@ -148,6 +161,15 @@
         return LoadAsync(Restart());
     }
 
+    private Task ToggleAlertsFilterAsync()
+    {
+        _withAlerts = !_withAlerts;
+        _page = 1;
+        return LoadAsync(Restart());
+    }
+
+    private string AlertCountText(int count) => count == 1 ? L["Patients_AlertCountOne"] : L["Patients_AlertCount", count];
+
     private Task GoToPageAsync(int page)
     {
         _page = page;
@@ -157,7 +179,7 @@
     private async Task LoadAsync(CancellationToken cancellationToken = default)
     {
         var result = await Api.SearchAsync(
-            new PatientQuery(_search, string.IsNullOrEmpty(_insuranceFilter) ? null : _insuranceFilter, _page),
+            new PatientQuery(_search, string.IsNullOrEmpty(_insuranceFilter) ? null : _insuranceFilter, _page, WithMedicalAlerts: _withAlerts),
             cancellationToken);
         if (cancellationToken.IsCancellationRequested)
         {

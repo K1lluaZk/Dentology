@@ -1,0 +1,95 @@
+.card-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+h2 {
+    margin: 0;
+    font-size: 17px;
+}
+
+.version-line {
+    font-size: 13px;
+}
+
+.card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-start;
+}
+
+.answers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 24px;
+    margin: 0;
+}
+
+.answers .wide {
+    grid-column: 1 / -1;
+}
+
+dt {
+    margin-bottom: 3px;
+    font-size: 12px;
+    color: var(--color-text-muted);
+}
+
+dd {
+    margin: 0;
+    font-size: 14px;
+    line-height: 20px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+dd.important {
+    font-weight: 700;
+    color: #8f1d1d;
+}
+
+.card > .footnote {
+    margin: 16px 0 0;
+    font-size: 12px;
+}
+
+.card > p {
+    margin: 0;
+    font-size: 14px;
+}
+
+.versions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--color-border);
+}
+
+.version {
+    padding: 10px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: var(--color-bg);
+}
+
+.version summary {
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.version[open] summary {
+    margin-bottom: 12px;
+}
+
+@media (max-width: 600px) {
+    .answers {
+        grid-template-columns: 1fr;
+    }
+}

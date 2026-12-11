@@ -1,0 +1,42 @@
+.medical-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 18px;
+    margin: 0 0 20px;
+    background: var(--color-danger-soft);
+    border: 1px solid #f0b4b4;
+    border-radius: var(--radius-card);
+    color: #6b1717;
+}
+
+.medical-banner svg {
+    flex: none;
+    color: var(--color-danger);
+    margin-top: 2px;
+}
+
+h2 {
+    margin: 0 0 2px;
+    font-size: 15px;
+    color: #8f1d1d;
+}
+
+ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+}
+
+li:not(:last-child)::after {
+    content: "·";
+    margin: 0 8px;
+}
+
+li.severe {
+    font-weight: 700;
+}

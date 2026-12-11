@@ -1,0 +1,11 @@
+@* "Grave" (solid red) or "Precaución" (soft red): always text, never colour alone. *@
+@inject IStringLocalizer<SharedResource> L
+
+<span class="badge @(Severity == AlertSeverities.Severe ? "badge-severe" : "badge-caution")">
+    @(Severity == AlertSeverities.Severe ? L["Alerts_Severe"] : L["Alerts_Caution"])
+</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Severity { get; set; } = AlertSeverities.Caution;
+}
