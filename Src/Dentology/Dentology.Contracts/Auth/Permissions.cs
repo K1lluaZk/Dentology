@@ -7,6 +7,8 @@ namespace Dentology.Contracts.Auth;
 public static class Permissions
 {
     public const string PatientsManage = "patients.manage";
+    public const string MedicalAlertsAdd = "medical-alerts.add";
+    public const string MedicalAlertsDeactivate = "medical-alerts.deactivate";
     public const string ScheduleManage = "schedule.manage";
     public const string AppointmentStatusChange = "appointments.status";
     public const string ClinicalRecordsView = "clinical.view";
@@ -27,6 +29,11 @@ public static class Permissions
         {
             // Not in the §12 table: register and edit patients (anyone signed in can view them).
             [PatientsManage] = [Roles.Admin, Roles.Dentist, Roles.Receptionist],
+
+            // Not in the §12 table: whoever hears about an allergy records it; only a dentist decides it no longer applies.
+            // The anamnesis itself follows ClinicalRecordsView / ClinicalRecordsEdit.
+            [MedicalAlertsAdd] = Roles.All,
+            [MedicalAlertsDeactivate] = [Roles.Dentist],
             [ScheduleManage] = Roles.All,
             [AppointmentStatusChange] = Roles.All,
             [ClinicalRecordsView] = [Roles.Admin, Roles.Dentist, Roles.Assistant],

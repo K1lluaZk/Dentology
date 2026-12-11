@@ -11,6 +11,7 @@ public class PatientServiceTests
 {
     private readonly Mock<IPatientRepository> _patients = new();
     private readonly Mock<IRepository<InsuranceProvider>> _providers = new();
+    private readonly Mock<IMedicalRecordRepository> _medicalRecords = new();
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
     private readonly TestTimeProvider _time = new(new DateTimeOffset(2026, 12, 11, 15, 0, 0, TimeSpan.Zero));
     private Patient? _added;
@@ -22,6 +23,8 @@ public class PatientServiceTests
             .Callback<Patient, CancellationToken>((patient, _) => _added = patient);
         _patients.Setup(p => p.GetWithInsuranceAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Guid id, CancellationToken _) => _added?.Id == id ? _added : null);
+        _medicalRecords.Setup(r => r.CountActiveAlertsAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, int>());
     }
 
     [Fact]
@@ -128,6 +131,25 @@ public class PatientServiceTests
         Assert.Equal(expectedSize, result.PageSize);
     }
 
+    [Fact]
+    public async Task Search_PassesTheAlertsFilter_AndCountsActiveAlerts()
+    {
+        var withAlerts = new Patient(1, "Camila", "Vargas");
+        var without = new Patient(2, "Luis", "Ramírez");
+        PatientSearch? sent = null;
+        _patients.Setup(p => p.SearchAsync(It.IsAny<PatientSearch>(), It.IsAny<CancellationToken>()))
+            .Callback<PatientSearch, CancellationToken>((search, _) => sent = search)
+            .ReturnsAsync(([withAlerts, without], 2));
+        _medicalRecords.Setup(r => r.CountActiveAlertsAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, int> { [withAlerts.Id] = 2 });
+
+        var result = await CreateService().SearchAsync(null, null, false, 1, 20, withMedicalAlerts: true);
+
+        Assert.True(sent!.WithMedicalAlerts);
+        Assert.Equal(2, result.Items[0].ActiveAlertCount);
+        Assert.Equal(0, result.Items[1].ActiveAlertCount);
+    }
+
     private static SavePatientRequest Request() => new()
     {
         FirstName = "Camila",
@@ -138,5 +160,5 @@ public class PatientServiceTests
         Phone = "809-555-0118",
     };
 
-    private PatientService CreateService() => new(_patients.Object, _providers.Object, _unitOfWork.Object, _time);
+    private PatientService CreateService() => new(_patients.Object, _providers.Object, _medicalRecords.Object, _unitOfWork.Object, _time);
 }
