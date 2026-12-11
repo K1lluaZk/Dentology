@@ -1,6 +1,7 @@
 using Dentology.Application.Auth;
 using Dentology.Application.Branches;
 using Dentology.Application.Clinics;
+using Dentology.Application.Patients;
 using Dentology.Application.Users;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,6 +15,8 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IBranchService, BranchService>();
         services.AddScoped<IClinicService, ClinicService>();
+        services.AddScoped<IPatientService, PatientService>();
+        services.AddScoped<IInsuranceProviderService, InsuranceProviderService>();
         return services;
     }
 }

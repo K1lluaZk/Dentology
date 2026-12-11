@@ -1,0 +1,185 @@
+@page "/pacientes"
+@implements IDisposable
+@inject IStringLocalizer<SharedResource> L
+@inject IPatientsApi Api
+
+<PageTitle>@L["Nav_Patients"] · @L["AppName"]</PageTitle>
+
+<PageHeader Eyebrow="@L["Patients_Eyebrow"]" Title="@L["Nav_Patients"]" Subtitle="@L["Patients_Subtitle"]">
+    <Actions>
+        <AuthorizeView>
+            @if (context.User.Can(Permissions.PatientsManage))
+            {
+                <a class="btn btn-primary" href="pacientes/nuevo">@L["Patients_New"]</a>
+            }
+        </AuthorizeView>
+    </Actions>
+</PageHeader>
+
+<section class="card patients">
+    <form class="toolbar" role="search" @onsubmit="SearchNowAsync">
+        <label class="search">
+            <span class="visually-hidden">@L["Patients_SearchLabel"]</span>
+            <input type="search" placeholder="@L["Patients_SearchPlaceholder"]" value="@_search"
+                   @oninput="OnSearchInput" aria-describedby="search-help" />
+        </label>
+        <label class="filter">
+            <span class="visually-hidden">@L["Patients_InsuranceFilter"]</span>
+            <select value="@_insuranceFilter" @onchange="OnInsuranceFilterChanged">
+                <option value="">@L["Patients_InsuranceAll"]</option>
+                <option value="@PatientsApi.WithoutInsurance">@L["Patients_InsuranceNone"]</option>
+                @foreach (var provider in _providers)
+                {
+                    <option value="@provider.Id">@provider.Name</option>
+                }
+            </select>
+        </label>
+    </form>
+    <p id="search-help" class="hint">@L["Patients_SearchHelp"]</p>
+
+    @if (_error is not null)
+    {
+        <div class="alert alert-error" role="alert">@_error</div>
+    }
+    else if (_result is null)
+    {
+        <p class="state" role="status">@L["Common_Loading"]</p>
+    }
+    else if (_result.Items.Count == 0)
+    {
+        <p class="state" role="status">
+            @(string.IsNullOrWhiteSpace(_search) && string.IsNullOrEmpty(_insuranceFilter) ? L["Patients_EmptyClinic"] : L["Patients_NoMatches"])
+        </p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Patients_ColPatient"]</th>
+                        <th scope="col">@L["Patients_ColNationalId"]</th>
+                        <th scope="col">@L["Patients_ColPhone"]</th>
+                        <th scope="col">@L["Patients_ColInsurance"]</th>
+                        <th scope="col">@L["Patients_ColAge"]</th>
+                        <th scope="col"><span class="visually-hidden">@L["Patients_ColActions"]</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var patient in _result.Items)
+                    {
+                        <tr>
+                            <td>
+                                <div class="patient-name">@patient.FullName</div>
+                                <div class="muted">@patient.RecordNumber</div>
+                            </td>
+                            <td class="nowrap">@(patient.NationalId ?? "—")</td>
+                            <td class="nowrap">@(patient.Phone ?? "—")</td>
+                            <td>@(patient.InsuranceName ?? L["Patients_InsuranceNone"])</td>
+                            <td class="nowrap">@(patient.Age is { } age ? L["Patients_AgeYears", age] : "—")</td>
+                            <td class="row-action"><a href="pacientes/@patient.Id">@L["Patients_Open"]</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pager">
+            <span class="muted">@L["Patients_Showing", First, Last, _result.Total]</span>
+            <div class="pager-buttons">
+                <button type="button" class="btn" disabled="@(_result.Page <= 1)" @onclick="() => GoToPageAsync(_result.Page - 1)">@L["Common_Previous"]</button>
+                <button type="button" class="btn" disabled="@(_result.Page >= _result.PageCount)" @onclick="() => GoToPageAsync(_result.Page + 1)">@L["Common_Next"]</button>
+            </div>
+        </div>
+    }
+</section>
+
+@code {
+    /// <summary>Wait after the last keystroke before searching, so typing a name sends one request.</summary>
+    [Parameter]
+    public TimeSpan SearchDelay { get; set; } = TimeSpan.FromMilliseconds(300);
+
+    private string _search = string.Empty;
+    private string _insuranceFilter = string.Empty;
+    private int _page = 1;
+    private IReadOnlyList<InsuranceProviderDto> _providers = [];
+    private Contracts.Dtos.Common.PagedResult<PatientListItemDto>? _result;
+    private string? _error;
+    private CancellationTokenSource? _pending;
+
+    private int First => _result is null || _result.Total == 0 ? 0 : ((_result.Page - 1) * _result.PageSize) + 1;
+
+    private int Last => _result is null ? 0 : First + _result.Items.Count - 1;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var providers = await Api.GetInsuranceProvidersAsync();
+        _providers = providers.Value ?? [];
+        await LoadAsync();
+    }
+
+    private async Task OnSearchInput(ChangeEventArgs e)
+    {
+        _search = e.Value?.ToString() ?? string.Empty;
+        _page = 1;
+        var token = Restart();
+        try
+        {
+            await Task.Delay(SearchDelay, token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        await LoadAsync(token);
+    }
+
+    private Task SearchNowAsync()
+    {
+        _page = 1;
+        return LoadAsync(Restart());
+    }
+
+    private Task OnInsuranceFilterChanged(ChangeEventArgs e)
+    {
+        _insuranceFilter = e.Value?.ToString() ?? string.Empty;
+        _page = 1;
+        return LoadAsync(Restart());
+    }
+
+    private Task GoToPageAsync(int page)
+    {
+        _page = page;
+        return LoadAsync(Restart());
+    }
+
+    private async Task LoadAsync(CancellationToken cancellationToken = default)
+    {
+        var result = await Api.SearchAsync(
+            new PatientQuery(_search, string.IsNullOrEmpty(_insuranceFilter) ? null : _insuranceFilter, _page),
+            cancellationToken);
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _result = result.Value;
+        _error = result.Error is null ? null : L[result.Error.IsNetwork ? "Common_NetworkError" : "Common_LoadError"].Value;
+    }
+
+    /// <summary>Cancels the search still waiting or running, so an older answer never overwrites a newer one.</summary>
+    private CancellationToken Restart()
+    {
+        _pending?.Cancel();
+        _pending?.Dispose();
+        _pending = new CancellationTokenSource();
+        return _pending.Token;
+    }
+
+    public void Dispose()
+    {
+        _pending?.Cancel();
+        _pending?.Dispose();
+    }
+}

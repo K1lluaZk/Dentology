@@ -1,5 +1,6 @@
 using System.Globalization;
 using Dentology.Client;
+using Dentology.Client.Features.Patients;
 using Dentology.Client.Shared.Auth;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
@@ -25,5 +26,7 @@ builder.Services.AddScoped<IAuthApi, AuthApiClient>();
 builder.Services.AddScoped<JwtAuthenticationStateProvider>();
 builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<JwtAuthenticationStateProvider>());
 builder.Services.AddScoped<ISessionService>(sp => sp.GetRequiredService<JwtAuthenticationStateProvider>());
+
+builder.Services.AddScoped<IPatientsApi, PatientsApi>();
 
 await builder.Build().RunAsync();

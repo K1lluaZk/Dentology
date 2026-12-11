@@ -6,6 +6,7 @@ namespace Dentology.Contracts.Auth;
 /// </summary>
 public static class Permissions
 {
+    public const string PatientsManage = "patients.manage";
     public const string ScheduleManage = "schedule.manage";
     public const string AppointmentStatusChange = "appointments.status";
     public const string ClinicalRecordsView = "clinical.view";
@@ -24,6 +25,8 @@ public static class Permissions
     public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> RolesByPermission =
         new Dictionary<string, IReadOnlyList<string>>
         {
+            // Not in the §12 table: register and edit patients (anyone signed in can view them).
+            [PatientsManage] = [Roles.Admin, Roles.Dentist, Roles.Receptionist],
             [ScheduleManage] = Roles.All,
             [AppointmentStatusChange] = Roles.All,
             [ClinicalRecordsView] = [Roles.Admin, Roles.Dentist, Roles.Assistant],

@@ -162,4 +162,247 @@
   <data name="Topbar_SignOut" xml:space="preserve">
     <value>Cerrar sesión</value>
   </data>
+  <data name="Common_Loading" xml:space="preserve">
+    <value>Cargando…</value>
+  </data>
+  <data name="Common_Previous" xml:space="preserve">
+    <value>Anterior</value>
+  </data>
+  <data name="Common_Next" xml:space="preserve">
+    <value>Siguiente</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="Common_Saving" xml:space="preserve">
+    <value>Guardando…</value>
+  </data>
+  <data name="Common_SaveChanges" xml:space="preserve">
+    <value>Guardar cambios</value>
+  </data>
+  <data name="Common_NetworkError" xml:space="preserve">
+    <value>No se pudo conectar con el servidor. Revisa que la API esté encendida e inténtalo de nuevo.</value>
+  </data>
+  <data name="Common_LoadError" xml:space="preserve">
+    <value>No se pudieron cargar los datos. Inténtalo de nuevo.</value>
+  </data>
+  <data name="Common_SaveError" xml:space="preserve">
+    <value>No se pudieron guardar los cambios. Inténtalo de nuevo.</value>
+  </data>
+  <data name="Common_Forbidden" xml:space="preserve">
+    <value>Tu rol no permite hacer este cambio.</value>
+  </data>
+  <data name="Patients_Eyebrow" xml:space="preserve">
+    <value>Directorio</value>
+  </data>
+  <data name="Patients_Subtitle" xml:space="preserve">
+    <value>Busca, registra y abre la ficha de cada paciente de la clínica.</value>
+  </data>
+  <data name="Patients_New" xml:space="preserve">
+    <value>+ Nuevo paciente</value>
+  </data>
+  <data name="Patients_SearchLabel" xml:space="preserve">
+    <value>Buscar paciente</value>
+  </data>
+  <data name="Patients_SearchPlaceholder" xml:space="preserve">
+    <value>Buscar por nombre, cédula o teléfono</value>
+  </data>
+  <data name="Patients_SearchHelp" xml:space="preserve">
+    <value>Escribe parte del nombre, o al menos 3 números de la cédula o el teléfono.</value>
+  </data>
+  <data name="Patients_InsuranceFilter" xml:space="preserve">
+    <value>Filtrar por seguro</value>
+  </data>
+  <data name="Patients_InsuranceAll" xml:space="preserve">
+    <value>Seguro: todos</value>
+  </data>
+  <data name="Patients_InsuranceNone" xml:space="preserve">
+    <value>Privado</value>
+  </data>
+  <data name="Patients_EmptyClinic" xml:space="preserve">
+    <value>Todavía no hay pacientes registrados.</value>
+  </data>
+  <data name="Patients_NoMatches" xml:space="preserve">
+    <value>Ningún paciente coincide con la búsqueda.</value>
+  </data>
+  <data name="Patients_ColPatient" xml:space="preserve">
+    <value>Paciente</value>
+  </data>
+  <data name="Patients_ColNationalId" xml:space="preserve">
+    <value>Cédula</value>
+  </data>
+  <data name="Patients_ColPhone" xml:space="preserve">
+    <value>Teléfono</value>
+  </data>
+  <data name="Patients_ColInsurance" xml:space="preserve">
+    <value>Seguro</value>
+  </data>
+  <data name="Patients_ColAge" xml:space="preserve">
+    <value>Edad</value>
+  </data>
+  <data name="Patients_ColActions" xml:space="preserve">
+    <value>Acciones</value>
+  </data>
+  <data name="Patients_AgeYears" xml:space="preserve">
+    <value>{0} años</value>
+  </data>
+  <data name="Patients_Open" xml:space="preserve">
+    <value>Ver ficha →</value>
+  </data>
+  <data name="Patients_Showing" xml:space="preserve">
+    <value>Mostrando {0}–{1} de {2}</value>
+  </data>
+  <data name="PatientForm_NewTitle" xml:space="preserve">
+    <value>Nuevo paciente</value>
+  </data>
+  <data name="PatientForm_EditTitle" xml:space="preserve">
+    <value>Editar paciente</value>
+  </data>
+  <data name="PatientForm_Subtitle" xml:space="preserve">
+    <value>Los campos con * son obligatorios.</value>
+  </data>
+  <data name="PatientForm_SectionPersonal" xml:space="preserve">
+    <value>Datos personales</value>
+  </data>
+  <data name="PatientForm_SectionContact" xml:space="preserve">
+    <value>Contacto</value>
+  </data>
+  <data name="PatientForm_SectionEmergency" xml:space="preserve">
+    <value>Contacto de emergencia</value>
+  </data>
+  <data name="PatientForm_SectionInsurance" xml:space="preserve">
+    <value>Seguro médico</value>
+  </data>
+  <data name="PatientForm_FirstName" xml:space="preserve">
+    <value>Nombres</value>
+  </data>
+  <data name="PatientForm_LastName" xml:space="preserve">
+    <value>Apellidos</value>
+  </data>
+  <data name="PatientForm_NationalId" xml:space="preserve">
+    <value>Cédula</value>
+  </data>
+  <data name="PatientForm_NationalIdHint" xml:space="preserve">
+    <value>Opcional para menores y extranjeros.</value>
+  </data>
+  <data name="PatientForm_BirthDate" xml:space="preserve">
+    <value>Fecha de nacimiento</value>
+  </data>
+  <data name="PatientForm_Sex" xml:space="preserve">
+    <value>Sexo</value>
+  </data>
+  <data name="PatientForm_SexUnspecified" xml:space="preserve">
+    <value>Sin indicar</value>
+  </data>
+  <data name="Sex_Female" xml:space="preserve">
+    <value>Femenino</value>
+  </data>
+  <data name="Sex_Male" xml:space="preserve">
+    <value>Masculino</value>
+  </data>
+  <data name="PatientForm_Phone" xml:space="preserve">
+    <value>Teléfono</value>
+  </data>
+  <data name="PatientForm_PhoneHint" xml:space="preserve">
+    <value>Ahí llegan los recordatorios de las citas.</value>
+  </data>
+  <data name="PatientForm_Email" xml:space="preserve">
+    <value>Correo electrónico</value>
+  </data>
+  <data name="PatientForm_Address" xml:space="preserve">
+    <value>Dirección</value>
+  </data>
+  <data name="PatientForm_EmergencyName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="PatientForm_EmergencyRelationship" xml:space="preserve">
+    <value>Parentesco</value>
+  </data>
+  <data name="PatientForm_EmergencyRelationshipHint" xml:space="preserve">
+    <value>Madre, esposo, hija…</value>
+  </data>
+  <data name="PatientForm_Insurance" xml:space="preserve">
+    <value>ARS</value>
+  </data>
+  <data name="PatientForm_PolicyNumber" xml:space="preserve">
+    <value>Póliza / número de afiliado</value>
+  </data>
+  <data name="PatientForm_InsuranceHistoryHint" xml:space="preserve">
+    <value>Si cambias de ARS, la anterior queda guardada en el historial del paciente.</value>
+  </data>
+  <data name="PatientForm_Create" xml:space="preserve">
+    <value>Registrar paciente</value>
+  </data>
+  <data name="PatientForm_FixErrors" xml:space="preserve">
+    <value>Revisa los campos marcados.</value>
+  </data>
+  <data name="PatientForm_OpenExisting" xml:space="preserve">
+    <value>Ver ficha {0}</value>
+  </data>
+  <data name="PatientForm_Error_FirstName" xml:space="preserve">
+    <value>Escribe los nombres.</value>
+  </data>
+  <data name="PatientForm_Error_LastName" xml:space="preserve">
+    <value>Escribe los apellidos.</value>
+  </data>
+  <data name="PatientForm_Error_NationalId" xml:space="preserve">
+    <value>La cédula tiene 11 números (000-0000000-0).</value>
+  </data>
+  <data name="PatientForm_Error_NationalIdTaken" xml:space="preserve">
+    <value>Ya hay un paciente registrado con esta cédula.</value>
+  </data>
+  <data name="PatientForm_Error_Phone" xml:space="preserve">
+    <value>El teléfono tiene 10 números (809-555-0000).</value>
+  </data>
+  <data name="PatientForm_Error_Email" xml:space="preserve">
+    <value>Escribe un correo electrónico válido.</value>
+  </data>
+  <data name="PatientForm_Error_BirthDate" xml:space="preserve">
+    <value>Revisa la fecha de nacimiento.</value>
+  </data>
+  <data name="PatientForm_Error_EmergencyName" xml:space="preserve">
+    <value>El contacto de emergencia necesita nombre y teléfono.</value>
+  </data>
+  <data name="PatientForm_Error_Insurance" xml:space="preserve">
+    <value>Esa ARS ya no está disponible. Elige otra.</value>
+  </data>
+  <data name="Patient_Eyebrow" xml:space="preserve">
+    <value>Paciente {0}</value>
+  </data>
+  <data name="Patient_Subtitle" xml:space="preserve">
+    <value>Ficha del paciente</value>
+  </data>
+  <data name="Patient_Back" xml:space="preserve">
+    <value>← Volver a pacientes</value>
+  </data>
+  <data name="Patient_Edit" xml:space="preserve">
+    <value>Editar datos</value>
+  </data>
+  <data name="Patient_SectionData" xml:space="preserve">
+    <value>Datos del paciente</value>
+  </data>
+  <data name="Patient_Birth" xml:space="preserve">
+    <value>Nacimiento</value>
+  </data>
+  <data name="Patient_NotRecorded" xml:space="preserve">
+    <value>Sin registrar</value>
+  </data>
+  <data name="Patient_InsuranceSince" xml:space="preserve">
+    <value>Desde</value>
+  </data>
+  <data name="Patient_NoInsurance" xml:space="preserve">
+    <value>Privado: sin seguro médico.</value>
+  </data>
+  <data name="Patient_NoEmergencyContact" xml:space="preserve">
+    <value>Sin contacto de emergencia.</value>
+  </data>
+  <data name="Patient_RegisteredOn" xml:space="preserve">
+    <value>Registrado el {0}.</value>
+  </data>
+  <data name="Patient_NotFoundTitle" xml:space="preserve">
+    <value>Paciente no encontrado</value>
+  </data>
+  <data name="Patient_NotFound" xml:space="preserve">
+    <value>Este paciente no existe o no pertenece a tu clínica.</value>
+  </data>
 </root>

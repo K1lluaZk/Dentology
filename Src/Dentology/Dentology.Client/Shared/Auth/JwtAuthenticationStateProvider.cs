@@ -22,8 +22,16 @@ public sealed class JwtAuthenticationStateProvider(IAuthApi authApi, TimeProvide
 
     public override async Task<AuthenticationState> GetAuthenticationStateAsync()
     {
-        // First call after the page loads: try the refresh cookie once. A sign-in or sign-out
-        // that happens meanwhile wins over the restored session.
+        await EnsureRestoredAsync();
+        return ToState(_session);
+    }
+
+    /// <summary>
+    /// First call after the page loads: try the refresh cookie once. A sign-in or sign-out
+    /// that happens meanwhile wins over the restored session.
+    /// </summary>
+    private async Task EnsureRestoredAsync()
+    {
         if (!_restored)
         {
             _restore ??= authApi.RefreshAsync();
@@ -34,8 +42,6 @@ public sealed class JwtAuthenticationStateProvider(IAuthApi authApi, TimeProvide
                 _session = restored;
             }
         }
-
-        return ToState(_session);
     }
 
     public async Task<SignInResult> SignInAsync(LoginRequest request, CancellationToken cancellationToken = default)
@@ -57,7 +63,7 @@ public sealed class JwtAuthenticationStateProvider(IAuthApi authApi, TimeProvide
 
     public async Task<string?> GetAccessTokenAsync(CancellationToken cancellationToken = default)
     {
-        await GetAuthenticationStateAsync();
+        await EnsureRestoredAsync();
         if (_session is null)
         {
             return null;

@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using Dentology.Domain.Auditing;
 using Dentology.Domain.Core;
 using Dentology.Domain.Identity;
+using Dentology.Domain.Patients;
 using Dentology.Persistence.Conventions;
 using Microsoft.EntityFrameworkCore;
 
@@ -49,6 +50,12 @@ public class DentologyDbContext : DbContext
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
+    public DbSet<Patient> Patients => Set<Patient>();
+
+    public DbSet<PatientInsurance> PatientInsurances => Set<PatientInsurance>();
+
+    public DbSet<InsuranceProvider> InsuranceProviders => Set<InsuranceProvider>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         ArgumentNullException.ThrowIfNull(configurationBuilder);
@@ -93,6 +100,10 @@ public class DentologyDbContext : DbContext
                     Expression.Convert(Expression.Property(entity, nameof(BaseEntity.ClinicId)), typeof(Guid?)),
                     currentClinicId),
                 entity);
+
+            // Ids are created in code (Guid.NewGuid). Telling EF so makes it insert, not update,
+            // a new child added to a loaded entity's collection.
+            modelBuilder.Entity(entityType.ClrType).Property(nameof(BaseEntity.Id)).ValueGeneratedNever();
 
             modelBuilder.Entity(entityType.ClrType)
                 .HasQueryFilter(SoftDeleteFilter, isNotDeleted)

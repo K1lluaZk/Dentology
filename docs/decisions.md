@@ -117,3 +117,29 @@ Decided while reviewing the first designs. Design canvas: https://claude.ai/arti
 - **Forgot password:** no email service yet, so the link explains that the clinic's admin resets passwords.
 - **Demo data** only in Development and only when `DevSeed:Password` is set in User Secrets.
 - **Migrations** are generated with `dotnet ef`; a test fails if the model changes without a new migration.
+
+## 2026-12-11 — Sprint 2: patients
+
+- **Cédula is optional and checked for format only** (11 digits, shown as `000-0000000-0`). Minors and
+  foreigners often have none, and the check digit is not validated, so a mistyped one is not blocked. When
+  present it is **unique per clinic** (filtered unique index); a duplicate answers 409 `national_id_taken`
+  with the existing patient's id and record number, and the form links to that record.
+- **Phone is required** (10 digits, a leading `1`/`+1` is dropped) because confirmations and reminders need it.
+- **Record numbers** are per clinic: `HC-0001`, `HC-0002`, … (unique index on clinic + number).
+- **Insurance history is kept:** changing a patient's insurer ends the current `PatientInsurance` row and adds
+  a new one, so billing can later know which insurer covered a past visit. "Privado" means no current row.
+  Inactive insurers cannot be newly assigned but stay on the patients that already have them.
+- **Emergency contact is stored as owned columns** on `Patients`, not a separate table: one contact per
+  patient for now. Name and phone go together.
+- **New permission `patients.manage`** (create and edit): Admin, Dentist, Receptionist. Every signed-in role
+  can view patients. Insurers are managed with the existing `settings` permission.
+- **Search:** letters match every word against a normalized name (upper case, no accents); 3 or more digits
+  match the cédula or the phone. Results are paged (20 by default, 100 at most) and ordered by name.
+- **EF keys:** every `BaseEntity` key is `ValueGeneratedNever()`, so a child added to a loaded entity with a
+  preset `Guid` is inserted instead of being treated as an update.
+- **Unique-index violations** from SQLite (error 19) become a 409 `ConflictException` in `UnitOfWork`, as a
+  safety net for races the services' own checks miss.
+- **Postponed list columns and filters:** last visit, next appointment, balance and the "alerts" filter of
+  the screen review need appointments, clinical notes and billing; they come with those sprints.
+- **Demo insurers** ("ARS Demo Salud", "ARS Demo Plus") are placeholders, not real companies.
+  Development seeds them and 8 demo patients into the demo clinic once, also on an existing database.
