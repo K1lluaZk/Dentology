@@ -46,8 +46,8 @@ dotnet user-secrets set "DevSeed:Password" "Demo1234" --project Src/Dentology/De
 | `recepcion@dentology.local` | Receptionist | Agenda, Sala de espera, Pacientes, Caja |
 | `asistente@dentology.local` | Assistant | Agenda, Sala de espera, Atención, Pacientes |
 
-The demo clinic also gets two placeholder insurers and 8 demo patients (Pacientes). They are added on
-the next start even if the database was created before.
+The demo clinic also gets two placeholder insurers and 8 demo patients (Pacientes); three of them come
+with an anamnesis and medical alerts. They are added on the next start even if the database was created before.
 
 The password needs at least 8 characters with letters and digits. If the database already has a clinic,
 nothing is seeded: delete `dentology.db` to start over.

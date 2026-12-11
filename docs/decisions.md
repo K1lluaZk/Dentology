@@ -143,3 +143,29 @@ Decided while reviewing the first designs. Design canvas: https://claude.ai/arti
   the screen review need appointments, clinical notes and billing; they come with those sprints.
 - **Demo insurers** ("ARS Demo Salud", "ARS Demo Plus") are placeholders, not real companies.
   Development seeds them and 8 demo patients into the demo clinic once, also on an existing database.
+
+## 2026-12-11 — Sprint 3: medical history and medical alerts
+
+- **Anamnesis is versioned with immutable rows** (`MedicalHistory`: one row per version, never updated).
+  Saving unchanged answers adds no version. Fields follow the screen review: diseases, current medications,
+  allergies, previous surgeries, pregnancy (yes / no / not recorded), habits, notes; free text up to 1000
+  characters each.
+- **Concurrent edits:** the form sends the version it was opened on (`baseVersion`). If someone saved in between,
+  the API answers 409 `medical_history_outdated` and the screen offers to reload instead of overwriting. A unique
+  index on (patient, version) catches the remaining race.
+- **Who can do what** (not in the §12 table, decided here):
+  - Anamnesis: read by Admin, Dentist and Assistant (`clinical.view`), edited only by the Dentist (`clinical.edit`).
+    The receptionist does not see it.
+  - Alerts are the safety summary everyone needs: **every role reads and adds** alerts (`medical-alerts.add`), so
+    whoever hears about an allergy records it. **Only the Dentist deactivates** one (`medical-alerts.deactivate`),
+    with a mandatory reason; deactivated alerts stay visible on request and in the audit log.
+- **Alerts and anamnesis are separate:** writing "penicilina" in the anamnesis does not create an alert. The
+  dentist adds the alert, so the banner shows only what someone decided must be seen.
+- **Banner:** red, at the top of the patient record, with every active alert, severe ones in bold; also reused
+  later on the treatment screen. If the alerts cannot be loaded the page says so instead of showing no banner.
+- **Patient list:** a "▲ n" pill (with hidden text for screen readers) marks patients with active alerts, and
+  "Con alertas médicas" filters them (the alerts filter postponed in Sprint 2).
+- **Authors are shown by name**, resolved from the audit `CreatedBy` user id; data created by the seed has no author.
+- **Postman/Newman now signs in:** CI starts the API with a throwaway `DevSeed__Password` so the collection runs a
+  real flow with the demo receptionist and dentist (create patient, alerts, anamnesis, 403s, 409). Locally pass
+  your demo password with `--env-var demoPassword=...`.
