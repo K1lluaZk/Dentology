@@ -46,8 +46,9 @@ public sealed class PatientRepository(DentologyDbContext context) : BaseReposito
     private IQueryable<Patient> WithInsurance()
         => Set.Include(p => p.Insurances).ThenInclude(i => i.InsuranceProvider);
 
-    private static IQueryable<Patient> Filter(IQueryable<Patient> query, PatientSearch search)
+    private IQueryable<Patient> Filter(IQueryable<Patient> query, PatientSearch search)
     {
+        var alerts = Context.MedicalAlerts;
         if (!string.IsNullOrWhiteSpace(search.Text))
         {
             var text = search.Text.Trim();
@@ -66,6 +67,11 @@ public sealed class PatientRepository(DentologyDbContext context) : BaseReposito
                     ? query.Where(p => p.NationalId!.Contains(digits) || p.Phone!.Contains(digits))
                     : query.Where(_ => false);
             }
+        }
+
+        if (search.WithMedicalAlerts)
+        {
+            query = query.Where(p => alerts.Any(a => a.PatientId == p.Id && a.DeactivatedAt == null));
         }
 
         if (search.InsuranceProviderId is { } providerId)

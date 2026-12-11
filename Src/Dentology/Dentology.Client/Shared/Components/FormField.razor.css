@@ -12,7 +12,8 @@
 }
 
 .form-field ::deep input,
-.form-field ::deep select {
+.form-field ::deep select,
+.form-field ::deep textarea {
     height: 40px;
     box-sizing: border-box;
     width: 100%;
@@ -24,8 +25,17 @@
     background: #fff;
 }
 
+.form-field ::deep textarea {
+    height: auto;
+    min-height: 64px;
+    padding: 8px 12px;
+    line-height: 20px;
+    resize: vertical;
+}
+
 .has-error ::deep input,
-.has-error ::deep select {
+.has-error ::deep select,
+.has-error ::deep textarea {
     border-color: #e59a9a;
 }
 

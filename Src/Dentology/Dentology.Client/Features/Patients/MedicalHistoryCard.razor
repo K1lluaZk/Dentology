@@ -1,0 +1,94 @@
+@* The current anamnesis version, with the earlier versions on demand. *@
+@inject IStringLocalizer<SharedResource> L
+
+<section class="card history-card" aria-labelledby="history-title">
+    <div class="card-head">
+        <div>
+            <h2 id="history-title">@L["History_Title"]</h2>
+            @if (_current is not null)
+            {
+                <div class="muted version-line">@VersionLine(_current)</div>
+            }
+        </div>
+        <div class="card-actions">
+            @if (_older.Count > 0)
+            {
+                <button type="button" class="btn toggle-versions" aria-expanded="@(_showVersions ? "true" : "false")" @onclick="() => _showVersions = !_showVersions">
+                    @(_showVersions ? L["History_HideVersions"] : L["History_ShowVersions", _older.Count])
+                </button>
+            }
+            @if (CanEdit)
+            {
+                <a class="btn edit-history" href="pacientes/@PatientId/anamnesis">@(_current is null ? L["History_Create"] : L["History_Edit"])</a>
+            }
+        </div>
+    </div>
+
+    @if (_current is null)
+    {
+        <p class="muted">@L["History_None"]</p>
+    }
+    else
+    {
+        @Answers(_current)
+        <p class="muted footnote">@L["History_VersionsHint"]</p>
+    }
+
+    @if (_showVersions)
+    {
+        <div class="versions">
+            @foreach (var version in _older)
+            {
+                <details class="version">
+                    <summary>@VersionLine(version)</summary>
+                    @Answers(version)
+                </details>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public Guid PatientId { get; set; }
+
+    /// <summary>Every version, newest first.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<MedicalHistoryDto> Versions { get; set; } = [];
+
+    [Parameter]
+    public bool CanEdit { get; set; }
+
+    private MedicalHistoryDto? _current;
+    private List<MedicalHistoryDto> _older = [];
+    private bool _showVersions;
+
+    protected override void OnParametersSet()
+    {
+        _current = Versions.Count > 0 ? Versions[0] : null;
+        _older = [.. Versions.Skip(1)];
+    }
+
+    private string VersionLine(MedicalHistoryDto version) => version.RecordedBy is { } author
+        ? L["History_Version", version.Version, Formatting.Date(version.RecordedAt), author]
+        : L["History_VersionNoAuthor", version.Version, Formatting.Date(version.RecordedAt)];
+
+    private string Text(string? value) => value ?? L["Patient_NotRecorded"];
+
+    private string Pregnancy(bool? value) => value switch
+    {
+        true => L["History_Yes"],
+        false => L["History_No"],
+        null => L["Patient_NotRecorded"],
+    };
+
+    private RenderFragment Answers(MedicalHistoryDto version) => @<dl class="answers">
+        <div><dt>@L["History_Diseases"]</dt><dd>@Text(version.Diseases)</dd></div>
+        <div><dt>@L["History_Medications"]</dt><dd>@Text(version.Medications)</dd></div>
+        <div><dt>@L["History_Allergies"]</dt><dd class="@(version.Allergies is null ? null : "important")">@Text(version.Allergies)</dd></div>
+        <div><dt>@L["History_Surgeries"]</dt><dd>@Text(version.Surgeries)</dd></div>
+        <div><dt>@L["History_Pregnancy"]</dt><dd>@Pregnancy(version.IsPregnant)</dd></div>
+        <div><dt>@L["History_Habits"]</dt><dd>@Text(version.Habits)</dd></div>
+        <div class="wide"><dt>@L["History_Notes"]</dt><dd>@Text(version.Notes)</dd></div>
+    </dl>;
+}

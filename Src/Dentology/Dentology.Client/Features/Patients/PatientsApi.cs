@@ -5,8 +5,11 @@ using Dentology.Contracts.Dtos.Patients;
 
 namespace Dentology.Client.Features.Patients;
 
-/// <summary>Criteria of the patient list. <see cref="InsuranceFilter"/>: null = all, "none" = Privado, or an insurer id.</summary>
-public sealed record PatientQuery(string? Search, string? InsuranceFilter, int Page, int PageSize = 20);
+/// <summary>
+/// Criteria of the patient list. <see cref="InsuranceFilter"/>: null = all, "none" = Privado, or an insurer id.
+/// <see cref="WithMedicalAlerts"/>: only patients with an active medical alert.
+/// </summary>
+public sealed record PatientQuery(string? Search, string? InsuranceFilter, int Page, int PageSize = 20, bool WithMedicalAlerts = false);
 
 public interface IPatientsApi
 {
@@ -32,6 +35,11 @@ public sealed class PatientsApi(HttpClient http, ISessionService session) : ApiC
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             parameters.Add($"search={Uri.EscapeDataString(query.Search.Trim())}");
+        }
+
+        if (query.WithMedicalAlerts)
+        {
+            parameters.Add("withMedicalAlerts=true");
         }
 
         if (query.InsuranceFilter == WithoutInsurance)

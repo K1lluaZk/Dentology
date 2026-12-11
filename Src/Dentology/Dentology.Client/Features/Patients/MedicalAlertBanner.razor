@@ -1,0 +1,35 @@
+@* Red banner with the patient's active medical alerts. Renders nothing when there are none. *@
+@inject IStringLocalizer<SharedResource> L
+
+@if (_active.Count > 0)
+{
+    <section class="medical-banner" aria-labelledby="medical-banner-title">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 3 2 21h20L12 3z" /><path d="M12 10v5M12 18v.5" />
+        </svg>
+        <div>
+            <h2 id="medical-banner-title">@L["Alerts_BannerTitle", _active.Count]</h2>
+            <ul>
+                @foreach (var alert in _active)
+                {
+                    <li class="@(alert.Severity == AlertSeverities.Severe ? "severe" : null)">
+                        @alert.Description
+                        @if (alert.Severity == AlertSeverities.Severe)
+                        {
+                            <span class="visually-hidden"> (@L["Alerts_Severe"])</span>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<MedicalAlertDto> Alerts { get; set; } = [];
+
+    private List<MedicalAlertDto> _active = [];
+
+    protected override void OnParametersSet() => _active = [.. Alerts.Where(a => a.IsActive)];
+}

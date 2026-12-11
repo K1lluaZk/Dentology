@@ -39,6 +39,7 @@ internal sealed class FakePatientsApi : IPatientsApi
         var matches = Patients
             .Where(p => string.IsNullOrWhiteSpace(query.Search) || p.FullName.Contains(query.Search, StringComparison.OrdinalIgnoreCase))
             .Where(p => query.InsuranceFilter != PatientsApi.WithoutInsurance || p.InsuranceName is null)
+            .Where(p => !query.WithMedicalAlerts || p.ActiveAlertCount > 0)
             .ToList();
         var page = matches.Skip((query.Page - 1) * query.PageSize).Take(query.PageSize).ToList();
         return Task.FromResult(ApiResult.Ok(new PagedResult<PatientListItemDto>(page, matches.Count, query.Page, query.PageSize)));

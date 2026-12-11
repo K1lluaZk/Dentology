@@ -10,6 +10,7 @@ namespace Dentology.Client.Tests.Features.Patients;
 public class PatientDetailPageTests : SpanishTestContext
 {
     private readonly FakePatientsApi _api = new();
+    private readonly FakeMedicalRecordsApi _records = new();
     private readonly PatientDto _patient = new(
         Guid.NewGuid(), "HC-0005", "María", "Vargas", "María Vargas", "001-2345678-9", new DateOnly(1990, 3, 15), 36, "Female",
         "809-555-0118", "maria@correo.do", "Calle 1, Santo Domingo", new EmergencyContactDto("Pedro Vargas", "Esposo", "829-555-0100"),
@@ -19,6 +20,7 @@ public class PatientDetailPageTests : SpanishTestContext
     public PatientDetailPageTests()
     {
         Services.AddSingleton<IPatientsApi>(_api);
+        Services.AddSingleton<IMedicalRecordsApi>(_records);
         _api.Records[_patient.Id] = _patient;
     }
 
@@ -81,5 +83,71 @@ public class PatientDetailPageTests : SpanishTestContext
         var cut = Render<PatientDetailPage>(p => p.Add(x => x.Id, _patient.Id));
 
         Assert.StartsWith("No se pudo conectar con el servidor", cut.Find("[role=alert]").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ActiveAlerts_ShowTheRedBanner_SevereMarked()
+    {
+        _records.Alerts.Add(FakeMedicalRecordsApi.Alert("Alergia a la penicilina", AlertSeverities.Severe));
+        _records.Alerts.Add(FakeMedicalRecordsApi.Alert("Anticoagulantes (warfarina)", AlertSeverities.Caution));
+        _records.Alerts.Add(FakeMedicalRecordsApi.Alert("Embarazo", AlertSeverities.Caution, active: false));
+        AddAuthorization().SetAuthorized("Laura").SetRoles(Roles.Receptionist);
+
+        var cut = Render<PatientDetailPage>(p => p.Add(x => x.Id, _patient.Id));
+
+        var banner = cut.Find(".medical-banner");
+        Assert.Equal("Alertas médicas · 2", banner.QuerySelector("h2")!.TextContent);
+        Assert.Equal(2, banner.QuerySelectorAll("li").Length);
+        Assert.Contains("(Grave)", banner.QuerySelector("li.severe")!.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("Embarazo", banner.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void NoActiveAlerts_NoBanner()
+    {
+        _records.Alerts.Add(FakeMedicalRecordsApi.Alert("Embarazo", AlertSeverities.Caution, active: false));
+        AddAuthorization().SetAuthorized("Laura").SetRoles(Roles.Receptionist);
+
+        var cut = Render<PatientDetailPage>(p => p.Add(x => x.Id, _patient.Id));
+
+        Assert.Empty(cut.FindAll(".medical-banner"));
+        Assert.Contains("Sin alertas médicas activas.", cut.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AlertsThatFailToLoad_AreReported_NotHidden()
+    {
+        _records.AlertsError = ApiError.Network;
+        AddAuthorization().SetAuthorized("Laura").SetRoles(Roles.Receptionist);
+
+        var cut = Render<PatientDetailPage>(p => p.Add(x => x.Id, _patient.Id));
+
+        Assert.StartsWith("No se pudieron cargar las alertas médicas", cut.Find("[role=alert]").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Receptionist_DoesNotSeeTheAnamnesis()
+    {
+        _records.History.Add(FakeMedicalRecordsApi.Version(1, "Warfarina"));
+        AddAuthorization().SetAuthorized("Laura").SetRoles(Roles.Receptionist);
+
+        var cut = Render<PatientDetailPage>(p => p.Add(x => x.Id, _patient.Id));
+
+        Assert.Empty(cut.FindAll(".history-card"));
+    }
+
+    [Theory]
+    [InlineData(Roles.Admin, false)]
+    [InlineData(Roles.Assistant, false)]
+    [InlineData(Roles.Dentist, true)]
+    public void ClinicalRoles_SeeTheAnamnesis_OnlyTheDentistEdits(string role, bool canEdit)
+    {
+        _records.History.Add(FakeMedicalRecordsApi.Version(1, "Warfarina"));
+        AddAuthorization().SetAuthorized("Usuario").SetRoles(role);
+
+        var cut = Render<PatientDetailPage>(p => p.Add(x => x.Id, _patient.Id));
+
+        Assert.Contains("Warfarina", cut.Find(".history-card").TextContent, StringComparison.Ordinal);
+        Assert.Equal(canEdit, cut.FindAll($"a[href='pacientes/{_patient.Id}/anamnesis']").Count == 1);
     }
 }

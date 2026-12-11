@@ -28,5 +28,6 @@ builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredServ
 builder.Services.AddScoped<ISessionService>(sp => sp.GetRequiredService<JwtAuthenticationStateProvider>());
 
 builder.Services.AddScoped<IPatientsApi, PatientsApi>();
+builder.Services.AddScoped<IMedicalRecordsApi, MedicalRecordsApi>();
 
 await builder.Build().RunAsync();

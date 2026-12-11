@@ -46,6 +46,7 @@ public static partial class DevelopmentDataSeeder
         if (await context.Clinics.IgnoreQueryFilters().AnyAsync())
         {
             await SeedPatientsAsync(context, services.GetRequiredService<TimeProvider>(), logger);
+            await SeedMedicalRecordsAsync(context, logger);
             return;
         }
 
@@ -64,6 +65,44 @@ public static partial class DevelopmentDataSeeder
         await context.SaveChangesAsync();
         LogSeeded(logger, DemoUsers.Count);
         await SeedPatientsAsync(context, services.GetRequiredService<TimeProvider>(), logger);
+        await SeedMedicalRecordsAsync(context, logger);
+    }
+
+    /// <summary>Anamnesis and medical alerts for some demo patients, once per demo clinic.</summary>
+    private static async Task SeedMedicalRecordsAsync(DentologyDbContext context, ILogger logger)
+    {
+        var clinic = await context.Clinics.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.Name == DemoClinicName);
+        if (clinic is null
+            || await context.MedicalAlerts.IgnoreQueryFilters().AnyAsync(a => a.ClinicId == clinic.Id)
+            || await context.MedicalHistories.IgnoreQueryFilters().AnyAsync(h => h.ClinicId == clinic.Id))
+        {
+            return;
+        }
+
+        var patients = await context.Patients.IgnoreQueryFilters()
+            .Where(p => p.ClinicId == clinic.Id)
+            .ToDictionaryAsync(p => p.RecordNumber);
+        var count = 0;
+        foreach (var demo in DemoMedicalRecords)
+        {
+            if (!patients.TryGetValue(demo.RecordNumber, out var patient))
+            {
+                continue;
+            }
+
+            var history = MedicalHistory.Next(patient.Id, null, demo.History)!;
+            history.ClinicId = clinic.Id;
+            context.Add(history);
+            foreach (var (description, severity) in demo.Alerts)
+            {
+                context.Add(new MedicalAlert(patient.Id, description, severity) { ClinicId = clinic.Id });
+            }
+
+            count++;
+        }
+
+        await context.SaveChangesAsync();
+        LogMedicalRecordsSeeded(logger, count);
     }
 
     /// <summary>Demo insurers (placeholder names) and the patients of the design canvas, once per demo clinic.</summary>
@@ -114,6 +153,28 @@ public static partial class DevelopmentDataSeeder
         new("José", "Batista", "00133445567", "8495550134", new DateOnly(1958, 4, 21), Sex.Male, 1),
     ];
 
+    private sealed record DemoMedicalRecord(
+        int RecordNumber,
+        MedicalHistoryContent History,
+        IReadOnlyList<(string Description, AlertSeverity Severity)> Alerts);
+
+    private static readonly IReadOnlyList<DemoMedicalRecord> DemoMedicalRecords =
+    [
+        new(1,
+            new("Ninguna conocida", "Warfarina 5 mg diaria", "Penicilina (urticaria)", "Apendicectomía (2015)", false,
+                "Bruxismo nocturno", "Prefiere citas temprano en la mañana."),
+            [("Alergia a la penicilina", AlertSeverity.Severe), ("Anticoagulantes (warfarina): riesgo de sangrado", AlertSeverity.Caution)]),
+        new(3,
+            new("Hipertensión controlada", "Losartán 50 mg", "Látex", null, null, "Fumador (10 al día)", null),
+            [("Alergia al látex", AlertSeverity.Severe), ("Hipertensión: tomar la presión antes de anestesiar", AlertSeverity.Caution)]),
+        new(8,
+            new("Diabetes tipo 2", "Metformina 850 mg", null, "Bypass coronario (2019)", null, null, "Consultar con su cardiólogo antes de extracciones."),
+            [("Cardiopatía: profilaxis antibiótica según su cardiólogo", AlertSeverity.Caution)]),
+        new(2,
+            new(null, null, null, null, false, null, null),
+            []),
+    ];
+
     [LoggerMessage(Level = LogLevel.Warning, Message =
         "No demo data: set {Key} with `dotnet user-secrets set \"{Key}\" \"<password>\" --project Src/Dentology/Dentology.API` and restart.")]
     private static partial void LogSkipped(ILogger logger, string key);
@@ -127,4 +188,7 @@ public static partial class DevelopmentDataSeeder
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Demo clinic: {Count} patients and 2 insurers created.")]
     private static partial void LogPatientsSeeded(ILogger logger, int count);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Demo clinic: anamnesis and medical alerts for {Count} patients.")]
+    private static partial void LogMedicalRecordsSeeded(ILogger logger, int count);
 }

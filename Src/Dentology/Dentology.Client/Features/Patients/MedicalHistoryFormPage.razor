@@ -1,0 +1,192 @@
+@page "/pacientes/{Id:guid}/anamnesis"
+@attribute [Authorize(Roles = Roles.Dentist)]
+@inject IStringLocalizer<SharedResource> L
+@inject IPatientsApi Patients
+@inject IMedicalRecordsApi Api
+@inject NavigationManager Navigation
+
+<PageTitle>@L["History_FormTitle"] · @L["AppName"]</PageTitle>
+
+<PageHeader Eyebrow="@(_patient is null ? L["Nav_Patients"] : L["Patient_Eyebrow", _patient.RecordNumber])"
+            Title="@L["History_FormTitle"]"
+            Subtitle="@(_patient is null ? null : L["History_FormSubtitle", _patient.FullName].Value)">
+    <Actions>
+        <a class="btn" href="pacientes/@Id">@L["Common_Cancel"]</a>
+    </Actions>
+</PageHeader>
+
+@if (_loadError is not null)
+{
+    <div class="alert alert-error" role="alert">@_loadError</div>
+}
+else if (_form is null)
+{
+    <p class="state" role="status">@L["Common_Loading"]</p>
+}
+else
+{
+    <form class="history-form card" @onsubmit="SaveAsync" novalidate>
+        @if (_saveError is not null)
+        {
+            <div class="alert alert-error" role="alert">
+                @_saveError
+                @if (_outdated)
+                {
+                    <button type="button" class="link-button reload" @onclick="ReloadAsync">@L["History_Reload"]</button>
+                }
+            </div>
+        }
+
+        <div class="form-grid">
+            <FormField Label="@L["History_Diseases"]" Error="@ErrorFor(nameof(SaveMedicalHistoryRequest.Diseases))">
+                <textarea rows="2" maxlength="@MaxLength" @bind="_form.Diseases"></textarea>
+            </FormField>
+            <FormField Label="@L["History_Medications"]" Error="@ErrorFor(nameof(SaveMedicalHistoryRequest.Medications))">
+                <textarea rows="2" maxlength="@MaxLength" @bind="_form.Medications"></textarea>
+            </FormField>
+            <FormField Label="@L["History_Allergies"]" Error="@ErrorFor(nameof(SaveMedicalHistoryRequest.Allergies))">
+                <textarea rows="2" maxlength="@MaxLength" @bind="_form.Allergies"></textarea>
+            </FormField>
+            <FormField Label="@L["History_Surgeries"]" Error="@ErrorFor(nameof(SaveMedicalHistoryRequest.Surgeries))">
+                <textarea rows="2" maxlength="@MaxLength" @bind="_form.Surgeries"></textarea>
+            </FormField>
+            <FormField Label="@L["History_Pregnancy"]">
+                <select @bind="_pregnancy">
+                    <option value="">@L["Patient_NotRecorded"]</option>
+                    <option value="false">@L["History_No"]</option>
+                    <option value="true">@L["History_Yes"]</option>
+                </select>
+            </FormField>
+            <FormField Label="@L["History_Habits"]" Error="@ErrorFor(nameof(SaveMedicalHistoryRequest.Habits))">
+                <textarea rows="2" maxlength="@MaxLength" @bind="_form.Habits"></textarea>
+            </FormField>
+            <FormField Label="@L["History_Notes"]" Error="@ErrorFor(nameof(SaveMedicalHistoryRequest.Notes))" Wide="true">
+                <textarea rows="3" maxlength="@MaxLength" @bind="_form.Notes"></textarea>
+            </FormField>
+        </div>
+        <p class="hint">@L["History_VersionsHint"]</p>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary" disabled="@_saving">
+                @(_saving ? L["Common_Saving"] : L["History_Save"])
+            </button>
+        </div>
+    </form>
+}
+
+@code {
+    private const int MaxLength = SaveMedicalHistoryRequest.MaxLength;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private PatientDto? _patient;
+    private SaveMedicalHistoryRequest? _form;
+    private string _pregnancy = string.Empty;
+    private Dictionary<string, string> _errors = [];
+    private string? _loadError;
+    private string? _saveError;
+    private bool _outdated;
+    private bool _saving;
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _form = null;
+        _loadError = null;
+        _saveError = null;
+        _outdated = false;
+        _errors = [];
+
+        var patient = await Patients.GetAsync(Id);
+        if (patient.Value is null)
+        {
+            _loadError = L[patient.Error?.Status == System.Net.HttpStatusCode.NotFound ? "Patient_NotFound"
+                : patient.Error?.IsNetwork == true ? "Common_NetworkError" : "Common_LoadError"];
+            return;
+        }
+
+        _patient = patient.Value;
+        var history = await Api.GetHistoryAsync(Id);
+        if (history.Value is null)
+        {
+            _loadError = L[history.Error?.IsNetwork == true ? "Common_NetworkError" : "Common_LoadError"];
+            return;
+        }
+
+        var current = history.Value.FirstOrDefault();
+        _form = new SaveMedicalHistoryRequest
+        {
+            BaseVersion = current?.Version ?? 0,
+            Diseases = current?.Diseases,
+            Medications = current?.Medications,
+            Allergies = current?.Allergies,
+            Surgeries = current?.Surgeries,
+            IsPregnant = current?.IsPregnant,
+            Habits = current?.Habits,
+            Notes = current?.Notes,
+        };
+        _pregnancy = current?.IsPregnant switch { true => "true", false => "false", null => string.Empty };
+    }
+
+    private Task ReloadAsync() => LoadAsync();
+
+    private string? ErrorFor(string field) => _errors.TryGetValue(field, out var key) ? L[key].Value : null;
+
+    private async Task SaveAsync()
+    {
+        if (_form is null || _saving)
+        {
+            return;
+        }
+
+        _saveError = null;
+        _outdated = false;
+        _form.IsPregnant = bool.TryParse(_pregnancy, out var pregnant) ? pregnant : null;
+        _errors = [];
+        foreach (var (field, value) in new[]
+        {
+            (nameof(_form.Diseases), _form.Diseases),
+            (nameof(_form.Medications), _form.Medications),
+            (nameof(_form.Allergies), _form.Allergies),
+            (nameof(_form.Surgeries), _form.Surgeries),
+            (nameof(_form.Habits), _form.Habits),
+            (nameof(_form.Notes), _form.Notes),
+        })
+        {
+            if (value?.Trim().Length > MaxLength)
+            {
+                _errors[field] = "History_TooLong";
+            }
+        }
+
+        if (_errors.Count > 0)
+        {
+            _saveError = L["PatientForm_FixErrors"];
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var result = await Api.SaveHistoryAsync(Id, _form);
+            if (result.Value is not null)
+            {
+                Navigation.NavigateTo($"pacientes/{Id}");
+                return;
+            }
+
+            var error = result.Error!;
+            _outdated = error.Code == MedicalRecordErrorCodes.MedicalHistoryOutdated;
+            _saveError = L[_outdated ? "History_Outdated"
+                : error.IsNetwork ? "Common_NetworkError"
+                : error.Status == System.Net.HttpStatusCode.Forbidden ? "Common_Forbidden"
+                : "Common_SaveError"];
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

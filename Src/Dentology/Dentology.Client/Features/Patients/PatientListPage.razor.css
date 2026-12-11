@@ -80,3 +80,13 @@
 .patient-name {
     min-width: 140px;
 }
+
+.alerts-filter {
+    min-height: 38px;
+}
+
+.alert-pill {
+    margin-left: 6px;
+    padding: 1px 7px;
+    vertical-align: 1px;
+}

@@ -1,9 +1,24 @@
-.detail-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+.record-layout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: flex-start;
+}
+
+.record-main {
+    flex: 999 1 560px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.record-side {
+    flex: 1 1 280px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
     gap: 16px;
-    margin-top: 20px;
-    align-items: start;
 }
 
 h2 {
@@ -13,14 +28,15 @@ h2 {
 
 dl {
     display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 8px 16px;
+    grid-template-columns: minmax(84px, 38%) minmax(0, 1fr);
+    gap: 8px 12px;
     margin: 0;
     font-size: 14px;
 }
 
 dt {
     color: var(--color-text-muted);
+    font-size: 13px;
 }
 
 dd {
@@ -30,7 +46,7 @@ dd {
 }
 
 .registered {
-    margin-top: 16px;
+    margin: 0;
     font-size: 12px;
 }
 
