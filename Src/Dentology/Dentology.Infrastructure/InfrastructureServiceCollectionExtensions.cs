@@ -1,3 +1,4 @@
+using Dentology.Domain.Patients;
 using Dentology.Domain.Repository;
 using Dentology.Infrastructure.Repositories;
 using Dentology.Infrastructure.Security;
@@ -13,6 +14,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped(typeof(IRepository<>), typeof(BaseRepository<>));
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IClinicRepository, ClinicRepository>();
+        services.AddScoped<IPatientRepository, PatientRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
