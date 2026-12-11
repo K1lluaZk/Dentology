@@ -11,4 +11,7 @@ public interface IUserRepository : IRepository<User>
 
     /// <summary>True when any clinic already has a user with this email.</summary>
     Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken = default);
+
+    /// <summary>Full names of the current clinic's users with these ids (unknown ids are left out).</summary>
+    Task<IReadOnlyDictionary<Guid, string>> GetNamesAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default);
 }
