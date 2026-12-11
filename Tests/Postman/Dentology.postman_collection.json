@@ -187,6 +187,65 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Patients",
+      "item": [
+        {
+          "name": "Patients without token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients?search=camila"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Patient without token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/00000000-0000-0000-0000-000000000001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Insurance providers without token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/insurance-providers"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
