@@ -1,5 +1,6 @@
 using Dentology.Client.Features.Schedule;
 using Dentology.Client.Shared.Api;
+using Dentology.Contracts.Dtos.Branches;
 using Dentology.Contracts.Dtos.Scheduling;
 
 namespace Dentology.Client.Tests.Features.Schedule;
@@ -31,6 +32,12 @@ internal sealed class FakeSchedulingApi : ISchedulingApi
     public List<CreateBlockedSlotRequest> Blocks { get; } = [];
 
     public ApiError? RescheduleError { get; set; }
+
+    public ApiError? SaveHoursError { get; set; }
+
+    public List<SaveChairRequest> SavedChairs { get; } = [];
+
+    public List<(Guid DentistId, SaveWorkingPeriodsRequest Request)> SavedHours { get; } = [];
 
     public static DateTime At(int hour, int minute = 0) => Monday.ToDateTime(new TimeOnly(hour, minute));
 
@@ -100,15 +107,29 @@ internal sealed class FakeSchedulingApi : ISchedulingApi
     public Task<ApiResult<List<ChairDto>>> GetChairsAsync(CancellationToken cancellationToken = default)
         => Task.FromResult(ApiResult.Ok(Agenda.Chairs.ToList()));
 
+    public Task<ApiResult<List<BranchDto>>> GetBranchesAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult(ApiResult.Ok(new List<BranchDto> { new(BranchId, "Sede principal", null, null, "America/Santo_Domingo") }));
+
     public Task<ApiResult<ChairDto>> CreateChairAsync(SaveChairRequest request, CancellationToken cancellationToken = default)
-        => Task.FromResult(ApiResult.Ok(new ChairDto(Guid.NewGuid(), request.BranchId, request.Name, request.SortOrder, request.IsActive)));
+    {
+        SavedChairs.Add(request);
+        return Task.FromResult(ApiResult.Ok(new ChairDto(Guid.NewGuid(), request.BranchId, request.Name, request.SortOrder, request.IsActive)));
+    }
 
     public Task<ApiResult<ChairDto>> UpdateChairAsync(Guid id, SaveChairRequest request, CancellationToken cancellationToken = default)
-        => Task.FromResult(ApiResult.Ok(new ChairDto(id, BranchId, request.Name, request.SortOrder, request.IsActive)));
+    {
+        SavedChairs.Add(request);
+        return Task.FromResult(ApiResult.Ok(new ChairDto(id, BranchId, request.Name, request.SortOrder, request.IsActive)));
+    }
 
     public Task<ApiResult<List<DentistDto>>> GetDentistsAsync(CancellationToken cancellationToken = default)
         => Task.FromResult(ApiResult.Ok(Agenda.Dentists.Select(d => new DentistDto(d.Id, d.FullName, true, d.WorkingPeriods)).ToList()));
 
     public Task<ApiResult<DentistDto>> SaveWorkingPeriodsAsync(Guid dentistId, SaveWorkingPeriodsRequest request, CancellationToken cancellationToken = default)
-        => Task.FromResult(ApiResult.Ok(new DentistDto(dentistId, "Dr. Carlos Méndez", true, request.Periods)));
+    {
+        SavedHours.Add((dentistId, request));
+        return Task.FromResult(SaveHoursError is { } error
+            ? ApiResult.Fail<DentistDto>(error)
+            : ApiResult.Ok(new DentistDto(dentistId, "Dr. Carlos Méndez", true, request.Periods)));
+    }
 }

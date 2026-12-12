@@ -1,0 +1,96 @@
+.settings-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: flex-start;
+}
+
+.settings-grid > .card {
+    flex: 1 1 420px;
+    min-width: 0;
+}
+
+h2 {
+    margin: 0 0 4px;
+    font-size: 17px;
+}
+
+input,
+select {
+    height: 36px;
+    box-sizing: border-box;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    padding: 0 10px;
+    font: 400 14px var(--font-sans);
+    background: #fff;
+    color: var(--color-text);
+}
+
+input[type=checkbox] {
+    height: 18px;
+    width: 18px;
+}
+
+.chairs input:not([type=checkbox]) {
+    width: 100%;
+}
+
+.chairs input.order {
+    width: 72px;
+}
+
+.add-chair {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.add-chair input {
+    flex: 1;
+}
+
+.dentist-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    margin: 12px 0;
+}
+
+.periods {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.periods li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.form-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.alert-success {
+    background: #e7f4e8;
+    color: #24552a;
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.card > p.muted {
+    margin: 0 0 12px;
+    font-size: 13px;
+}

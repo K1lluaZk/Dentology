@@ -828,4 +828,73 @@
   <data name="SchedulingError_not_found" xml:space="preserve">
     <value>La cita o el bloqueo ya no existe. Recarga la agenda.</value>
   </data>
+  <data name="Settings_Eyebrow" xml:space="preserve">
+    <value>Administración</value>
+  </data>
+  <data name="Settings_Subtitle" xml:space="preserve">
+    <value>Sillones de cada sede y horario de trabajo de los dentistas.</value>
+  </data>
+  <data name="Settings_Chairs" xml:space="preserve">
+    <value>Sillones</value>
+  </data>
+  <data name="Settings_ChairsHint" xml:space="preserve">
+    <value>Cada sillón es una columna de la agenda. Desactiva uno para ocultarlo sin perder su historial.</value>
+  </data>
+  <data name="Settings_ChairName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Settings_ChairOrder" xml:space="preserve">
+    <value>Orden</value>
+  </data>
+  <data name="Settings_ChairActive" xml:space="preserve">
+    <value>Activo</value>
+  </data>
+  <data name="Settings_Actions" xml:space="preserve">
+    <value>Acciones</value>
+  </data>
+  <data name="Settings_Save" xml:space="preserve">
+    <value>Guardar</value>
+  </data>
+  <data name="Settings_NewChair" xml:space="preserve">
+    <value>Nuevo sillón</value>
+  </data>
+  <data name="Settings_NewChairHint" xml:space="preserve">
+    <value>Ej.: Sillón 04</value>
+  </data>
+  <data name="Settings_AddChair" xml:space="preserve">
+    <value>Añadir sillón</value>
+  </data>
+  <data name="Settings_Hours" xml:space="preserve">
+    <value>Horarios de los dentistas</value>
+  </data>
+  <data name="Settings_HoursHint" xml:space="preserve">
+    <value>Con horario, la agenda solo acepta citas dentro de sus franjas. Sin horario se puede agendar a cualquier hora.</value>
+  </data>
+  <data name="Settings_NoDentists" xml:space="preserve">
+    <value>La clínica no tiene usuarios con el rol Dentista.</value>
+  </data>
+  <data name="Settings_HoursSaved" xml:space="preserve">
+    <value>Horario guardado.</value>
+  </data>
+  <data name="Settings_Day" xml:space="preserve">
+    <value>Día</value>
+  </data>
+  <data name="Settings_RemovePeriod" xml:space="preserve">
+    <value>Quitar franja</value>
+  </data>
+  <data name="Settings_NoHours" xml:space="preserve">
+    <value>Sin horario: se puede agendar a cualquier hora.</value>
+  </data>
+  <data name="Settings_AddPeriod" xml:space="preserve">
+    <value>+ Añadir franja</value>
+  </data>
+  <data name="Settings_SaveHours" xml:space="preserve">
+    <value>Guardar horario</value>
+  </data>
+  <data name="Settings_Error_PeriodTimes" xml:space="preserve">
+    <value>En cada franja la hora final va después de la inicial.</value>
+  </data>
+  <data name="Settings_Error_ChairName" xml:space="preserve">
+    <value>Escribe el nombre del sillón.</value>
+  </data>
 </root>

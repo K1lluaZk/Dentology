@@ -1,6 +1,7 @@
 using System.Globalization;
 using Dentology.Client.Shared.Api;
 using Dentology.Client.Shared.Auth;
+using Dentology.Contracts.Dtos.Branches;
 using Dentology.Contracts.Dtos.Scheduling;
 
 namespace Dentology.Client.Features.Schedule;
@@ -20,6 +21,9 @@ public interface ISchedulingApi
     Task<ApiResult<bool>> UnblockAsync(Guid id, CancellationToken cancellationToken = default);
 
     Task<ApiResult<List<ChairDto>>> GetChairsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The clinic's branches (Admin only).</summary>
+    Task<ApiResult<List<BranchDto>>> GetBranchesAsync(CancellationToken cancellationToken = default);
 
     Task<ApiResult<ChairDto>> CreateChairAsync(SaveChairRequest request, CancellationToken cancellationToken = default);
 
@@ -65,6 +69,9 @@ public sealed class SchedulingApi(HttpClient http, ISessionService session) : Ap
 
     public Task<ApiResult<List<ChairDto>>> GetChairsAsync(CancellationToken cancellationToken = default)
         => GetAsync<List<ChairDto>>("api/chairs", cancellationToken);
+
+    public Task<ApiResult<List<BranchDto>>> GetBranchesAsync(CancellationToken cancellationToken = default)
+        => GetAsync<List<BranchDto>>("api/branches", cancellationToken);
 
     public Task<ApiResult<ChairDto>> CreateChairAsync(SaveChairRequest request, CancellationToken cancellationToken = default)
         => PostAsync<ChairDto>("api/chairs", request, cancellationToken);
