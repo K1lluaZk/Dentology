@@ -45,13 +45,17 @@ internal static class SchedulingMappings
             lookups.AlertCounts.GetValueOrDefault(appointment.PatientId),
             appointment.BranchId,
             appointment.DentistId,
-            lookups.UserNames.GetValueOrDefault(appointment.DentistId) ?? string.Empty,
+            appointment.DentistId is { } dentistId ? lookups.UserNames.GetValueOrDefault(dentistId) : null,
             appointment.ChairId,
             chair?.Name,
             clock.ToLocal(appointment.StartsAt),
             clock.ToLocal(appointment.EndsAt),
             appointment.Reason,
             appointment.Status.ToString(),
-            appointment.CancellationReason);
+            appointment.CancellationReason,
+            appointment.IsWalkIn,
+            appointment.CheckedInAt is { } checkedIn ? clock.ToLocal(checkedIn) : null,
+            appointment.TreatmentStartedAt is { } started ? clock.ToLocal(started) : null,
+            appointment.NoShowReason);
     }
 }

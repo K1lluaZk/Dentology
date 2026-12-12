@@ -22,7 +22,7 @@ public sealed record AppointmentSlot(
     Guid? AppointmentId,
     Guid PatientId,
     Guid BranchId,
-    Guid DentistId,
+    Guid? DentistId,
     Guid? ChairId,
     DateTime StartsAt,
     DateTime EndsAt);
@@ -81,7 +81,7 @@ public static class SchedulingRules
             return new SchedulingCheck(SchedulingConflict.ChairBusy, chair.Id);
         }
 
-        var dentist = others.FirstOrDefault(a => a.DentistId == slot.DentistId);
+        var dentist = slot.DentistId is null ? null : others.FirstOrDefault(a => a.DentistId == slot.DentistId);
         if (dentist is not null)
         {
             return new SchedulingCheck(SchedulingConflict.DentistBusy, dentist.Id);
@@ -101,6 +101,11 @@ public static class SchedulingRules
 
     private static bool WithinWorkingHours(AppointmentSlot slot, IReadOnlyCollection<DentistSchedule> schedules, TimeZoneInfo zone)
     {
+        if (slot.DentistId is null)
+        {
+            return true;
+        }
+
         var mine = schedules.Where(s => s.DentistId == slot.DentistId).ToList();
         if (mine.Count == 0)
         {

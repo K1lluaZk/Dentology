@@ -132,7 +132,7 @@
     {
         if (Appointment is { } appointment)
         {
-            _dentistId = appointment.DentistId;
+            _dentistId = appointment.DentistId ?? Agenda.Dentists.FirstOrDefault()?.Id ?? Guid.Empty;
             _chairValue = appointment.ChairId?.ToString() ?? string.Empty;
             _date = DateOnly.FromDateTime(appointment.Start);
             _start = TimeOnly.FromDateTime(appointment.Start);

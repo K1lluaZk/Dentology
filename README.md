@@ -50,6 +50,8 @@ The demo clinic also gets two placeholder insurers and 8 demo patients (Paciente
 with an anamnesis and medical alerts. The Agenda gets three chairs, working hours, a second dentist
 (`dentista2@dentology.local`, same password) and appointments for today and the next two working days.
 They are added on the next start even if the database was created before.
+Sala de espera shows today's arrivals live: open it as `recepcion@` and the Agenda as `dentista@` in two
+browser windows to see changes appear on both.
 
 The password needs at least 8 characters with letters and digits. If the database already has a clinic,
 nothing is seeded: delete `dentology.db` to start over.

@@ -33,7 +33,7 @@ public interface ISchedulingRepository
     /// </summary>
     Task<IReadOnlyList<Appointment>> GetPossibleConflictsAsync(
         Guid branchId,
-        Guid dentistId,
+        Guid? dentistId,
         Guid patientId,
         DateTime from,
         DateTime to,
@@ -44,4 +44,9 @@ public interface ISchedulingRepository
     Task AddAppointmentAsync(Appointment appointment, CancellationToken cancellationToken = default);
 
     Task<int> NextAppointmentNumberAsync(CancellationToken cancellationToken = default);
+
+    Task AddStatusHistoryAsync(AppointmentStatusHistory history, CancellationToken cancellationToken = default);
+
+    /// <summary>Status changes of the appointment, oldest first.</summary>
+    Task<IReadOnlyList<AppointmentStatusHistory>> GetStatusHistoryAsync(Guid appointmentId, CancellationToken cancellationToken = default);
 }

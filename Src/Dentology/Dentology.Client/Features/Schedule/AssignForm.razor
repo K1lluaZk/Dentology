@@ -1,0 +1,99 @@
+@* Dentist and chair for an appointment that has not started treatment (walk-ins arrive without them). *@
+@inject IStringLocalizer<SharedResource> L
+@inject ISchedulingApi Api
+
+<form class="panel-form" @onsubmit="SaveAsync" novalidate>
+    <div class="panel-eyebrow">@L["Lifecycle_AssignTitle"]</div>
+    <div class="panel-patient">@Appointment.PatientName</div>
+
+    @if (_error is not null)
+    {
+        <div class="alert alert-error" role="alert">@_error</div>
+    }
+
+    <FormField Label="@L["Agenda_Dentist"]">
+        <select @bind="_dentistValue" disabled="@(LockedDentistId is not null)">
+            <option value="">@L["Lifecycle_Unassigned"]</option>
+            @foreach (var dentist in Dentists)
+            {
+                <option value="@dentist.Id">@dentist.FullName</option>
+            }
+        </select>
+    </FormField>
+    <FormField Label="@L["Agenda_Chair"]" Hint="@L["Lifecycle_ChairHint"]">
+        <select @bind="_chairValue">
+            <option value="">@L["Agenda_NoChair"]</option>
+            @foreach (var chair in Chairs)
+            {
+                <option value="@chair.Id">@chair.Name</option>
+            }
+        </select>
+    </FormField>
+
+    <div class="form-buttons">
+        <button type="button" class="btn" @onclick="() => Cancelled.InvokeAsync()">@L["Common_Cancel"]</button>
+        <button type="submit" class="btn btn-primary" disabled="@_busy">@L["Lifecycle_AssignConfirm"]</button>
+    </div>
+</form>
+
+@code {
+    [Parameter, EditorRequired]
+    public AppointmentDto Appointment { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<AgendaDentistDto> Dentists { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ChairDto> Chairs { get; set; } = [];
+
+    /// <summary>A signed-in dentist can only take the appointment for themselves.</summary>
+    [Parameter]
+    public Guid? LockedDentistId { get; set; }
+
+    [Parameter]
+    public EventCallback<AppointmentDto> Saved { get; set; }
+
+    [Parameter]
+    public EventCallback Cancelled { get; set; }
+
+    private string _dentistValue = string.Empty;
+    private string _chairValue = string.Empty;
+    private string? _error;
+    private bool _busy;
+
+    protected override void OnInitialized()
+    {
+        _dentistValue = (LockedDentistId ?? Appointment.DentistId)?.ToString() ?? string.Empty;
+        _chairValue = Appointment.ChairId?.ToString() ?? string.Empty;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            var result = await Api.AssignAsync(Appointment.Id, new AssignAppointmentRequest
+            {
+                DentistId = Guid.TryParse(_dentistValue, out var dentistId) ? dentistId : null,
+                ChairId = Guid.TryParse(_chairValue, out var chairId) ? chairId : null,
+            });
+            if (result.Error is { } error)
+            {
+                _error = SchedulingErrors.Text(L, error);
+                return;
+            }
+
+            await Saved.InvokeAsync(result.Value!);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

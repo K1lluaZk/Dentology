@@ -209,3 +209,63 @@ Decided while reviewing the first designs. Design canvas: https://claude.ai/arti
 - **Demo data:** chairs Sillón 01–03, a second dentist (`dentista2@dentology.local`, Dra. Ana Gómez), Monday to
   Saturday hours, a block, and appointments for today and the next two working days. They are added on the next
   start even if the database was created before.
+
+## 2026-12-12 — Sprint 5: agenda II (appointment lifecycle, live updates, waiting room)
+
+- **No Stateless.** The work plan listed Stateless for the appointment state machine. The transitions fit in one
+  table (`AppointmentStateMachine`), every allowed and refused pair is unit tested, and the guards (chair
+  assigned, same day, after the start) live in the `Appointment` methods. No new library for that.
+- **Transitions:** Scheduled → Confirmed, InWaitingRoom, Cancelled, NoShow. Confirmed → InWaitingRoom, Cancelled,
+  NoShow. InWaitingRoom → InTreatment. InTreatment → PendingPayment → Completed. Completed, Cancelled and NoShow are
+  final. A refused move is 409 `invalid_transition` (or `appointment_not_pending` for cancel/move).
+- **History:** every change writes an `AppointmentStatusHistory` row (from, to, when in UTC, comment). Who made
+  it is the row's `CreatedBy`. The booking itself is the first row (from = none). `GET /api/appointments/{id}/history`
+  returns it oldest first, with names and local times.
+- **Guards:**
+  - Arrival (`check-in`) only on the appointment's local day (400 `not_today`). It may be late or early that day.
+  - Start of treatment needs a dentist and a chair (400 `assignment_required`).
+  - No-show needs a reason and only after the start time (400 `appointment_not_started`).
+  - Cancel still needs a reason. Cancelled and no-show appointments free their slot.
+- **No-show is manual for now.** The automatic Hangfire job from the work plan is postponed until reminders
+  arrive. Hangfire is not added.
+- **Walk-ins** (`POST /api/appointments/walk-in`): a patient without an appointment gets one at the current
+  5-minute step, 30 minutes by default, straight into InWaitingRoom with the timer running and `isWalkIn` set.
+  The dentist and the chair are optional, so `Appointment.DentistId` is now nullable. The usual clash rules
+  apply; working hours are checked only once a dentist is assigned.
+- **Assign** (`POST /api/appointments/{id}/assign`) sets the dentist and the chair while the appointment is pending or in
+  the waiting room. It runs the same clash rules on the same time, so a walk-in cannot go to a dentist whose shift
+  ends inside its 30 minutes. A dentist may take an unassigned walk-in, but only for themselves.
+- **Permissions:** status changes need `appointments.status`; walk-in and assign need `schedule.manage`.
+  Both are granted to every role. A Dentist acts only on their own appointments (403 `not_your_appointment`).
+- **SendToBilling and Complete** exist in the domain but have no endpoint yet. The clinical-note and billing
+  sprints will call them.
+- **Live updates (SignalR `ScheduleHub`, `/hubs/schedule`):**
+  - Clients join one group per clinic and branch. The clinic id comes from the caller's token, never from the
+    request, so a user cannot listen to another clinic.
+  - After every agenda change the API sends `ScheduleChanged(branchId, date, appointmentId)`. The agenda and the
+    waiting room reload when the date is the one on screen.
+  - The browser sends the JWT as `access_token` in the query string. This is the standard for WebSockets, and it
+    is only read on `/hubs` paths.
+  - If the hub is down, the pages still work and the "● En vivo" badge disappears. They reconnect automatically.
+  - Measured locally: the check-in reached the dentist's agenda in about 0.1 s (acceptance: under 2 s). An
+    integration test asserts it.
+- **New library: `Microsoft.AspNetCore.SignalR.Client`** (client and integration tests). It is the official
+  .NET client of the SignalR server we already use. There is no alternative without writing a protocol client.
+  Listed in work plan §4.1 and now in §4.2.
+- **Waiting room** (`/sala-de-espera`), per the Phase 1 screen review:
+  - KPIs, then tabs: in the waiting room, in treatment, and upcoming.
+  - Search by name or record number.
+  - Live wait timers from the arrival time, based on the server's "now".
+  - "Pasar a atención" appears only when a dentist and a chair are set. Otherwise "Asignar sillón" opens the
+    assignment panel.
+  - "Registrar llegada" finds the patient, then checks in today's appointment or registers a walk-in.
+- **Agenda panel:** shows the actions the status allows and the status history:
+  - Confirmar
+  - Registrar llegada (today only)
+  - Mover
+  - No asistió (after the start)
+  - Cancelar
+  - Pasar a atención
+  - Asignar
+- **Known limit:** a walk-in registered in the last minutes before midnight is refused, because it would cross
+  the day.

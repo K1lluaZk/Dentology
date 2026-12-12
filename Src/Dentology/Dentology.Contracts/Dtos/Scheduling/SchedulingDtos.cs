@@ -62,15 +62,71 @@ public sealed record AppointmentDto(
     string? PatientPhone,
     int PatientAlertCount,
     Guid BranchId,
-    Guid DentistId,
-    string DentistName,
+    Guid? DentistId,
+    string? DentistName,
     Guid? ChairId,
     string? ChairName,
     DateTime Start,
     DateTime End,
     string? Reason,
     string Status,
-    string? CancellationReason);
+    string? CancellationReason,
+    bool IsWalkIn = false,
+    DateTime? CheckedInAt = null,
+    DateTime? TreatmentStartedAt = null,
+    string? NoShowReason = null);
+
+/// <summary>One status change. <c>FromStatus</c> is null for the booking; <c>ChangedAt</c> is the branch's local time.</summary>
+public sealed record AppointmentHistoryDto(string? FromStatus, string ToStatus, DateTime ChangedAt, string? ChangedBy, string? Comment);
+
+/// <summary>A patient who arrives without an appointment: booked now and put straight in the waiting room.</summary>
+public sealed class WalkInRequest
+{
+    public Guid PatientId { get; set; }
+
+    public Guid BranchId { get; set; }
+
+    /// <summary>Optional: assigned later from the waiting room.</summary>
+    public Guid? DentistId { get; set; }
+
+    public Guid? ChairId { get; set; }
+
+    [Range(5, 480)]
+    public int DurationMinutes { get; set; } = 30;
+
+    [MaxLength(200)]
+    public string? Reason { get; set; }
+}
+
+/// <summary>Dentist and chair of an appointment that has not started (walk-ins get them here).</summary>
+public sealed class AssignAppointmentRequest
+{
+    public Guid? DentistId { get; set; }
+
+    public Guid? ChairId { get; set; }
+}
+
+public sealed class NoShowRequest
+{
+    [Required(AllowEmptyStrings = false)]
+    [MaxLength(300)]
+    public string Reason { get; set; } = string.Empty;
+}
+
+/// <summary>Real-time agenda updates (SignalR). Clients join their branch and reload what changed.</summary>
+public static class ScheduleHubContract
+{
+    public const string Path = "/hubs/schedule";
+
+    /// <summary>Client → server: <c>JoinBranch(Guid branchId)</c>; leaves the previous branch.</summary>
+    public const string JoinBranch = "JoinBranch";
+
+    /// <summary>Server → client: <see cref="ScheduleChangedMessage"/>.</summary>
+    public const string ScheduleChanged = "ScheduleChanged";
+}
+
+/// <summary>Something changed on <c>Date</c> (local) at the branch: an appointment or a block.</summary>
+public sealed record ScheduleChangedMessage(Guid BranchId, DateOnly Date, Guid? AppointmentId);
 
 public sealed class CreateAppointmentRequest
 {
@@ -147,6 +203,18 @@ public static class SchedulingErrorCodes
     public const string WorkingPeriodsOverlap = "working_periods_overlap";
     public const string ChairNameTaken = "chair_name_taken";
     public const string ReasonRequired = "reason_required";
+
+    /// <summary>The status cannot change that way (work plan §9.2).</summary>
+    public const string InvalidTransition = "invalid_transition";
+
+    /// <summary>Treatment starts only with a dentist and a chair assigned.</summary>
+    public const string AssignmentRequired = "assignment_required";
+
+    /// <summary>A no-show is marked only once the appointment's time has started.</summary>
+    public const string AppointmentNotStarted = "appointment_not_started";
+
+    /// <summary>Check-in is only for today's appointments.</summary>
+    public const string NotToday = "not_today";
 
     /// <summary>A dentist can only book, move or cancel their own appointments.</summary>
     public const string NotYourAppointment = "not_your_appointment";

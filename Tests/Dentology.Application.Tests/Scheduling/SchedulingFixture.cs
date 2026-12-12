@@ -35,15 +35,22 @@ internal sealed class SchedulingFixture
             .ReturnsAsync((Guid branchId, DateTime from, DateTime to, CancellationToken _) =>
                 [.. Appointments.Where(a => a.BranchId == branchId && a.StartsAt < to && from < a.EndsAt)]);
         Scheduling.Setup(s => s.GetPossibleConflictsAsync(
-                It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Guid branchId, Guid dentistId, Guid patientId, DateTime from, DateTime to, CancellationToken _) =>
-                [.. Appointments.Where(a => (a.BranchId == branchId || a.DentistId == dentistId || a.PatientId == patientId)
+                It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid branchId, Guid? dentistId, Guid patientId, DateTime from, DateTime to, CancellationToken _) =>
+                [.. Appointments.Where(a => (a.BranchId == branchId || (dentistId != null && a.DentistId == dentistId) || a.PatientId == patientId)
                     && a.Status.HoldsTime() && a.StartsAt < to && from < a.EndsAt)]);
         Scheduling.Setup(s => s.GetAppointmentAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Guid id, CancellationToken _) => Appointments.FirstOrDefault(a => a.Id == id));
         Scheduling.Setup(s => s.AddAppointmentAsync(It.IsAny<Appointment>(), It.IsAny<CancellationToken>()))
             .Callback<Appointment, CancellationToken>((appointment, _) => Appointments.Add(appointment));
         Scheduling.Setup(s => s.NextAppointmentNumberAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => Appointments.Count + 1);
+        Scheduling.Setup(s => s.AddStatusHistoryAsync(It.IsAny<AppointmentStatusHistory>(), It.IsAny<CancellationToken>()))
+            .Callback<AppointmentStatusHistory, CancellationToken>((history, _) => History.Add(history));
+        Scheduling.Setup(s => s.GetStatusHistoryAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid id, CancellationToken _) => [.. History.Where(h => h.AppointmentId == id).OrderBy(h => h.ChangedAt)]);
+        Notifier.Setup(n => n.BranchChangedAsync(It.IsAny<Guid>(), It.IsAny<DateOnly>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
+            .Callback<Guid, DateOnly, Guid?, CancellationToken>((branchId, date, appointmentId, _) => Notifications.Add((branchId, date, appointmentId)))
+            .Returns(Task.CompletedTask);
 
         Branches.Setup(b => b.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Guid id, CancellationToken _) => id == Branch.Id ? Branch : null);
@@ -88,6 +95,12 @@ internal sealed class SchedulingFixture
 
     public List<Appointment> Appointments { get; } = [];
 
+    public List<AppointmentStatusHistory> History { get; } = [];
+
+    public List<(Guid BranchId, DateOnly Date, Guid? AppointmentId)> Notifications { get; } = [];
+
+    public Mock<IScheduleNotifier> Notifier { get; } = new();
+
     public Mock<ISchedulingRepository> Scheduling { get; } = new();
 
     public Mock<IRepository<Branch>> Branches { get; } = new();
@@ -112,18 +125,26 @@ internal sealed class SchedulingFixture
 
     public void SignInAs(User user) => CurrentUser.Setup(c => c.UserId).Returns(user.Id);
 
-    public Appointment Book(Guid patientId, User dentist, Chair? chair, int hour, int hours = 1)
+    /// <summary>Saturday 2026-12-12 (today) at the local hour, in UTC.</summary>
+    public static DateTime TodayUtc(int hour, int minute = 0) => new(2026, 12, 12, hour + 4, minute, 0, DateTimeKind.Utc);
+
+    public Appointment Book(Guid patientId, User dentist, Chair? chair, int hour, int hours = 1, bool today = false)
     {
-        var appointment = new Appointment(Appointments.Count + 1, patientId, Branch.Id, dentist.Id, chair?.Id, Utc(hour), Utc(hour + hours), "Limpieza");
+        var start = today ? TodayUtc(hour) : Utc(hour);
+        var appointment = new Appointment(Appointments.Count + 1, patientId, Branch.Id, dentist.Id, chair?.Id, start, start.AddHours(hours), "Limpieza");
         Appointments.Add(appointment);
         return appointment;
     }
 
     public SchedulingLookup Lookup() => new(Branches.Object, Users.Object, Patients.Object, MedicalRecords.Object, Scheduling.Object, CurrentUser.Object);
 
-    public AppointmentService AppointmentService() => new(Scheduling.Object, Patients.Object, Lookup(), UnitOfWork.Object, Time);
+    public AppointmentService AppointmentService() => new(Scheduling.Object, Patients.Object, Lookup(), UnitOfWork.Object, Notifier.Object, Time);
 
-    public AgendaService Agenda() => new(Branches.Object, Users.Object, Scheduling.Object, Lookup(), UnitOfWork.Object, CurrentUser.Object, Time);
+    public AppointmentLifecycleService Lifecycle()
+        => new(Scheduling.Object, Users.Object, Lookup(), UnitOfWork.Object, Notifier.Object, Time);
+
+    public AgendaService Agenda()
+        => new(Branches.Object, Users.Object, Scheduling.Object, Lookup(), UnitOfWork.Object, CurrentUser.Object, Notifier.Object, Time);
 
     public ScheduleSetupService Setup() => new(Branches.Object, Users.Object, Scheduling.Object, UnitOfWork.Object);
 

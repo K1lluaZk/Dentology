@@ -1,7 +1,10 @@
 using Dentology.API.Auth;
+using Dentology.API.Hubs;
 using Dentology.API.Middleware;
 using Dentology.API.Setup;
 using Dentology.Application;
+using Dentology.Application.Scheduling;
+using Dentology.Contracts.Dtos.Scheduling;
 using Dentology.Infrastructure;
 using Dentology.Persistence;
 using Dentology.Persistence.Context;
@@ -20,6 +23,8 @@ builder.AddDentologyAuthentication();
 builder.Services.AddPersistence(connectionString);
 builder.Services.AddInfrastructure();
 builder.Services.AddApplication();
+builder.Services.AddSignalR();
+builder.Services.AddScoped<IScheduleNotifier, SignalRScheduleNotifier>();
 builder.Services.AddHealthChecks().AddDbContextCheck<DentologyDbContext>("database");
 builder.Services.AddCors(options => options.AddPolicy(ClientCorsPolicy, policy => policy
     .WithOrigins(allowedOrigins)
@@ -49,5 +54,6 @@ app.UseAuthorization();
 app.MapHealthChecks("/health").AllowAnonymous();
 // Every API endpoint needs a signed-in user unless it says [AllowAnonymous].
 app.MapControllers().RequireAuthorization();
+app.MapHub<ScheduleHub>(ScheduleHubContract.Path).RequireAuthorization();
 
 await app.RunAsync();

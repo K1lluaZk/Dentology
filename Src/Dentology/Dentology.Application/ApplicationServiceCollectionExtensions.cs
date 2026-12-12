@@ -21,6 +21,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<IInsuranceProviderService, InsuranceProviderService>();
         services.AddScoped<ISchedulingLookup, SchedulingLookup>();
         services.AddScoped<IAppointmentService, AppointmentService>();
+        services.AddScoped<IAppointmentLifecycleService, AppointmentLifecycleService>();
         services.AddScoped<IAgendaService, AgendaService>();
         services.AddScoped<IScheduleSetupService, ScheduleSetupService>();
         return services;

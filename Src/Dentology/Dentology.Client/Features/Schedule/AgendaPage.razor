@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject IStringLocalizer<SharedResource> L
 @inject ISchedulingApi Api
+@inject IScheduleLiveUpdates Live
 @inject NavigationManager Navigation
 
 <PageTitle>@L["Nav_Schedule"] · @L["AppName"]</PageTitle>
@@ -44,6 +45,7 @@ else
                     <input type="date" value="@_agenda.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" @onchange="OnDatePicked" />
                 </label>
                 <h2 class="agenda-date">@LongDate(_agenda.Date)</h2>
+                <LiveBadge IsLive="Live.IsLive" />
                 @if (_agenda.Branches.Count > 1)
                 {
                     <label>
@@ -123,8 +125,8 @@ else
                     <BlockForm @key="_formKey" Agenda="_agenda" LockedDentistId="MyDentistId" Saved="OnBlockedAsync" Cancelled="ClosePanel" />
                     break;
                 case PanelMode.Appointment when _selected is not null:
-                    <AppointmentPanel Appointment="_selected" BranchName="@BranchName" CanManage="CanManage(_selected)"
-                                      MoveRequested="StartMoving" Changed="OnChangedAsync" />
+                    <AppointmentPanel Appointment="_selected" Agenda="_agenda" Now="Now" BranchName="@BranchName" CanManage="CanManage(_selected)"
+                                      MyDentistId="MyDentistId" MoveRequested="StartMoving" Changed="OnChangedAsync" />
                     break;
                 case PanelMode.Block when _selectedBlock is not null:
                     <div class="panel-details">
@@ -218,13 +220,34 @@ else
     protected override async Task OnInitializedAsync()
     {
         _user = AuthenticationState is null ? null : (await AuthenticationState).User;
+        Live.Changed += OnLiveChangedAsync;
+        Live.LiveChanged += OnLiveStateChanged;
         await LoadAsync();
         _clock = new Timer(_ => InvokeAsync(StateHasChanged), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
     }
 
-    public void Dispose() => _clock?.Dispose();
+    public void Dispose()
+    {
+        Live.Changed -= OnLiveChangedAsync;
+        Live.LiveChanged -= OnLiveStateChanged;
+        _clock?.Dispose();
+    }
 
-    private bool CanManage(AppointmentDto appointment) => CanBook && (MyDentistId is null || appointment.DentistId == MyDentistId);
+    /// <summary>Someone changed this branch: reload when it is the day on screen.</summary>
+    private Task OnLiveChangedAsync(ScheduleChangedMessage message)
+        => message.Date == _agenda?.Date
+            ? InvokeAsync(async () =>
+            {
+                await LoadAsync();
+                StateHasChanged();
+            })
+            : Task.CompletedTask;
+
+    private void OnLiveStateChanged() => InvokeAsync(StateHasChanged);
+
+    /// <summary>A dentist manages their own appointments, and may take an unassigned walk-in.</summary>
+    private bool CanManage(AppointmentDto appointment)
+        => CanBook && (MyDentistId is null || appointment.DentistId == MyDentistId || (appointment.DentistId is null && appointment.Status == "InWaitingRoom"));
 
     private static string LongDate(DateOnly date) => date.ToString("dddd, d 'de' MMMM 'de' yyyy", LocalizationSetup.UiCulture) is var text && text.Length > 0
         ? char.ToUpper(text[0], LocalizationSetup.UiCulture) + text[1..]
@@ -251,6 +274,9 @@ else
         {
             _mode = PanelMode.Summary;
         }
+
+        // Last: connecting yields to the renderer, which needs the view above.
+        await Live.WatchBranchAsync(_agenda.BranchId);
     }
 
     /// <summary>The dentist filter keeps that dentist's appointments and blocks.</summary>
@@ -390,9 +416,14 @@ else
     {
         _dragError = null;
         var appointment = drop.Appointment;
+        if (appointment.DentistId is not { } dentistId)
+        {
+            return;
+        }
+
         var result = await Api.RescheduleAsync(appointment.Id, new RescheduleAppointmentRequest
         {
-            DentistId = appointment.DentistId,
+            DentistId = dentistId,
             ChairId = drop.Column.ChairId,
             Start = drop.Start,
             DurationMinutes = (int)(appointment.End - appointment.Start).TotalMinutes,

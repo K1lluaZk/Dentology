@@ -46,6 +46,7 @@ internal sealed class AppointmentConfiguration : IEntityTypeConfiguration<Appoin
     {
         builder.Property(a => a.Reason).HasMaxLength(Appointment.ReasonMaxLength);
         builder.Property(a => a.CancellationReason).HasMaxLength(Appointment.CancellationReasonMaxLength);
+        builder.Property(a => a.NoShowReason).HasMaxLength(Appointment.CancellationReasonMaxLength);
         builder.Property(a => a.Status).HasConversion<string>().HasMaxLength(24);
         builder.Ignore(a => a.Range);
         builder.HasOne<Patient>().WithMany().HasForeignKey(a => a.PatientId).OnDelete(DeleteBehavior.Restrict);
@@ -57,5 +58,17 @@ internal sealed class AppointmentConfiguration : IEntityTypeConfiguration<Appoin
         builder.HasIndex(a => new { a.BranchId, a.StartsAt });
         builder.HasIndex(a => new { a.DentistId, a.StartsAt });
         builder.HasIndex(a => new { a.PatientId, a.StartsAt });
+    }
+}
+
+internal sealed class AppointmentStatusHistoryConfiguration : IEntityTypeConfiguration<AppointmentStatusHistory>
+{
+    public void Configure(EntityTypeBuilder<AppointmentStatusHistory> builder)
+    {
+        builder.Property(h => h.FromStatus).HasConversion<string>().HasMaxLength(24);
+        builder.Property(h => h.ToStatus).HasConversion<string>().HasMaxLength(24);
+        builder.Property(h => h.Comment).HasMaxLength(AppointmentStatusHistory.CommentMaxLength);
+        builder.HasOne<Appointment>().WithMany().HasForeignKey(h => h.AppointmentId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(h => new { h.AppointmentId, h.ChangedAt });
     }
 }

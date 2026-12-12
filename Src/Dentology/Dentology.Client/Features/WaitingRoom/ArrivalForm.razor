@@ -1,0 +1,202 @@
+@* "Registrar llegada": find the patient, then check in today's appointment or register a walk-in. *@
+@inject IStringLocalizer<SharedResource> L
+@inject ISchedulingApi Api
+@inject IPatientsApi PatientsApi
+
+<form class="panel-form" @onsubmit="SaveAsync" novalidate>
+    <div>
+        <div class="panel-eyebrow">@L["WaitingRoom_ArrivalTitle"]</div>
+        <p class="panel-hint">@L["WaitingRoom_ArrivalHint"]</p>
+    </div>
+
+    @if (_error is not null)
+    {
+        <div class="alert alert-error" role="alert">@_error</div>
+    }
+
+    <FormField Label="@L["Agenda_Patient"]" Error="@_patientError" Required="true">
+        @if (_patient is null)
+        {
+            <input type="search" placeholder="@L["Agenda_PatientSearch"]" value="@_search" @oninput="OnSearchInputAsync" aria-describedby="arrival-results" />
+        }
+        else
+        {
+            <span class="picked-patient">
+                <span>@_patient.Name <span class="muted">· @_patient.RecordNumber</span></span>
+                <button type="button" class="link-button" @onclick="ClearPatient">@L["Agenda_ChangePatient"]</button>
+            </span>
+        }
+    </FormField>
+    @if (_patient is null && _results.Count > 0)
+    {
+        <ul class="patient-results" id="arrival-results">
+            @foreach (var result in _results)
+            {
+                <li><button type="button" class="link-button" @onclick="() => PickPatient(result.Id, result.FullName, result.RecordNumber)">@result.FullName <span class="muted">· @result.RecordNumber</span></button></li>
+            }
+        </ul>
+    }
+
+    <div class="segmented" role="group" aria-label="@L["WaitingRoom_ArrivalKind"]">
+        <button type="button" class="btn" aria-pressed="@(_walkIn ? "false" : "true")" disabled="@(PatientAppointments.Count == 0)" @onclick="() => _walkIn = false">
+            @L["WaitingRoom_WithAppointment"]
+        </button>
+        <button type="button" class="btn" aria-pressed="@(_walkIn ? "true" : "false")" @onclick="() => _walkIn = true">@L["WaitingRoom_WalkIn"]</button>
+    </div>
+
+    @if (!_walkIn)
+    {
+        <fieldset class="arrival-appointments">
+            <legend class="form-label">@L["WaitingRoom_TodayAppointment"]</legend>
+            @foreach (var appointment in PatientAppointments)
+            {
+                <label class="radio-row">
+                    <input type="radio" name="arrival-appointment" checked="@(appointment.Id == _appointmentId)" @onchange="() => _appointmentId = appointment.Id" />
+                    <span>@appointment.Start.ToString("HH:mm", LocalizationSetup.UiCulture) · @(appointment.Reason ?? L["Agenda_Reason"]) · @(appointment.DentistName ?? L["Lifecycle_Unassigned"])</span>
+                </label>
+            }
+        </fieldset>
+    }
+    else
+    {
+        <FormField Label="@L["WaitingRoom_VisitReason"]">
+            <input maxlength="200" placeholder="@L["Agenda_ReasonHint"]" @bind="_reason" />
+        </FormField>
+        <FormField Label="@L["WaitingRoom_DentistOptional"]">
+            <select @bind="_dentistValue" disabled="@(LockedDentistId is not null)">
+                <option value="">@L["WaitingRoom_AnyDentist"]</option>
+                @foreach (var dentist in Agenda.Dentists)
+                {
+                    <option value="@dentist.Id">@dentist.FullName</option>
+                }
+            </select>
+        </FormField>
+        <p class="panel-hint">@L["WaitingRoom_WalkInNote", WaitingRoomLayout.WalkInStart(Now).ToString("HH:mm", LocalizationSetup.UiCulture)]</p>
+    }
+
+    <div class="form-buttons">
+        <button type="button" class="btn" @onclick="() => Cancelled.InvokeAsync()">@L["Common_Cancel"]</button>
+        <button type="submit" class="btn btn-primary" disabled="@_busy">@L["Lifecycle_CheckIn"]</button>
+    </div>
+</form>
+
+@code {
+    private sealed record PickedPatient(Guid Id, string Name, string RecordNumber);
+
+    /// <summary>Today's agenda of the branch.</summary>
+    [Parameter, EditorRequired]
+    public AgendaDto Agenda { get; set; } = null!;
+
+    /// <summary>The branch's local time now.</summary>
+    [Parameter, EditorRequired]
+    public DateTime Now { get; set; }
+
+    /// <summary>A signed-in dentist registers walk-ins for themselves.</summary>
+    [Parameter]
+    public Guid? LockedDentistId { get; set; }
+
+    [Parameter]
+    public EventCallback<AppointmentDto> Saved { get; set; }
+
+    [Parameter]
+    public EventCallback Cancelled { get; set; }
+
+    private string _search = string.Empty;
+    private List<PatientListItemDto> _results = [];
+    private PickedPatient? _patient;
+    private bool _walkIn = true;
+    private Guid? _appointmentId;
+    private string _reason = string.Empty;
+    private string _dentistValue = string.Empty;
+    private string? _patientError;
+    private string? _error;
+    private bool _busy;
+    private CancellationTokenSource? _searchCts;
+
+    /// <summary>The picked patient's appointments still to arrive today.</summary>
+    private List<AppointmentDto> PatientAppointments => _patient is null
+        ? []
+        : [.. WaitingRoomLayout.Upcoming(Agenda.Appointments).Where(a => a.PatientId == _patient.Id)];
+
+    protected override void OnInitialized() => _dentistValue = LockedDentistId?.ToString() ?? string.Empty;
+
+    private async Task OnSearchInputAsync(ChangeEventArgs e)
+    {
+        _search = e.Value?.ToString() ?? string.Empty;
+        _searchCts?.Cancel();
+        _searchCts = new CancellationTokenSource();
+        var token = _searchCts.Token;
+        if (_search.Trim().Length < 2)
+        {
+            _results = [];
+            return;
+        }
+
+        try
+        {
+            await Task.Delay(250, token);
+            var result = await PatientsApi.SearchAsync(new PatientQuery(_search, null, 1, 6), token);
+            _results = result.Value?.Items.ToList() ?? [];
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private void PickPatient(Guid id, string name, string recordNumber)
+    {
+        _patient = new PickedPatient(id, name, recordNumber);
+        _patientError = null;
+        _results = [];
+        _appointmentId = PatientAppointments.FirstOrDefault()?.Id;
+        _walkIn = _appointmentId is null;
+    }
+
+    private void ClearPatient()
+    {
+        _patient = null;
+        _search = string.Empty;
+        _appointmentId = null;
+        _walkIn = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _patientError = _patient is null ? L["Agenda_Error_Patient"].Value : null;
+        if (_patient is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            var result = !_walkIn && _appointmentId is { } appointmentId
+                ? await Api.CheckInAsync(appointmentId)
+                : await Api.WalkInAsync(new WalkInRequest
+                {
+                    PatientId = _patient.Id,
+                    BranchId = Agenda.BranchId,
+                    DentistId = Guid.TryParse(_dentistValue, out var dentistId) ? dentistId : null,
+                    Reason = string.IsNullOrWhiteSpace(_reason) ? null : _reason.Trim(),
+                });
+            if (result.Error is { } error)
+            {
+                _error = SchedulingErrors.Text(L, error);
+                return;
+            }
+
+            await Saved.InvokeAsync(result.Value!);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

@@ -1,0 +1,145 @@
+.clock {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.branch-select {
+    height: 36px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    padding: 0 10px;
+    font: 500 13px var(--font-sans);
+    background: #fff;
+}
+
+.kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.kpi {
+    padding: 16px 18px;
+}
+
+.kpi-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-muted);
+}
+
+.kpi-value {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 36px;
+}
+
+.kpi-detail {
+    font-size: 12px;
+    color: var(--color-text-muted);
+}
+
+.room-layout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: flex-start;
+}
+
+.room-card {
+    flex: 999 1 620px;
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+.room-panel {
+    flex: 1 1 300px;
+    padding: 18px;
+    box-sizing: border-box;
+    position: sticky;
+    top: 16px;
+}
+
+.room-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.tabs {
+    display: flex;
+    gap: 4px;
+}
+
+.tab {
+    border: 0;
+    background: none;
+    padding: 14px 10px 12px;
+    font: 500 13px var(--font-sans);
+    color: var(--color-text-muted);
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+}
+
+.tab[aria-selected=true] {
+    color: var(--color-primary-text);
+    border-bottom-color: var(--color-primary);
+    font-weight: 600;
+}
+
+.room-search input {
+    height: 34px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    padding: 0 10px;
+    font: 13px var(--font-sans);
+    min-width: 200px;
+}
+
+.room-message {
+    margin: 12px 16px 0;
+}
+
+.room-table tr.selected td {
+    background: var(--color-primary-soft);
+}
+
+.row-action {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.wait {
+    font-weight: 600;
+}
+
+.wait-long {
+    color: #9a5b00;
+}
+
+.unassigned {
+    color: #9a5b00;
+    font-weight: 500;
+}
+
+.room-empty {
+    padding: 20px 16px;
+    margin: 0;
+}
+
+.room-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 16px;
+    font-size: 12px;
+}

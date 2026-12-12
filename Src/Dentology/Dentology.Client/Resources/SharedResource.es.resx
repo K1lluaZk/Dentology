@@ -897,4 +897,205 @@
   <data name="Settings_Error_ChairName" xml:space="preserve">
     <value>Escribe el nombre del sillón.</value>
   </data>
+  <data name="Live_Label" xml:space="preserve">
+    <value>En vivo</value>
+  </data>
+  <data name="Live_Hint" xml:space="preserve">
+    <value>Los cambios de otros usuarios aparecen solos.</value>
+  </data>
+  <data name="Lifecycle_WalkIn" xml:space="preserve">
+    <value>Sin cita previa</value>
+  </data>
+  <data name="Lifecycle_Unassigned" xml:space="preserve">
+    <value>Por asignar</value>
+  </data>
+  <data name="Lifecycle_Arrived" xml:space="preserve">
+    <value>Llegada</value>
+  </data>
+  <data name="Lifecycle_NoShowReason" xml:space="preserve">
+    <value>Motivo de la ausencia</value>
+  </data>
+  <data name="Lifecycle_NoShowHint" xml:space="preserve">
+    <value>Queda en la cita. La ausencia libera el horario.</value>
+  </data>
+  <data name="Lifecycle_NoShowConfirm" xml:space="preserve">
+    <value>Marcar como no asistió</value>
+  </data>
+  <data name="Lifecycle_Error_NoShowReason" xml:space="preserve">
+    <value>Escribe el motivo de la ausencia.</value>
+  </data>
+  <data name="Lifecycle_NoShow" xml:space="preserve">
+    <value>No asistió…</value>
+  </data>
+  <data name="Lifecycle_Confirm" xml:space="preserve">
+    <value>Confirmar</value>
+  </data>
+  <data name="Lifecycle_CheckIn" xml:space="preserve">
+    <value>Registrar llegada</value>
+  </data>
+  <data name="Lifecycle_StartTreatment" xml:space="preserve">
+    <value>Pasar a atención →</value>
+  </data>
+  <data name="Lifecycle_Assign" xml:space="preserve">
+    <value>Asignar</value>
+  </data>
+  <data name="Lifecycle_AssignFirst" xml:space="preserve">
+    <value>Para pasar a atención asigna dentista y sillón.</value>
+  </data>
+  <data name="Lifecycle_AssignTitle" xml:space="preserve">
+    <value>Asignar dentista y sillón</value>
+  </data>
+  <data name="Lifecycle_AssignConfirm" xml:space="preserve">
+    <value>Guardar asignación</value>
+  </data>
+  <data name="Lifecycle_ChairHint" xml:space="preserve">
+    <value>Pasar a atención exige sillón asignado.</value>
+  </data>
+  <data name="Lifecycle_ShowHistory" xml:space="preserve">
+    <value>Ver historial</value>
+  </data>
+  <data name="Lifecycle_HideHistory" xml:space="preserve">
+    <value>Ocultar historial</value>
+  </data>
+  <data name="WaitingRoom_Subtitle" xml:space="preserve">
+    <value>Registra las llegadas, con o sin cita, y el paso de pacientes a atención.</value>
+  </data>
+  <data name="WaitingRoom_NewArrival" xml:space="preserve">
+    <value>+ Registrar llegada</value>
+  </data>
+  <data name="WaitingRoom_KpiWaiting" xml:space="preserve">
+    <value>En sala de espera</value>
+  </data>
+  <data name="WaitingRoom_KpiWaitingDetail" xml:space="preserve">
+    <value>{0} con cita · {1} sin cita previa</value>
+  </data>
+  <data name="WaitingRoom_KpiLongest" xml:space="preserve">
+    <value>Mayor tiempo de espera</value>
+  </data>
+  <data name="WaitingRoom_KpiLongestDetail" xml:space="preserve">
+    <value>{0} · desde las {1}</value>
+  </data>
+  <data name="WaitingRoom_KpiTreatment" xml:space="preserve">
+    <value>En atención</value>
+  </data>
+  <data name="WaitingRoom_Tab_Waiting" xml:space="preserve">
+    <value>En sala de espera · {0}</value>
+  </data>
+  <data name="WaitingRoom_Tab_Treatment" xml:space="preserve">
+    <value>En atención · {0}</value>
+  </data>
+  <data name="WaitingRoom_Tab_Upcoming" xml:space="preserve">
+    <value>Próximas citas · {0}</value>
+  </data>
+  <data name="WaitingRoom_Search" xml:space="preserve">
+    <value>Buscar paciente</value>
+  </data>
+  <data name="WaitingRoom_Arrival" xml:space="preserve">
+    <value>Llegada</value>
+  </data>
+  <data name="WaitingRoom_Wait" xml:space="preserve">
+    <value>Espera</value>
+  </data>
+  <data name="WaitingRoom_Appointment" xml:space="preserve">
+    <value>Cita</value>
+  </data>
+  <data name="WaitingRoom_Assignment" xml:space="preserve">
+    <value>Asignación</value>
+  </data>
+  <data name="WaitingRoom_Action" xml:space="preserve">
+    <value>Acción</value>
+  </data>
+  <data name="WaitingRoom_Status" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="WaitingRoom_WalkIn" xml:space="preserve">
+    <value>Sin cita previa</value>
+  </data>
+  <data name="WaitingRoom_CreatedAt" xml:space="preserve">
+    <value>Cita creada {0}</value>
+  </data>
+  <data name="WaitingRoom_Booked" xml:space="preserve">
+    <value>Con cita · {0}</value>
+  </data>
+  <data name="WaitingRoom_ToTreatment" xml:space="preserve">
+    <value>Pasar a atención →</value>
+  </data>
+  <data name="WaitingRoom_AssignChair" xml:space="preserve">
+    <value>Asignar sillón</value>
+  </data>
+  <data name="WaitingRoom_TreatmentStart" xml:space="preserve">
+    <value>Inicio</value>
+  </data>
+  <data name="WaitingRoom_TreatmentTime" xml:space="preserve">
+    <value>En atención</value>
+  </data>
+  <data name="WaitingRoom_Empty_Waiting" xml:space="preserve">
+    <value>No hay pacientes en la sala de espera.</value>
+  </data>
+  <data name="WaitingRoom_Empty_Treatment" xml:space="preserve">
+    <value>Nadie está en atención ahora.</value>
+  </data>
+  <data name="WaitingRoom_Empty_Upcoming" xml:space="preserve">
+    <value>No quedan citas pendientes hoy.</value>
+  </data>
+  <data name="WaitingRoom_Footer_Waiting" xml:space="preserve">
+    <value>En sala de espera: {0}</value>
+  </data>
+  <data name="WaitingRoom_Footer_Treatment" xml:space="preserve">
+    <value>En atención: {0}</value>
+  </data>
+  <data name="WaitingRoom_Footer_Upcoming" xml:space="preserve">
+    <value>Citas por llegar: {0}</value>
+  </data>
+  <data name="WaitingRoom_TimerHint" xml:space="preserve">
+    <value>El cronómetro empieza al registrar la llegada. Pasar a atención exige sillón asignado.</value>
+  </data>
+  <data name="WaitingRoom_Next" xml:space="preserve">
+    <value>Próxima cita · {0}</value>
+  </data>
+  <data name="WaitingRoom_NoMore" xml:space="preserve">
+    <value>Sin próximas citas</value>
+  </data>
+  <data name="WaitingRoom_NoMoreHint" xml:space="preserve">
+    <value>Registra la llegada de pacientes sin cita con el botón de arriba.</value>
+  </data>
+  <data name="WaitingRoom_ArrivalTitle" xml:space="preserve">
+    <value>Registrar llegada</value>
+  </data>
+  <data name="WaitingRoom_ArrivalHint" xml:space="preserve">
+    <value>Busca al paciente y elige cómo llega.</value>
+  </data>
+  <data name="WaitingRoom_ArrivalKind" xml:space="preserve">
+    <value>Cómo llega el paciente</value>
+  </data>
+  <data name="WaitingRoom_WithAppointment" xml:space="preserve">
+    <value>Con cita de hoy</value>
+  </data>
+  <data name="WaitingRoom_TodayAppointment" xml:space="preserve">
+    <value>Cita de hoy</value>
+  </data>
+  <data name="WaitingRoom_VisitReason" xml:space="preserve">
+    <value>Motivo de la visita</value>
+  </data>
+  <data name="WaitingRoom_DentistOptional" xml:space="preserve">
+    <value>Dentista (opcional)</value>
+  </data>
+  <data name="WaitingRoom_AnyDentist" xml:space="preserve">
+    <value>Primer dentista disponible</value>
+  </data>
+  <data name="WaitingRoom_WalkInNote" xml:space="preserve">
+    <value>Se creará una cita a las {0} y quedará En sala de espera. El sillón se asigna después.</value>
+  </data>
+  <data name="SchedulingError_invalid_transition" xml:space="preserve">
+    <value>La cita ya cambió de estado. Recarga para ver su estado actual.</value>
+  </data>
+  <data name="SchedulingError_assignment_required" xml:space="preserve">
+    <value>Asigna dentista y sillón antes de pasar a atención.</value>
+  </data>
+  <data name="SchedulingError_appointment_not_started" xml:space="preserve">
+    <value>Solo puedes marcar «No asistió» después de la hora de la cita.</value>
+  </data>
+  <data name="SchedulingError_not_today" xml:space="preserve">
+    <value>La llegada solo se registra el día de la cita.</value>
+  </data>
 </root>
