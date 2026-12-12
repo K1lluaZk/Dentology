@@ -12,6 +12,8 @@ public class ApiClientTests
     private sealed class TestClient(HttpClient http) : ApiClient(http, new FakeSessionService())
     {
         public Task<ApiResult<Item>> Load() => GetAsync<Item>("api/items/1");
+
+        public Task<ApiResult<byte[]>> Download() => GetBytesAsync("api/items/1/file");
     }
 
     private sealed class StubHandler(Func<HttpResponseMessage> answer) : HttpMessageHandler
@@ -46,6 +48,22 @@ public class ApiClientTests
         Assert.Equal("national_id_taken", result.Error.Code);
         Assert.Equal("HC-0001", result.Error.GetString("existingRecordNumber"));
         Assert.Null(result.Error.GetString("missing"));
+    }
+
+    [Fact]
+    public async Task AFile_ReturnsItsBytes()
+    {
+        var result = await Client(() => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([0x25, 0x50, 0x44, 0x46]) }).Download();
+
+        Assert.Equal("%PDF"u8.ToArray(), result.Value);
+    }
+
+    [Fact]
+    public async Task AFileError_ReadsTheProblemDetails()
+    {
+        var result = await Client(() => Json(HttpStatusCode.NotFound, """{"status":404,"code":"not_found"}""")).Download();
+
+        Assert.Equal((HttpStatusCode.NotFound, "not_found"), (result.Error!.Status, result.Error.Code));
     }
 
     [Fact]
