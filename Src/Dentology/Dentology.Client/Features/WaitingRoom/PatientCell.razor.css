@@ -1,0 +1,15 @@
+.room-patient {
+    font-weight: 600;
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.room-patient:hover {
+    color: var(--color-primary-text);
+    text-decoration: underline;
+}
+
+.room-alert {
+    margin-left: 4px;
+    color: var(--color-danger);
+}

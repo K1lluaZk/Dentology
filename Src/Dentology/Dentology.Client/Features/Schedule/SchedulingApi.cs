@@ -16,6 +16,21 @@ public interface ISchedulingApi
 
     Task<ApiResult<AppointmentDto>> CancelAsync(Guid id, CancelAppointmentRequest request, CancellationToken cancellationToken = default);
 
+    Task<ApiResult<AppointmentDto>> ConfirmAsync(Guid id, CancellationToken cancellationToken = default);
+
+    Task<ApiResult<AppointmentDto>> CheckInAsync(Guid id, CancellationToken cancellationToken = default);
+
+    Task<ApiResult<AppointmentDto>> StartTreatmentAsync(Guid id, CancellationToken cancellationToken = default);
+
+    Task<ApiResult<AppointmentDto>> MarkNoShowAsync(Guid id, NoShowRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>A patient who arrives without an appointment: created now, straight into the waiting room.</summary>
+    Task<ApiResult<AppointmentDto>> WalkInAsync(WalkInRequest request, CancellationToken cancellationToken = default);
+
+    Task<ApiResult<AppointmentDto>> AssignAsync(Guid id, AssignAppointmentRequest request, CancellationToken cancellationToken = default);
+
+    Task<ApiResult<List<AppointmentHistoryDto>>> GetHistoryAsync(Guid id, CancellationToken cancellationToken = default);
+
     Task<ApiResult<BlockedSlotDto>> BlockAsync(CreateBlockedSlotRequest request, CancellationToken cancellationToken = default);
 
     Task<ApiResult<bool>> UnblockAsync(Guid id, CancellationToken cancellationToken = default);
@@ -60,6 +75,27 @@ public sealed class SchedulingApi(HttpClient http, ISessionService session) : Ap
 
     public Task<ApiResult<AppointmentDto>> CancelAsync(Guid id, CancelAppointmentRequest request, CancellationToken cancellationToken = default)
         => PostAsync<AppointmentDto>($"api/appointments/{id}/cancel", request, cancellationToken);
+
+    public Task<ApiResult<AppointmentDto>> ConfirmAsync(Guid id, CancellationToken cancellationToken = default)
+        => PostAsync<AppointmentDto>($"api/appointments/{id}/confirm", new { }, cancellationToken);
+
+    public Task<ApiResult<AppointmentDto>> CheckInAsync(Guid id, CancellationToken cancellationToken = default)
+        => PostAsync<AppointmentDto>($"api/appointments/{id}/check-in", new { }, cancellationToken);
+
+    public Task<ApiResult<AppointmentDto>> StartTreatmentAsync(Guid id, CancellationToken cancellationToken = default)
+        => PostAsync<AppointmentDto>($"api/appointments/{id}/start-treatment", new { }, cancellationToken);
+
+    public Task<ApiResult<AppointmentDto>> MarkNoShowAsync(Guid id, NoShowRequest request, CancellationToken cancellationToken = default)
+        => PostAsync<AppointmentDto>($"api/appointments/{id}/no-show", request, cancellationToken);
+
+    public Task<ApiResult<AppointmentDto>> WalkInAsync(WalkInRequest request, CancellationToken cancellationToken = default)
+        => PostAsync<AppointmentDto>("api/appointments/walk-in", request, cancellationToken);
+
+    public Task<ApiResult<AppointmentDto>> AssignAsync(Guid id, AssignAppointmentRequest request, CancellationToken cancellationToken = default)
+        => PostAsync<AppointmentDto>($"api/appointments/{id}/assign", request, cancellationToken);
+
+    public Task<ApiResult<List<AppointmentHistoryDto>>> GetHistoryAsync(Guid id, CancellationToken cancellationToken = default)
+        => GetAsync<List<AppointmentHistoryDto>>($"api/appointments/{id}/history", cancellationToken);
 
     public Task<ApiResult<BlockedSlotDto>> BlockAsync(CreateBlockedSlotRequest request, CancellationToken cancellationToken = default)
         => PostAsync<BlockedSlotDto>("api/blocked-slots", request, cancellationToken);

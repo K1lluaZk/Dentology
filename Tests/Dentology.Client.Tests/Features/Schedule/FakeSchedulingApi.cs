@@ -31,6 +31,20 @@ internal sealed class FakeSchedulingApi : ISchedulingApi
 
     public List<CreateBlockedSlotRequest> Blocks { get; } = [];
 
+    /// <summary>Lifecycle calls in order: ("check-in", id), ("no-show", id) …</summary>
+    public List<(string Action, Guid Id)> StatusChanges { get; } = [];
+
+    public List<NoShowRequest> NoShows { get; } = [];
+
+    public List<WalkInRequest> WalkIns { get; } = [];
+
+    public List<(Guid Id, AssignAppointmentRequest Request)> Assigns { get; } = [];
+
+    /// <summary>Answer for the next lifecycle call, when set.</summary>
+    public ApiError? ActionError { get; set; }
+
+    public List<AppointmentHistoryDto> History { get; set; } = [];
+
     public ApiError? RescheduleError { get; set; }
 
     public ApiError? SaveHoursError { get; set; }
@@ -96,6 +110,44 @@ internal sealed class FakeSchedulingApi : ISchedulingApi
         return Task.FromResult(ApiResult.Ok(current with { Status = "Cancelled", CancellationReason = request.Reason }));
     }
 
+    public Task<ApiResult<AppointmentDto>> ConfirmAsync(Guid id, CancellationToken cancellationToken = default)
+        => Change("confirm", id, a => a with { Status = "Confirmed" });
+
+    public Task<ApiResult<AppointmentDto>> CheckInAsync(Guid id, CancellationToken cancellationToken = default)
+        => Change("check-in", id, a => a with { Status = "InWaitingRoom", CheckedInAt = Agenda.Now });
+
+    public Task<ApiResult<AppointmentDto>> StartTreatmentAsync(Guid id, CancellationToken cancellationToken = default)
+        => Change("start-treatment", id, a => a with { Status = "InTreatment", TreatmentStartedAt = Agenda.Now });
+
+    public Task<ApiResult<AppointmentDto>> MarkNoShowAsync(Guid id, NoShowRequest request, CancellationToken cancellationToken = default)
+    {
+        NoShows.Add(request);
+        return Change("no-show", id, a => a with { Status = "NoShow", NoShowReason = request.Reason });
+    }
+
+    public Task<ApiResult<AppointmentDto>> WalkInAsync(WalkInRequest request, CancellationToken cancellationToken = default)
+    {
+        WalkIns.Add(request);
+        var start = Agenda.Now;
+        var walkIn = Appointment("Sin cita", request.DentistId ?? Guid.Empty, request.ChairId, start.Hour, request.DurationMinutes, "InWaitingRoom") with
+        {
+            DentistId = request.DentistId,
+            DentistName = null,
+            IsWalkIn = true,
+            CheckedInAt = start,
+        };
+        return Task.FromResult(ActionError is { } error ? ApiResult.Fail<AppointmentDto>(error) : ApiResult.Ok(walkIn));
+    }
+
+    public Task<ApiResult<AppointmentDto>> AssignAsync(Guid id, AssignAppointmentRequest request, CancellationToken cancellationToken = default)
+    {
+        Assigns.Add((id, request));
+        return Change("assign", id, a => a with { DentistId = request.DentistId, ChairId = request.ChairId });
+    }
+
+    public Task<ApiResult<List<AppointmentHistoryDto>>> GetHistoryAsync(Guid id, CancellationToken cancellationToken = default)
+        => Task.FromResult(ApiResult.Ok(History));
+
     public Task<ApiResult<BlockedSlotDto>> BlockAsync(CreateBlockedSlotRequest request, CancellationToken cancellationToken = default)
     {
         Blocks.Add(request);
@@ -131,5 +183,18 @@ internal sealed class FakeSchedulingApi : ISchedulingApi
         return Task.FromResult(SaveHoursError is { } error
             ? ApiResult.Fail<DentistDto>(error)
             : ApiResult.Ok(new DentistDto(dentistId, "Dr. Carlos Méndez", true, request.Periods)));
+    }
+
+    private Task<ApiResult<AppointmentDto>> Change(string action, Guid id, Func<AppointmentDto, AppointmentDto> change)
+    {
+        StatusChanges.Add((action, id));
+        if (ActionError is { } error)
+        {
+            return Task.FromResult(ApiResult.Fail<AppointmentDto>(error));
+        }
+
+        var changed = change(Agenda.Appointments.Single(a => a.Id == id));
+        Agenda = Agenda with { Appointments = [.. Agenda.Appointments.Select(a => a.Id == id ? changed : a)] };
+        return Task.FromResult(ApiResult.Ok(changed));
     }
 }

@@ -416,3 +416,82 @@ a.panel-patient:hover {
     text-align: left;
     padding: 6px 12px;
 }
+
+/* Appointment lifecycle: walk-in badge and status history (agenda panel and waiting room). */
+.walk-in-badge {
+    margin-left: 6px;
+    background: #fff;
+    border-color: var(--color-border-strong);
+    color: var(--color-text-muted);
+}
+
+.history {
+    border-top: 1px solid var(--color-border);
+    padding-top: 10px;
+    font-size: 13px;
+}
+
+.history-list {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.history-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+}
+
+.history-comment {
+    flex-basis: 100%;
+    color: var(--color-text);
+}
+
+.live-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #0b5a47;
+}
+
+.live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22a06b;
+    box-shadow: 0 0 0 3px #d3f1e4;
+}
+
+/* Two-way choice (e.g. "Con cita de hoy" / "Sin cita previa"). */
+.segmented {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.segmented .btn {
+    justify-content: center;
+}
+
+.arrival-appointments {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.radio-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}

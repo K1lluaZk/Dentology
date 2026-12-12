@@ -1,0 +1,12 @@
+@* "● En vivo" while the screen receives changes from other users in real time. *@
+@inject IStringLocalizer<SharedResource> L
+
+@if (IsLive)
+{
+    <span class="live-badge" title="@L["Live_Hint"]"><span class="live-dot" aria-hidden="true"></span>@L["Live_Label"]</span>
+}
+
+@code {
+    [Parameter]
+    public bool IsLive { get; set; }
+}

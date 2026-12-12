@@ -1,0 +1,14 @@
+@* Patient name (links to the record), visit reason and medical-alert flag. *@
+@inject IStringLocalizer<SharedResource> L
+
+<a class="room-patient" href="@($"pacientes/{Appointment.PatientId}")">@Appointment.PatientName</a>
+@if (Appointment.PatientAlertCount > 0)
+{
+    <span class="room-alert" title="@L["Agenda_PatientAlerts", Appointment.PatientAlertCount]">⚠</span>
+}
+<div class="muted">@(Appointment.Reason ?? Appointment.PatientRecordNumber)</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public AppointmentDto Appointment { get; set; } = null!;
+}

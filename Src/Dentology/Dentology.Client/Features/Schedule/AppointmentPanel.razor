@@ -1,12 +1,23 @@
-@* Side panel of the selected appointment: details, Move, and Cancel with a reason. *@
+@* Side panel of the selected appointment: details, the next steps its status allows, and its history. *@
 @inject IStringLocalizer<SharedResource> L
 @inject ISchedulingApi Api
 
+@if (_mode == Mode.Assign)
+{
+    <AssignForm Appointment="Appointment" Dentists="Agenda.Dentists" Chairs="Agenda.Chairs" LockedDentistId="MyDentistId"
+                Saved="OnSavedAsync" Cancelled="() => _mode = Mode.Actions" />
+}
+else
+{
 <div class="panel-details">
     <div>
         <div class="panel-eyebrow">@L["Agenda_AppointmentTitle", Appointment.Number]</div>
         <a class="panel-patient" href="@($"pacientes/{Appointment.PatientId}")">@Appointment.PatientName</a>
         <span class="status-badge @AgendaLayout.StatusClass(Appointment.Status)">@L["Status_" + Appointment.Status]</span>
+        @if (Appointment.IsWalkIn)
+        {
+            <span class="status-badge walk-in-badge">@L["Lifecycle_WalkIn"]</span>
+        }
     </div>
 
     @if (Appointment.PatientAlertCount > 0)
@@ -18,9 +29,14 @@
         <dt>@L["Agenda_Time"]</dt>
         <dd>@AgendaLayout.Range(Appointment.Start, Appointment.End)@(Appointment.Reason is null ? null : " · " + Appointment.Reason)</dd>
         <dt>@L["Agenda_Dentist"]</dt>
-        <dd>@Appointment.DentistName</dd>
+        <dd>@(Appointment.DentistName ?? L["Lifecycle_Unassigned"])</dd>
         <dt>@L["Agenda_Location"]</dt>
         <dd>@(Appointment.ChairName ?? L["Agenda_NoChair"]) · @BranchName</dd>
+        @if (Appointment.CheckedInAt is { } arrived)
+        {
+            <dt>@L["Lifecycle_Arrived"]</dt>
+            <dd>@arrived.ToString("HH:mm", LocalizationSetup.UiCulture)</dd>
+        }
         <dt>@L["Agenda_Phone"]</dt>
         <dd>@(Appointment.PatientPhone ?? "—")</dd>
         <dt>@L["Agenda_Record"]</dt>
@@ -30,6 +46,11 @@
             <dt>@L["Agenda_CancelReason"]</dt>
             <dd>@Appointment.CancellationReason</dd>
         }
+        @if (Appointment.NoShowReason is not null)
+        {
+            <dt>@L["Lifecycle_NoShowReason"]</dt>
+            <dd>@Appointment.NoShowReason</dd>
+        }
     </dl>
 
     @if (_error is not null)
@@ -37,38 +58,109 @@
         <div class="alert alert-error" role="alert">@_error</div>
     }
 
-    @if (CanManage && AgendaLayout.IsPending(Appointment.Status))
+    @if (_mode is Mode.Cancel or Mode.NoShow)
     {
-        @if (_cancelling)
-        {
-            <form class="panel-form" @onsubmit="CancelAsync" novalidate>
-                <FormField Label="@L["Agenda_CancelReason"]" Hint="@L["Agenda_CancelReasonHint"]" Error="@_reasonError" Required="true">
-                    <input maxlength="300" @bind="_reason" />
-                </FormField>
-                <div class="form-buttons">
-                    <button type="button" class="btn" @onclick="() => _cancelling = false">@L["Agenda_Back"]</button>
-                    <button type="submit" class="btn btn-danger" disabled="@_busy">@L["Agenda_CancelConfirm"]</button>
-                </div>
-            </form>
-        }
-        else
+        <form class="panel-form" @onsubmit="SubmitReasonAsync" novalidate>
+            <FormField Label="@(_mode == Mode.Cancel ? L["Agenda_CancelReason"] : L["Lifecycle_NoShowReason"])"
+                       Hint="@(_mode == Mode.Cancel ? L["Agenda_CancelReasonHint"] : L["Lifecycle_NoShowHint"])" Error="@_reasonError" Required="true">
+                <input maxlength="300" @bind="_reason" />
+            </FormField>
+            <div class="form-buttons">
+                <button type="button" class="btn" @onclick="() => _mode = Mode.Actions">@L["Agenda_Back"]</button>
+                <button type="submit" class="btn btn-danger" disabled="@_busy">
+                    @(_mode == Mode.Cancel ? L["Agenda_CancelConfirm"] : L["Lifecycle_NoShowConfirm"])
+                </button>
+            </div>
+        </form>
+    }
+    else if (CanManage)
+    {
+        @if (Appointment.Status == "InWaitingRoom")
         {
             <div class="panel-actions">
-                <button type="button" class="btn" @onclick="() => MoveRequested.InvokeAsync()">@L["Agenda_Move"]</button>
-                <button type="button" class="btn btn-danger-outline" @onclick="StartCancelling">@L["Agenda_Cancel"]</button>
+                @if (Appointment.DentistId is not null && Appointment.ChairId is not null)
+                {
+                    <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="() => RunAsync(Api.StartTreatmentAsync)">@L["Lifecycle_StartTreatment"]</button>
+                }
+                <button type="button" class="btn" @onclick="() => _mode = Mode.Assign">@L["Lifecycle_Assign"]</button>
+            </div>
+            @if (Appointment.DentistId is null || Appointment.ChairId is null)
+            {
+                <p class="panel-hint">@L["Lifecycle_AssignFirst"]</p>
+            }
+        }
+        else if (AgendaLayout.IsPending(Appointment.Status))
+        {
+            <div class="panel-actions">
+                @if (IsToday)
+                {
+                    <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="() => RunAsync(Api.CheckInAsync)">@L["Lifecycle_CheckIn"]</button>
+                }
+                @if (Appointment.Status == "Scheduled")
+                {
+                    <button type="button" class="btn" disabled="@_busy" @onclick="() => RunAsync(Api.ConfirmAsync)">@L["Lifecycle_Confirm"]</button>
+                }
+                @if (Appointment.DentistId is not null)
+                {
+                    <button type="button" class="btn" @onclick="() => MoveRequested.InvokeAsync()">@L["Agenda_Move"]</button>
+                }
+                @if (HasStarted)
+                {
+                    <button type="button" class="btn btn-danger-outline" @onclick="() => AskReason(Mode.NoShow)">@L["Lifecycle_NoShow"]</button>
+                }
+                <button type="button" class="btn btn-danger-outline" @onclick="() => AskReason(Mode.Cancel)">@L["Agenda_Cancel"]</button>
             </div>
             <p class="panel-hint">@L["Agenda_DragHint"]</p>
         }
     }
-    else if (AgendaLayout.IsPending(Appointment.Status))
+    else if (AgendaLayout.IsPending(Appointment.Status) || Appointment.Status == "InWaitingRoom")
     {
         <p class="panel-hint">@L["Agenda_NotYours"]</p>
     }
+
+    <div class="history">
+        <button type="button" class="link-button" aria-expanded="@(_history is null ? "false" : "true")" @onclick="ToggleHistoryAsync">
+            @(_history is null ? L["Lifecycle_ShowHistory"] : L["Lifecycle_HideHistory"])
+        </button>
+        @if (_history is not null)
+        {
+            <ol class="history-list">
+                @foreach (var entry in _history)
+                {
+                    <li>
+                        <span class="status-badge @AgendaLayout.StatusClass(entry.ToStatus)">@L["Status_" + entry.ToStatus]</span>
+                        <span class="muted">@entry.ChangedAt.ToString("d MMM, HH:mm", LocalizationSetup.UiCulture)@(entry.ChangedBy is null ? null : " · " + entry.ChangedBy)</span>
+                        @if (entry.Comment is not null)
+                        {
+                            <span class="history-comment">@entry.Comment</span>
+                        }
+                    </li>
+                }
+            </ol>
+        }
+    </div>
 </div>
+}
 
 @code {
+    private enum Mode
+    {
+        Actions,
+        Cancel,
+        NoShow,
+        Assign,
+    }
+
     [Parameter, EditorRequired]
     public AppointmentDto Appointment { get; set; } = null!;
+
+    /// <summary>The day being shown: dentists and chairs for the assignment form.</summary>
+    [Parameter, EditorRequired]
+    public AgendaDto Agenda { get; set; } = null!;
+
+    /// <summary>The branch's local time now.</summary>
+    [Parameter]
+    public DateTime? Now { get; set; }
 
     [Parameter]
     public string? BranchName { get; set; }
@@ -76,66 +168,134 @@
     [Parameter]
     public bool CanManage { get; set; }
 
+    /// <summary>The signed-in dentist, who can only take appointments for themselves.</summary>
+    [Parameter]
+    public Guid? MyDentistId { get; set; }
+
     [Parameter]
     public EventCallback MoveRequested { get; set; }
 
     [Parameter]
     public EventCallback<AppointmentDto> Changed { get; set; }
 
-    private bool _cancelling;
+    private Mode _mode;
     private string _reason = string.Empty;
     private string? _reasonError;
     private string? _error;
     private bool _busy;
     private Guid _shownId;
+    private string? _shownStatus;
+    private List<AppointmentHistoryDto>? _history;
 
-    protected override void OnParametersSet()
+    /// <summary>Arrival is registered on the appointment's own day only.</summary>
+    private bool IsToday => Now is { } now && now.Date == Appointment.Start.Date;
+
+    /// <summary>"Did not come" makes sense once the start time has passed.</summary>
+    private bool HasStarted => Now is { } now && now >= Appointment.Start;
+
+    protected override async Task OnParametersSetAsync()
     {
         if (_shownId != Appointment.Id)
         {
             _shownId = Appointment.Id;
-            _cancelling = false;
+            _shownStatus = Appointment.Status;
+            _mode = Mode.Actions;
             _error = null;
+            _history = null;
+        }
+        else if (_shownStatus != Appointment.Status)
+        {
+            // Someone changed it (here or live from another screen): show its new state.
+            _shownStatus = Appointment.Status;
+            _mode = Mode.Actions;
+            if (_history is not null)
+            {
+                await LoadHistoryAsync();
+            }
         }
     }
 
-    private void StartCancelling()
+    private void AskReason(Mode mode)
     {
-        _cancelling = true;
+        _mode = mode;
         _reason = string.Empty;
         _reasonError = null;
         _error = null;
     }
 
-    private async Task CancelAsync()
+    private async Task SubmitReasonAsync()
+    {
+        _reasonError = string.IsNullOrWhiteSpace(_reason)
+            ? (_mode == Mode.Cancel ? L["Agenda_Error_CancelReason"] : L["Lifecycle_Error_NoShowReason"]).Value
+            : null;
+        if (_reasonError is not null)
+        {
+            return;
+        }
+
+        var reason = _reason.Trim();
+        if (_mode == Mode.Cancel)
+        {
+            await RunAsync((id, ct) => Api.CancelAsync(id, new CancelAppointmentRequest { Reason = reason }, ct));
+        }
+        else
+        {
+            await RunAsync((id, ct) => Api.MarkNoShowAsync(id, new NoShowRequest { Reason = reason }, ct));
+        }
+    }
+
+    private async Task RunAsync(Func<Guid, CancellationToken, Task<Shared.Api.ApiResult<AppointmentDto>>> action)
     {
         if (_busy)
         {
             return;
         }
 
-        _reasonError = string.IsNullOrWhiteSpace(_reason) ? L["Agenda_Error_CancelReason"].Value : null;
-        if (_reasonError is not null)
-        {
-            return;
-        }
-
         _busy = true;
+        _error = null;
         try
         {
-            var result = await Api.CancelAsync(Appointment.Id, new CancelAppointmentRequest { Reason = _reason.Trim() });
+            var result = await action(Appointment.Id, CancellationToken.None);
             if (result.Error is { } error)
             {
                 _error = SchedulingErrors.Text(L, error);
                 return;
             }
 
-            _cancelling = false;
-            await Changed.InvokeAsync(result.Value!);
+            await OnSavedAsync(result.Value!);
         }
         finally
         {
             _busy = false;
         }
+    }
+
+    private async Task OnSavedAsync(AppointmentDto appointment)
+    {
+        _mode = Mode.Actions;
+        await Changed.InvokeAsync(appointment);
+    }
+
+    private async Task ToggleHistoryAsync()
+    {
+        if (_history is not null)
+        {
+            _history = null;
+            return;
+        }
+
+        await LoadHistoryAsync();
+    }
+
+    private async Task LoadHistoryAsync()
+    {
+        var result = await Api.GetHistoryAsync(Appointment.Id);
+        if (result.Error is { } error)
+        {
+            _error = SchedulingErrors.Text(L, error);
+            return;
+        }
+
+        _history = result.Value;
     }
 }

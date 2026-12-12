@@ -1,0 +1,452 @@
+@page "/sala-de-espera"
+@implements IDisposable
+@inject IStringLocalizer<SharedResource> L
+@inject ISchedulingApi Api
+@inject IScheduleLiveUpdates Live
+
+<PageTitle>@L["Nav_WaitingRoom"] · @L["AppName"]</PageTitle>
+
+<PageHeader Eyebrow="@Eyebrow" Title="@L["Nav_WaitingRoom"]" Subtitle="@L["WaitingRoom_Subtitle"]">
+    <Actions>
+        @if (_agenda is not null)
+        {
+            <span class="clock">
+                <LiveBadge IsLive="Live.IsLive" />
+                <span class="muted">@CurrentTime.ToString("HH:mm", LocalizationSetup.UiCulture)</span>
+            </span>
+            @if (_agenda.Branches.Count > 1)
+            {
+                <label>
+                    <span class="visually-hidden">@L["Agenda_Branch"]</span>
+                    <select class="branch-select" value="@_agenda.BranchId" @onchange="OnBranchPicked">
+                        @foreach (var branch in _agenda.Branches)
+                        {
+                            <option value="@branch.Id">@branch.Name</option>
+                        }
+                    </select>
+                </label>
+            }
+            @if (CanRegister)
+            {
+                <button type="button" class="btn btn-primary" @onclick="StartArrival">@L["WaitingRoom_NewArrival"]</button>
+            }
+        }
+    </Actions>
+</PageHeader>
+
+@if (_loadError is not null)
+{
+    <div class="alert alert-error" role="alert">
+        @_loadError
+        <button type="button" class="link-button" @onclick="LoadAsync">@L["Agenda_Retry"]</button>
+    </div>
+}
+
+@if (_agenda is null)
+{
+    @if (_loadError is null)
+    {
+        <p class="muted">@L["Common_Loading"]</p>
+    }
+}
+else
+{
+    <div class="kpis">
+        <section class="card kpi">
+            <div class="kpi-label">@L["WaitingRoom_KpiWaiting"]</div>
+            <div class="kpi-value">@_waiting.Count</div>
+            <div class="kpi-detail">@L["WaitingRoom_KpiWaitingDetail", _waiting.Count(a => !a.IsWalkIn), _waiting.Count(a => a.IsWalkIn)]</div>
+        </section>
+        <section class="card kpi">
+            <div class="kpi-label">@L["WaitingRoom_KpiLongest"]</div>
+            @if (_waiting.Count > 0)
+            {
+                var longest = _waiting[0];
+                <div class="kpi-value">@L["Agenda_Minutes", WaitingRoomLayout.WaitMinutes(longest, CurrentTime)]</div>
+                <div class="kpi-detail">@L["WaitingRoom_KpiLongestDetail", longest.PatientName, Time(longest.CheckedInAt)]</div>
+            }
+            else
+            {
+                <div class="kpi-value">—</div>
+            }
+        </section>
+        <section class="card kpi">
+            <div class="kpi-label">@L["WaitingRoom_KpiTreatment"]</div>
+            <div class="kpi-value">@_treatment.Count</div>
+            @if (_treatment.Count > 0)
+            {
+                <div class="kpi-detail">@string.Join(" · ", _treatment.Take(2).Select(a => $"{a.PatientName} · {a.ChairName}"))</div>
+            }
+        </section>
+    </div>
+
+    <div class="room-layout">
+        <section class="card room-card">
+            <div class="room-toolbar">
+                <div class="tabs" role="tablist">
+                    @foreach (var tab in Tabs)
+                    {
+                        <button type="button" role="tab" class="tab" aria-selected="@(_tab == tab ? "true" : "false")" @onclick="() => _tab = tab">
+                            @L["WaitingRoom_Tab_" + tab, Count(tab)]
+                        </button>
+                    }
+                </div>
+                <label class="room-search">
+                    <span class="visually-hidden">@L["WaitingRoom_Search"]</span>
+                    <input type="search" placeholder="@L["WaitingRoom_Search"]" @bind="_search" @bind:event="oninput" />
+                </label>
+            </div>
+
+            @if (_actionError is not null)
+            {
+                <div class="alert alert-error room-message" role="alert">@_actionError</div>
+            }
+
+            <div class="table-wrap">
+                @switch (_tab)
+                {
+                    case Tab.Waiting:
+                        <table class="data-table room-table">
+                            <thead>
+                                <tr>
+                                    <th>@L["Agenda_Patient"]</th>
+                                    <th>@L["WaitingRoom_Arrival"]</th>
+                                    <th>@L["WaitingRoom_Wait"]</th>
+                                    <th>@L["WaitingRoom_Appointment"]</th>
+                                    <th>@L["WaitingRoom_Assignment"]</th>
+                                    <th><span class="visually-hidden">@L["WaitingRoom_Action"]</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var appointment in Shown(_waiting))
+                                {
+                                    var minutes = WaitingRoomLayout.WaitMinutes(appointment, CurrentTime);
+                                    <tr class="@(appointment.Id == _selectedId ? "selected" : null)">
+                                        <td><PatientCell Appointment="appointment" /></td>
+                                        <td>@Time(appointment.CheckedInAt)</td>
+                                        <td><span class="wait @(minutes >= 20 ? "wait-long" : null)">@L["Agenda_Minutes", minutes]</span></td>
+                                        <td>
+                                            @if (appointment.IsWalkIn)
+                                            {
+                                                <div>@L["WaitingRoom_WalkIn"]</div>
+                                                <div class="muted">@L["WaitingRoom_CreatedAt", Time(appointment.Start)]</div>
+                                            }
+                                            else
+                                            {
+                                                <div>@L["WaitingRoom_Booked", Time(appointment.Start)]</div>
+                                            }
+                                        </td>
+                                        <td><AssignmentCell Appointment="appointment" /></td>
+                                        <td class="row-action">
+                                            @if (CanManage(appointment))
+                                            {
+                                                @if (WaitingRoomLayout.IsAssigned(appointment))
+                                                {
+                                                    <button type="button" class="btn btn-primary btn-small" disabled="@_busy" @onclick="() => StartTreatmentAsync(appointment)">@L["WaitingRoom_ToTreatment"]</button>
+                                                }
+                                                else
+                                                {
+                                                    <button type="button" class="btn btn-small" @onclick="() => StartAssigning(appointment)">
+                                                        @(appointment.ChairId is null ? L["WaitingRoom_AssignChair"] : L["Lifecycle_Assign"])
+                                                    </button>
+                                                }
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        break;
+                    case Tab.Treatment:
+                        <table class="data-table room-table">
+                            <thead>
+                                <tr>
+                                    <th>@L["Agenda_Patient"]</th>
+                                    <th>@L["WaitingRoom_TreatmentStart"]</th>
+                                    <th>@L["WaitingRoom_TreatmentTime"]</th>
+                                    <th>@L["WaitingRoom_Assignment"]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var appointment in Shown(_treatment))
+                                {
+                                    <tr>
+                                        <td><PatientCell Appointment="appointment" /></td>
+                                        <td>@Time(appointment.TreatmentStartedAt)</td>
+                                        <td>@L["Agenda_Minutes", WaitingRoomLayout.TreatmentMinutes(appointment, CurrentTime)]</td>
+                                        <td><AssignmentCell Appointment="appointment" /></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        break;
+                    default:
+                        <table class="data-table room-table">
+                            <thead>
+                                <tr>
+                                    <th>@L["Agenda_Patient"]</th>
+                                    <th>@L["Agenda_Time"]</th>
+                                    <th>@L["WaitingRoom_Status"]</th>
+                                    <th>@L["WaitingRoom_Assignment"]</th>
+                                    <th><span class="visually-hidden">@L["WaitingRoom_Action"]</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var appointment in Shown(_upcoming))
+                                {
+                                    <tr>
+                                        <td><PatientCell Appointment="appointment" /></td>
+                                        <td>@Time(appointment.Start)</td>
+                                        <td><span class="status-badge @AgendaLayout.StatusClass(appointment.Status)">@L["Status_" + appointment.Status]</span></td>
+                                        <td><AssignmentCell Appointment="appointment" /></td>
+                                        <td class="row-action">
+                                            @if (CanManage(appointment))
+                                            {
+                                                <button type="button" class="btn btn-small" disabled="@_busy" @onclick="() => CheckInAsync(appointment)">@L["Lifecycle_CheckIn"]</button>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        break;
+                }
+                @if (!Shown(CurrentList).Any())
+                {
+                    <p class="room-empty muted">@L["WaitingRoom_Empty_" + _tab]</p>
+                }
+            </div>
+
+            <div class="room-footer">
+                <span>@L["WaitingRoom_Footer_" + _tab, Shown(CurrentList).Count()]</span>
+                <span class="muted">@L["WaitingRoom_TimerHint"]</span>
+            </div>
+        </section>
+
+        <aside class="card room-panel" aria-live="polite">
+            @if (_panel == Panel.Arrival)
+            {
+                <ArrivalForm @key="_formKey" Agenda="_agenda" Now="CurrentTime" LockedDentistId="MyDentistId" Saved="OnSavedAsync" Cancelled="ClosePanel" />
+            }
+            else if (_panel == Panel.Assign && _agenda.Appointments.FirstOrDefault(a => a.Id == _selectedId) is { } selected)
+            {
+                <AssignForm @key="_formKey" Appointment="selected" Dentists="_agenda.Dentists" Chairs="_agenda.Chairs" LockedDentistId="MyDentistId"
+                            Saved="OnSavedAsync" Cancelled="ClosePanel" />
+            }
+            else if (_upcoming.FirstOrDefault() is { } next)
+            {
+                <div class="panel-details">
+                    <div>
+                        <div class="panel-eyebrow">@L["WaitingRoom_Next", Time(next.Start)]</div>
+                        <div class="panel-patient">@next.PatientName</div>
+                        <span class="status-badge @AgendaLayout.StatusClass(next.Status)">@L["Status_" + next.Status]</span>
+                    </div>
+                    <p class="panel-hint">@string.Join(" · ", new[] { next.Reason, next.DentistName, next.ChairName }.Where(p => p is not null))</p>
+                    @if (CanManage(next))
+                    {
+                        <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="() => CheckInAsync(next)">@L["Lifecycle_CheckIn"]</button>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="panel-empty">
+                    <div class="panel-eyebrow">@L["WaitingRoom_NoMore"]</div>
+                    <p class="panel-hint">@L["WaitingRoom_NoMoreHint"]</p>
+                </div>
+            }
+        </aside>
+    </div>
+}
+
+@code {
+    private enum Tab
+    {
+        Waiting,
+        Treatment,
+        Upcoming,
+    }
+
+    private enum Panel
+    {
+        Next,
+        Arrival,
+        Assign,
+    }
+
+    private static readonly Tab[] Tabs = [Tab.Waiting, Tab.Treatment, Tab.Upcoming];
+
+    private System.Security.Claims.ClaimsPrincipal? _user;
+    private AgendaDto? _agenda;
+    private IReadOnlyList<AppointmentDto> _waiting = [];
+    private IReadOnlyList<AppointmentDto> _treatment = [];
+    private IReadOnlyList<AppointmentDto> _upcoming = [];
+    private DateTime _loadedAt;
+    private Tab _tab;
+    private Panel _panel;
+    private Guid? _selectedId;
+    private int _formKey;
+    private string _search = string.Empty;
+    private string? _loadError;
+    private string? _actionError;
+    private bool _busy;
+    private Timer? _clock;
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    /// <summary>The branch's local time: the server's at load time plus what passed since.</summary>
+    private DateTime CurrentTime => _agenda is null ? DateTime.MinValue : _agenda.Now + (DateTime.UtcNow - _loadedAt);
+
+    private string Eyebrow => _agenda is null
+        ? L["Agenda_Eyebrow"]
+        : $"{L["Agenda_Eyebrow"]} · {_agenda.Date.ToString("dddd d MMM yyyy", LocalizationSetup.UiCulture).ToUpper(LocalizationSetup.UiCulture)}";
+
+    private bool CanRegister => _user?.Can(Permissions.ScheduleManage) == true;
+
+    private Guid? MyDentistId => _user?.IsInRole(Roles.Dentist) == true && Guid.TryParse(_user.FindFirst("sub")?.Value, out var id) ? id : null;
+
+    private IReadOnlyList<AppointmentDto> CurrentList => _tab switch
+    {
+        Tab.Waiting => _waiting,
+        Tab.Treatment => _treatment,
+        _ => _upcoming,
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        _user = AuthenticationState is null ? null : (await AuthenticationState).User;
+        Live.Changed += OnLiveChangedAsync;
+        Live.LiveChanged += OnLiveStateChanged;
+        await LoadAsync();
+        _clock = new Timer(_ => InvokeAsync(StateHasChanged), null, TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(15));
+    }
+
+    public void Dispose()
+    {
+        Live.Changed -= OnLiveChangedAsync;
+        Live.LiveChanged -= OnLiveStateChanged;
+        _clock?.Dispose();
+    }
+
+    /// <summary>Status changes need the permission; a dentist acts on their own patients and may take an unassigned walk-in.</summary>
+    private bool CanManage(AppointmentDto appointment)
+        => _user?.Can(Permissions.AppointmentStatusChange) == true
+            && (MyDentistId is null || appointment.DentistId == MyDentistId || (appointment.DentistId is null && appointment.Status == "InWaitingRoom"));
+
+    private int Count(Tab tab) => tab switch
+    {
+        Tab.Waiting => _waiting.Count,
+        Tab.Treatment => _treatment.Count,
+        _ => _upcoming.Count,
+    };
+
+    private IEnumerable<AppointmentDto> Shown(IReadOnlyList<AppointmentDto> list) => list.Where(a => WaitingRoomLayout.Matches(a, _search));
+
+    private static string Time(DateTime? time) => time?.ToString("HH:mm", LocalizationSetup.UiCulture) ?? "—";
+
+    private Task LoadAsync() => LoadAsync(_agenda?.BranchId);
+
+    /// <summary>Always today: the waiting room is about who is here now.</summary>
+    private async Task LoadAsync(Guid? branchId)
+    {
+        _loadError = null;
+        var result = await Api.GetAgendaAsync(null, branchId);
+        if (result.Error is { } error)
+        {
+            _loadError = error.IsNetwork ? L["Common_NetworkError"] : L["Common_LoadError"];
+            return;
+        }
+
+        _agenda = result.Value!;
+        _loadedAt = DateTime.UtcNow;
+        _waiting = WaitingRoomLayout.Waiting(_agenda.Appointments);
+        _treatment = WaitingRoomLayout.InTreatment(_agenda.Appointments);
+        _upcoming = WaitingRoomLayout.Upcoming(_agenda.Appointments);
+        if (_panel == Panel.Assign && !_waiting.Any(a => a.Id == _selectedId))
+        {
+            ClosePanel();
+        }
+
+        await Live.WatchBranchAsync(_agenda.BranchId);
+    }
+
+    private Task OnLiveChangedAsync(ScheduleChangedMessage message)
+        => message.Date == _agenda?.Date
+            ? InvokeAsync(async () =>
+            {
+                await LoadAsync();
+                StateHasChanged();
+            })
+            : Task.CompletedTask;
+
+    private void OnLiveStateChanged() => InvokeAsync(StateHasChanged);
+
+    private async Task OnBranchPicked(ChangeEventArgs e)
+    {
+        if (Guid.TryParse(e.Value?.ToString(), out var branchId))
+        {
+            ClosePanel();
+            await LoadAsync(branchId);
+        }
+    }
+
+    private void StartArrival()
+    {
+        _formKey++;
+        _actionError = null;
+        _panel = Panel.Arrival;
+    }
+
+    private void StartAssigning(AppointmentDto appointment)
+    {
+        _formKey++;
+        _actionError = null;
+        _selectedId = appointment.Id;
+        _panel = Panel.Assign;
+    }
+
+    private void ClosePanel()
+    {
+        _panel = Panel.Next;
+        _selectedId = null;
+    }
+
+    private async Task OnSavedAsync(AppointmentDto appointment)
+    {
+        ClosePanel();
+        _tab = appointment.Status == "InTreatment" ? Tab.Treatment : Tab.Waiting;
+        await LoadAsync();
+    }
+
+    private Task CheckInAsync(AppointmentDto appointment) => RunAsync(appointment, Api.CheckInAsync);
+
+    private Task StartTreatmentAsync(AppointmentDto appointment) => RunAsync(appointment, Api.StartTreatmentAsync);
+
+    private async Task RunAsync(AppointmentDto appointment, Func<Guid, CancellationToken, Task<ApiResult<AppointmentDto>>> action)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _actionError = null;
+        try
+        {
+            var result = await action(appointment.Id, CancellationToken.None);
+            if (result.Error is { } error)
+            {
+                _actionError = SchedulingErrors.Text(L, error);
+                await LoadAsync();
+                return;
+            }
+
+            await OnSavedAsync(result.Value!);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}
