@@ -1,3 +1,4 @@
+using Dentology.Domain.Clinical;
 using Dentology.Domain.Scheduling;
 
 namespace Dentology.Domain.Tests.Scheduling;
@@ -87,17 +88,31 @@ public class AppointmentLifecycleTests
         => Assert.Throws<InvalidOperationException>(() => Booked().StartTreatment(Start));
 
     [Fact]
-    public void SendToBilling_ThenComplete()
+    public void ClosingTheNote_SendsToBilling_ThenComplete()
     {
         var appointment = Booked();
         appointment.CheckIn(Start);
         appointment.StartTreatment(Start);
+        var note = ClinicalNote.Start(appointment);
+        note.SaveDraft(new ClinicalNoteContent(null, null, "Revisión"), [], noCharge: true);
 
-        appointment.SendToBilling(Start.AddHours(1));
+        note.Close(appointment, Dentist, Start.AddHours(1));
         Assert.Equal(AppointmentStatus.PendingPayment, appointment.Status);
 
         appointment.Complete(Start.AddHours(1));
         Assert.Equal(AppointmentStatus.Completed, appointment.Status);
+    }
+
+    [Fact]
+    public void SendToBilling_WithoutAClosedNote_IsRefused()
+    {
+        var appointment = Booked();
+        appointment.CheckIn(Start);
+        appointment.StartTreatment(Start);
+        var draft = ClinicalNote.Start(appointment);
+
+        Assert.Throws<InvalidOperationException>(() => appointment.SendToBilling(draft, Start.AddHours(1)));
+        Assert.Equal(AppointmentStatus.InTreatment, appointment.Status);
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using Dentology.Application.Users;
+using Dentology.Domain.Clinical;
 using Dentology.Domain.Identity;
 using Dentology.Domain.Patients;
 using Dentology.Domain.Scheduling;
@@ -49,6 +50,7 @@ public static partial class DevelopmentDataSeeder
             await SeedPatientsAsync(context, services.GetRequiredService<TimeProvider>(), logger);
             await SeedMedicalRecordsAsync(context, logger);
             await SeedSchedulingAsync(context, services, password, logger);
+            await SeedProceduresAsync(context, logger);
             return;
         }
 
@@ -69,6 +71,25 @@ public static partial class DevelopmentDataSeeder
         await SeedPatientsAsync(context, services.GetRequiredService<TimeProvider>(), logger);
         await SeedMedicalRecordsAsync(context, logger);
         await SeedSchedulingAsync(context, services, password, logger);
+        await SeedProceduresAsync(context, logger);
+    }
+
+    /// <summary>A starter procedure catalog with placeholder prices, once per demo clinic.</summary>
+    private static async Task SeedProceduresAsync(DentologyDbContext context, ILogger logger)
+    {
+        var clinic = await context.Clinics.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.Name == DemoClinicName);
+        if (clinic is null || await context.Procedures.IgnoreQueryFilters().AnyAsync(p => p.ClinicId == clinic.Id))
+        {
+            return;
+        }
+
+        foreach (var (code, name, price) in DemoProcedures)
+        {
+            context.Add(new Procedure(code, name, price) { ClinicId = clinic.Id });
+        }
+
+        await context.SaveChangesAsync();
+        LogProceduresSeeded(logger, DemoProcedures.Length);
     }
 
     /// <summary>
@@ -312,6 +333,24 @@ public static partial class DevelopmentDataSeeder
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Demo clinic: anamnesis and medical alerts for {Count} patients.")]
     private static partial void LogMedicalRecordsSeeded(ILogger logger, int count);
+
+    /// <summary>Placeholder prices in DOP until the clinic gives its real list (work plan §20).</summary>
+    private static readonly (string Code, string Name, decimal Price)[] DemoProcedures =
+    [
+        ("CON-01", "Consulta y evaluación", 1500m),
+        ("PRO-01", "Limpieza y profilaxis", 2500m),
+        ("RES-01", "Restauración con resina compuesta", 3500m),
+        ("END-01", "Endodoncia unirradicular", 9000m),
+        ("END-02", "Endodoncia multirradicular", 14000m),
+        ("EXO-01", "Extracción simple", 2500m),
+        ("EXO-02", "Extracción de cordal", 6000m),
+        ("COR-01", "Corona de porcelana", 22000m),
+        ("ORT-01", "Control de ortodoncia", 2500m),
+        ("RX-01", "Radiografía periapical", 500m),
+    ];
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Demo clinic: {Count} procedures in the catalog.")]
+    private static partial void LogProceduresSeeded(ILogger logger, int count);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Demo clinic: {Chairs} chairs, working hours and {Count} appointments.")]
     private static partial void LogSchedulingSeeded(ILogger logger, int chairs, int count);

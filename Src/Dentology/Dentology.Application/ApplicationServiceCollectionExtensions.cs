@@ -1,5 +1,6 @@
 using Dentology.Application.Auth;
 using Dentology.Application.Branches;
+using Dentology.Application.Clinical;
 using Dentology.Application.Clinics;
 using Dentology.Application.Patients;
 using Dentology.Application.Scheduling;
@@ -24,6 +25,8 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<IAppointmentLifecycleService, AppointmentLifecycleService>();
         services.AddScoped<IAgendaService, AgendaService>();
         services.AddScoped<IScheduleSetupService, ScheduleSetupService>();
+        services.AddScoped<IProcedureCatalogService, ProcedureCatalogService>();
+        services.AddScoped<IClinicalNoteService, ClinicalNoteService>();
         return services;
     }
 }

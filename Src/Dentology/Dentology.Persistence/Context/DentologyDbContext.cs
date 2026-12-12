@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Dentology.Domain.Auditing;
+using Dentology.Domain.Clinical;
 using Dentology.Domain.Core;
 using Dentology.Domain.Identity;
 using Dentology.Domain.Patients;
@@ -70,6 +71,12 @@ public class DentologyDbContext : DbContext
     public DbSet<Appointment> Appointments => Set<Appointment>();
 
     public DbSet<AppointmentStatusHistory> AppointmentStatusHistory => Set<AppointmentStatusHistory>();
+
+    public DbSet<Procedure> Procedures => Set<Procedure>();
+
+    public DbSet<ClinicalNote> ClinicalNotes => Set<ClinicalNote>();
+
+    public DbSet<ClinicalNoteAddendum> ClinicalNoteAddenda => Set<ClinicalNoteAddendum>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

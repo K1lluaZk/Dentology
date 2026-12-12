@@ -1,3 +1,4 @@
+using Dentology.Domain.Clinical;
 using Dentology.Domain.Core;
 using Dentology.Domain.StateMachines;
 
@@ -171,7 +172,16 @@ public sealed class Appointment : BaseEntity, IAuditedEntity
     }
 
     /// <summary>The clinical note was closed: the visit waits for payment.</summary>
-    public AppointmentStatusHistory SendToBilling(DateTime utcNow) => ChangeTo(AppointmentStatus.PendingPayment, utcNow);
+    public AppointmentStatusHistory SendToBilling(ClinicalNote note, DateTime utcNow)
+    {
+        ArgumentNullException.ThrowIfNull(note);
+        if (note.AppointmentId != Id || !note.IsClosed)
+        {
+            throw new InvalidOperationException("Only a closed clinical note of this appointment sends it to billing.");
+        }
+
+        return ChangeTo(AppointmentStatus.PendingPayment, utcNow, null);
+    }
 
     /// <summary>A payment, partial payment or charge to account was recorded.</summary>
     public AppointmentStatusHistory Complete(DateTime utcNow) => ChangeTo(AppointmentStatus.Completed, utcNow);
