@@ -1,4 +1,5 @@
 using Dentology.Application.Auth;
+using Dentology.Application.Billing;
 using Dentology.Application.Branches;
 using Dentology.Application.Clinical;
 using Dentology.Application.Clinics;
@@ -27,6 +28,8 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<IScheduleSetupService, ScheduleSetupService>();
         services.AddScoped<IProcedureCatalogService, ProcedureCatalogService>();
         services.AddScoped<IClinicalNoteService, ClinicalNoteService>();
+        services.AddScoped<IBillingService, BillingService>();
+        services.AddScoped<ICashRegisterService, CashRegisterService>();
         return services;
     }
 }
