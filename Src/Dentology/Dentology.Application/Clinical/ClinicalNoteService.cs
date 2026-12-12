@@ -1,6 +1,7 @@
 using Dentology.Application.Common;
 using Dentology.Application.Scheduling;
 using Dentology.Contracts.Dtos.Clinical;
+using Dentology.Domain.Billing;
 using Dentology.Domain.Clinical;
 using Dentology.Domain.Core;
 using Dentology.Domain.Patients;
@@ -18,7 +19,10 @@ public interface IClinicalNoteService
     /// <summary>Saves the draft (creating it on the first save). Only the appointment's dentist.</summary>
     Task<ClinicalNoteDto> SaveDraftAsync(Guid appointmentId, SaveClinicalNoteRequest request, CancellationToken cancellationToken = default);
 
-    /// <summary>Closes the note: the appointment goes to PendingPayment and the note is frozen.</summary>
+    /// <summary>
+    /// Closes the note: it is frozen, its procedures become charges and the appointment goes to PendingPayment
+    /// (straight on to Completed when the note is "no charge": there is nothing to collect).
+    /// </summary>
     Task<ClinicalNoteDto> CloseAsync(Guid appointmentId, CloseClinicalNoteRequest request, CancellationToken cancellationToken = default);
 
     Task<ClinicalNoteDto> AddAddendumAsync(Guid appointmentId, AddAddendumRequest request, CancellationToken cancellationToken = default);
@@ -33,6 +37,7 @@ public interface IClinicalNoteService
 /// </summary>
 public sealed class ClinicalNoteService(
     IClinicalRepository clinical,
+    IBillingRepository billing,
     ISchedulingRepository scheduling,
     IPatientRepository patients,
     IUserRepository users,
@@ -99,6 +104,12 @@ public sealed class ClinicalNoteService(
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var history = note.Close(appointment, currentUser.RequireUserId(), now);
         await scheduling.AddStatusHistoryAsync(history, cancellationToken).ConfigureAwait(false);
+        await billing.AddChargesAsync(Charge.ForClosedNote(note, appointment), cancellationToken).ConfigureAwait(false);
+        if (note.NoCharge)
+        {
+            await scheduling.AddStatusHistoryAsync(appointment.Complete(now), cancellationToken).ConfigureAwait(false);
+        }
+
         await unitOfWork.CompleteAsync(cancellationToken).ConfigureAwait(false);
 
         var dto = await ToDtoAsync(note, appointment, cancellationToken).ConfigureAwait(false);
