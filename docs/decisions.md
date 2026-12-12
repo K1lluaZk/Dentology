@@ -169,3 +169,146 @@ Decided while reviewing the first designs. Design canvas: https://claude.ai/arti
 - **Postman/Newman now signs in:** CI starts the API with a throwaway `DevSeed__Password` so the collection runs a
   real flow with the demo receptionist and dentist (create patient, alerts, anamnesis, 403s, 409). Locally pass
   your demo password with `--env-var demoPassword=...`.
+
+## 2026-12-12 — Sprint 4: agenda I (chairs, hours, blocks, appointments)
+
+- **No Syncfusion.** The work plan listed the Syncfusion Scheduler, but it needs a vendor license key and its
+  Community license terms are still unverified. Sprint 4 builds a small day view of its own instead: one column
+  per chair, a 15-minute grid at 64 px per hour, blocks colored by status, and native HTML5 drag and drop through
+  Blazor's `@ondragstart` / `@ondrop`. No new library. The geometry (`AgendaLayout`) is pure and unit tested.
+  Week view and resource-by-dentist views wait until they are needed.
+- **Dentists are users with the Dentist role.** There is no separate dentist entity. Weekly hours
+  (`DentistSchedule`) are local times per weekday and branch. Two periods of the same dentist cannot overlap on
+  one weekday, even at different branches.
+- **No double booking** (`SchedulingRules`, domain-tested), checked in this order:
+  1. Blocked slots: a block covers a chair, a dentist, or the whole branch.
+  2. The dentist's working hours. Checked only once the dentist has any hours, so a new clinic can book before
+     setting them up. The appointment must fit inside one period on the same local day.
+  3. Overlap with another appointment on the same chair, then the same dentist (any branch), then the same
+     patient (any branch).
+
+  Intervals are half-open, so 9:00–10:00 and 10:00–11:00 do not clash. Cancelled and no-show appointments free
+  their slot. A clash is a 409 with `code` (`chair_busy`, `dentist_busy`, `patient_busy`, `slot_blocked`,
+  `outside_working_hours`) and `conflictWithId`.
+- **Blocking over active appointments is refused** (409 `block_covers_appointments`). Move or cancel them first.
+- **Times on the wire are the branch's local time** with no offset (`2026-12-14T10:00:00`). The API converts them
+  with the branch's `TimeZoneId` and stores UTC. The agenda also returns `now` in branch time, so the red "now"
+  line does not depend on the browser's time zone.
+- **Appointment rules:** a 5-minute grid, 5 minutes to 8 hours long, within one local day (it may end at
+  midnight), and not on a past day. Only appointments that are booked or confirmed can be moved or cancelled.
+  Cancelling needs a reason, which stays on the appointment. Numbers are `CT-0001` per clinic.
+- **Permissions:** every role books, moves, cancels and blocks (`schedule.manage`), but a **Dentist acts only on
+  their own appointments and blocks** (403 `not_your_appointment`; work plan §12 "own"). The client applies the
+  same rule: a dentist only drags their own appointments and can only block their own time. Chairs and working
+  hours are Admin only (`settings`), on the new Configuración page.
+- **Concurrent bookings:** two people booking the same slot at the same instant both pass the check. SQLite
+  serializes writes and the clinic is small, so this is accepted for now; the plan is to recheck inside a
+  transaction when the database changes.
+- **Out of scope until Sprint 5:** status changes (confirm, check-in, no-show), walk-ins, the status history, and
+  the week view. The legend already shows every status.
+- **Demo data:** chairs Sillón 01–03, a second dentist (`dentista2@dentology.local`, Dra. Ana Gómez), Monday to
+  Saturday hours, a block, and appointments for today and the next two working days. They are added on the next
+  start even if the database was created before.
+
+## 2026-12-12 — Sprint 5: agenda II (appointment lifecycle, live updates, waiting room)
+
+- **No Stateless.** The work plan listed Stateless for the appointment state machine. The transitions fit in one
+  table (`AppointmentStateMachine`), every allowed and refused pair is unit tested, and the guards (chair
+  assigned, same day, after the start) live in the `Appointment` methods. No new library for that.
+- **Transitions:** Scheduled → Confirmed, InWaitingRoom, Cancelled, NoShow. Confirmed → InWaitingRoom, Cancelled,
+  NoShow. InWaitingRoom → InTreatment. InTreatment → PendingPayment → Completed. Completed, Cancelled and NoShow are
+  final. A refused move is 409 `invalid_transition` (or `appointment_not_pending` for cancel/move).
+- **History:** every change writes an `AppointmentStatusHistory` row (from, to, when in UTC, comment). Who made
+  it is the row's `CreatedBy`. The booking itself is the first row (from = none). `GET /api/appointments/{id}/history`
+  returns it oldest first, with names and local times.
+- **Guards:**
+  - Arrival (`check-in`) only on the appointment's local day (400 `not_today`). It may be late or early that day.
+  - Start of treatment needs a dentist and a chair (400 `assignment_required`).
+  - No-show needs a reason and only after the start time (400 `appointment_not_started`).
+  - Cancel still needs a reason. Cancelled and no-show appointments free their slot.
+- **No-show is manual for now.** The automatic Hangfire job from the work plan is postponed until reminders
+  arrive. Hangfire is not added.
+- **Walk-ins** (`POST /api/appointments/walk-in`): a patient without an appointment gets one at the current
+  5-minute step, 30 minutes by default, straight into InWaitingRoom with the timer running and `isWalkIn` set.
+  The dentist and the chair are optional, so `Appointment.DentistId` is now nullable. The usual clash rules
+  apply; working hours are checked only once a dentist is assigned.
+- **Assign** (`POST /api/appointments/{id}/assign`) sets the dentist and the chair while the appointment is pending or in
+  the waiting room. It runs the same clash rules on the same time, so a walk-in cannot go to a dentist whose shift
+  ends inside its 30 minutes. A dentist may take an unassigned walk-in, but only for themselves.
+- **Permissions:** status changes need `appointments.status`; walk-in and assign need `schedule.manage`.
+  Both are granted to every role. A Dentist acts only on their own appointments (403 `not_your_appointment`).
+- **SendToBilling and Complete** exist in the domain but have no endpoint yet. The clinical-note and billing
+  sprints will call them.
+- **Live updates (SignalR `ScheduleHub`, `/hubs/schedule`):**
+  - Clients join one group per clinic and branch. The clinic id comes from the caller's token, never from the
+    request, so a user cannot listen to another clinic.
+  - After every agenda change the API sends `ScheduleChanged(branchId, date, appointmentId)`. The agenda and the
+    waiting room reload when the date is the one on screen.
+  - The browser sends the JWT as `access_token` in the query string. This is the standard for WebSockets, and it
+    is only read on `/hubs` paths.
+  - If the hub is down, the pages still work and the "● En vivo" badge disappears. They reconnect automatically.
+  - Measured locally: the check-in reached the dentist's agenda in about 0.1 s (acceptance: under 2 s). An
+    integration test asserts it.
+- **New library: `Microsoft.AspNetCore.SignalR.Client`** (client and integration tests). It is the official
+  .NET client of the SignalR server we already use. There is no alternative without writing a protocol client.
+  Listed in work plan §4.1 and now in §4.2.
+- **Waiting room** (`/sala-de-espera`), per the Phase 1 screen review:
+  - KPIs, then tabs: in the waiting room, in treatment, and upcoming.
+  - Search by name or record number.
+  - Live wait timers from the arrival time, based on the server's "now".
+  - "Pasar a atención" appears only when a dentist and a chair are set. Otherwise "Asignar sillón" opens the
+    assignment panel.
+  - "Registrar llegada" finds the patient, then checks in today's appointment or registers a walk-in.
+- **Agenda panel:** shows the actions the status allows and the status history:
+  - Confirmar
+  - Registrar llegada (today only)
+  - Mover
+  - No asistió (after the start)
+  - Cancelar
+  - Pasar a atención
+  - Asignar
+- **Known limit:** a walk-in registered in the last minutes before midnight is refused, because it would cross
+  the day.
+
+## 2026-12-12 — Sprint 6: procedure catalog, clinical note, close → PendingPayment
+
+- **Procedure catalog** (`Procedure`): code (unique per clinic, stored upper case), name, one price, active flag.
+  Everyone signed in may read it (`GET /api/procedures`, inactive ones only with `includeInactive=true`); only
+  Admin creates and edits it (`settings.manage`). Procedures are deactivated, never deleted. The demo clinic gets
+  10 common procedures with **placeholder prices in RD$**; the clinic must set its real prices in Configuración.
+  Price lists per insurer are out of scope until billing needs them.
+- **One clinical note per appointment** (`ClinicalNote`, unique on `AppointmentId`):
+  - Text fields: reason, findings, treatment done (plain text, up to 4,000 characters each), as in the screen review.
+  - It is created on the first save. `GET /api/appointments/{id}/clinical-note` returns an empty draft (id null,
+    version 0) while the appointment is in treatment and nothing was saved; otherwise 404.
+  - Saving is a full replace of the draft (`PUT`), guarded by `baseVersion`: a stale screen gets 409
+    `clinical_note_outdated` instead of overwriting another tab's work.
+  - Draft procedure lines are an owned collection (`ClinicalNoteProcedures`) replaced on every save. They are
+    physically replaced only while the note is a draft; once closed they never change.
+  - Each line keeps a **snapshot** of the procedure's code, name and unit price at save time, so later catalog
+    changes do not change the visit. Teeth use **FDI notation** (11–48, 51–85) and are optional; quantity 1–32,
+    at most 50 lines.
+- **Closing** (`POST …/clinical-note/close`) needs the treatment text and either at least one procedure or the
+  "Sin cargo" flag (never both). Closing the note moves the appointment to PendingPayment in the same commit,
+  writes the status history row and notifies the agenda and the waiting room live.
+  `Appointment.SendToBilling` now **requires a closed note of that appointment**, so the domain cannot reach
+  PendingPayment any other way.
+- **Corrections only as addenda** (`POST …/clinical-note/addenda`, up to 2,000 characters): only on a closed note
+  (409 `clinical_note_not_closed` before), each with its author and time. The closed note itself is read-only
+  (409 `clinical_note_closed`).
+- **Who:** reading needs `clinical.view` (Admin, Dentist, Assistant). Writing, closing and addenda need
+  `clinical.edit` (Dentist) **and** being the appointment's dentist (403 `not_your_appointment`). Receptionists
+  see the status change (Por cobrar), not the note. Another clinic gets 404.
+- **Charges are not created yet.** Sprint 7 (billing) turns the closed note's lines into charges; the snapshot
+  prices are what it will bill.
+- **Screens:**
+  - `/atencion`: today's patients in treatment and already seen (a dentist sees only their own).
+  - `/atencion/{appointmentId}`: the treatment screen from the design (alerts banner, note, procedures, "Sin cargo",
+    save, close with confirmation, "Salir sin cerrar" saves and goes back, chair timer on the branch clock,
+    addenda after closing). Read-only for assistants, admins and other dentists.
+  - Links "Nota clínica →" from the agenda panel and the waiting room's treatment tab; "Evolución clínica" card on
+    the patient record; "Catálogo de procedimientos" card in Configuración.
+- **To review:** a visit already in PendingPayment still occupies its dentist and chair until its booked end time,
+  so a new walk-in for that dentist in the remaining minutes is refused (`dentist_busy`). This is Sprint 5's clash
+  rule; freeing the slot when the note closes is a possible change.
+- No new library.

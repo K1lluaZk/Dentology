@@ -1,8 +1,10 @@
 using System.Linq.Expressions;
 using Dentology.Domain.Auditing;
+using Dentology.Domain.Clinical;
 using Dentology.Domain.Core;
 using Dentology.Domain.Identity;
 using Dentology.Domain.Patients;
+using Dentology.Domain.Scheduling;
 using Dentology.Persistence.Conventions;
 using Microsoft.EntityFrameworkCore;
 
@@ -59,6 +61,22 @@ public class DentologyDbContext : DbContext
     public DbSet<MedicalHistory> MedicalHistories => Set<MedicalHistory>();
 
     public DbSet<MedicalAlert> MedicalAlerts => Set<MedicalAlert>();
+
+    public DbSet<Chair> Chairs => Set<Chair>();
+
+    public DbSet<DentistSchedule> DentistSchedules => Set<DentistSchedule>();
+
+    public DbSet<BlockedSlot> BlockedSlots => Set<BlockedSlot>();
+
+    public DbSet<Appointment> Appointments => Set<Appointment>();
+
+    public DbSet<AppointmentStatusHistory> AppointmentStatusHistory => Set<AppointmentStatusHistory>();
+
+    public DbSet<Procedure> Procedures => Set<Procedure>();
+
+    public DbSet<ClinicalNote> ClinicalNotes => Set<ClinicalNote>();
+
+    public DbSet<ClinicalNoteAddendum> ClinicalNoteAddenda => Set<ClinicalNoteAddendum>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

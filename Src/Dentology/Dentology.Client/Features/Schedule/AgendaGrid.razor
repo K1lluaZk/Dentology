@@ -1,0 +1,175 @@
+@* Day view: one column per chair, appointments and blocks placed by time. Drag a pending appointment to move it; click an empty slot to book. *@
+@inject IStringLocalizer<SharedResource> L
+
+<div class="agenda-grid @(_dragging is not null ? "dragging" : null)" style="--columns: @Columns.Count">
+    <div class="grid-head">
+        <div class="hour-head">@L["Agenda_HourColumn"]</div>
+        @foreach (var column in Columns)
+        {
+            <div class="column-head">
+                <b>@column.Name</b>
+                @if (column.Dentists is not null)
+                {
+                    <div class="column-dentists">@column.Dentists</div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="grid-body" style="height: @Px((_last - _first) * AgendaLayout.PixelsPerHour)">
+        <div class="hours">
+            @for (var hour = _first; hour < _last; hour++)
+            {
+                <span>@($"{hour:00}:00")</span>
+            }
+        </div>
+        @foreach (var column in Columns)
+        {
+            <div class="column" data-chair="@(column.ChairId?.ToString() ?? "none")"
+                 @onclick="e => OnColumnClick(column, e)"
+                 @ondragover:preventDefault="true"
+                 @ondrop="e => OnDropAsync(column, e)">
+                @foreach (var block in Agenda.Blocks.Where(b => b.DentistId is null && (b.ChairId is null || b.ChairId == column.ChairId)))
+                {
+                    <button type="button" class="slot block @(SelectedId == block.Id ? "selected" : null) @SizeClass(block.Start, block.End)"
+                            style="top: @Px(Top(block.Start)); height: @Px(Height(block.Start, block.End))"
+                            @onclick="() => BlockSelected.InvokeAsync(block)" @onclick:stopPropagation="true">
+                        <span class="slot-meta">@AgendaLayout.Range(block.Start, block.End) · @L["Status_Blocked"]</span>
+                        <b>@block.Reason</b>
+                    </button>
+                }
+                @foreach (var appointment in Agenda.Appointments.Where(a => AgendaLayout.InColumn(column, a.ChairId, Columns)))
+                {
+                    var movable = CanMove(appointment);
+                    <button type="button"
+                            class="slot appointment @AgendaLayout.StatusClass(appointment.Status) @(SelectedId == appointment.Id ? "selected" : null) @(Narrow(appointment, column) ? "narrow" : null) @(movable ? "movable" : null) @SizeClass(appointment.Start, appointment.End)"
+                            style="top: @Px(Top(appointment.Start)); height: @Px(Height(appointment.Start, appointment.End))"
+                            draggable="@(movable ? "true" : "false")"
+                            data-id="@appointment.Id"
+                            aria-label="@AriaLabel(appointment)"
+                            @ondragstart="e => OnDragStart(appointment, e)"
+                            @ondragend="() => _dragging = null"
+                            @onclick="() => AppointmentSelected.InvokeAsync(appointment)" @onclick:stopPropagation="true">
+                        <span class="slot-meta">@AgendaLayout.Range(appointment.Start, appointment.End) · @L["Status_" + appointment.Status]</span>
+                        <b class="patient">@appointment.PatientName</b>
+                        @if (appointment.Status == "Cancelled" && appointment.CancellationReason is not null)
+                        {
+                            <span>@L["Agenda_CancelledBecause", appointment.CancellationReason]</span>
+                        }
+                        else if (appointment.Reason is not null)
+                        {
+                            <span>@appointment.Reason</span>
+                        }
+                    </button>
+                }
+            </div>
+        }
+        @if (NowTop is { } top)
+        {
+            <div class="now-line" style="top: @Px(top)" aria-hidden="true"></div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public AgendaDto Agenda { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<AgendaColumn> Columns { get; set; } = [];
+
+    /// <summary>The local time now, when <see cref="Agenda"/> is today; null hides the red line.</summary>
+    [Parameter]
+    public DateTime? Now { get; set; }
+
+    [Parameter]
+    public Guid? SelectedId { get; set; }
+
+    /// <summary>Whether the user may move or cancel the appointment (dentists: only their own).</summary>
+    [Parameter]
+    public Func<AppointmentDto, bool> CanManage { get; set; } = _ => false;
+
+    [Parameter]
+    public bool CanBook { get; set; }
+
+    [Parameter]
+    public EventCallback<AppointmentDto> AppointmentSelected { get; set; }
+
+    [Parameter]
+    public EventCallback<BlockedSlotDto> BlockSelected { get; set; }
+
+    /// <summary>An empty slot was clicked: the column and the snapped time.</summary>
+    [Parameter]
+    public EventCallback<(AgendaColumn Column, DateTime Start)> SlotClicked { get; set; }
+
+    /// <summary>An appointment was dropped: the column and the new start (same length).</summary>
+    [Parameter]
+    public EventCallback<(AppointmentDto Appointment, AgendaColumn Column, DateTime Start)> AppointmentDropped { get; set; }
+
+    private int _first;
+    private int _last;
+    private AppointmentDto? _dragging;
+    private double _grabOffsetY;
+
+    private double? NowTop => Now is { } now && DateOnly.FromDateTime(now) == Agenda.Date && now.Hour >= _first && now.Hour < _last
+        ? Top(now)
+        : null;
+
+    protected override void OnParametersSet() => (_first, _last) = AgendaLayout.HourRange(Agenda);
+
+    private bool CanMove(AppointmentDto appointment) => AgendaLayout.IsPending(appointment.Status) && appointment.DentistId is not null && CanManage(appointment);
+
+    private double Top(DateTime time) => AgendaLayout.Top(Agenda.Date, _first, time);
+
+    private double Height(DateTime start, DateTime end) => AgendaLayout.Height(Agenda.Date, start, end);
+
+    /// <summary>"tiny" (one line) under 45 minutes, "short" (no reason line) under an hour.</summary>
+    private string? SizeClass(DateTime start, DateTime end)
+    {
+        var height = Height(start, end);
+        return height >= 60 ? null : height >= 46 ? "short" : "short tiny";
+    }
+
+    private static string Px(double value) => FormattableString.Invariant($"{value:0.##}px");
+
+    /// <summary>A freed (cancelled, no-show) appointment sharing time with another one: both get half the width.</summary>
+    private bool Narrow(AppointmentDto appointment, AgendaColumn column)
+        => Agenda.Appointments.Any(other => other.Id != appointment.Id
+            && AgendaLayout.InColumn(column, other.ChairId, Columns)
+            && AgendaLayout.HoldsTime(other.Status) != AgendaLayout.HoldsTime(appointment.Status)
+            && other.Start < appointment.End && appointment.Start < other.End);
+
+    private string AriaLabel(AppointmentDto appointment)
+        => $"{AgendaLayout.Range(appointment.Start, appointment.End)} {appointment.PatientName} · {L["Status_" + appointment.Status]}";
+
+    private void OnDragStart(AppointmentDto appointment, DragEventArgs e)
+    {
+        _dragging = appointment;
+        _grabOffsetY = e.OffsetY;
+    }
+
+    private async Task OnColumnClick(AgendaColumn column, MouseEventArgs e)
+    {
+        if (CanBook)
+        {
+            await SlotClicked.InvokeAsync((column, AgendaLayout.SlotAt(Agenda.Date, _first, _last, e.OffsetY, floor: true)));
+        }
+    }
+
+    private async Task OnDropAsync(AgendaColumn column, DragEventArgs e)
+    {
+        if (_dragging is not { } appointment)
+        {
+            return;
+        }
+
+        _dragging = null;
+        var start = AgendaLayout.SlotAt(Agenda.Date, _first, _last, e.OffsetY - _grabOffsetY);
+        if (start == appointment.Start && column.ChairId == appointment.ChairId)
+        {
+            return;
+        }
+
+        await AppointmentDropped.InvokeAsync((appointment, column, start));
+    }
+}

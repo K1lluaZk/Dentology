@@ -1,0 +1,96 @@
+.catalog-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+h2 {
+    margin: 0 0 4px;
+    font-size: 17px;
+}
+
+h3 {
+    width: 100%;
+    margin: 0;
+    font-size: 14px;
+}
+
+.catalog > p.muted {
+    margin: 0 0 12px;
+    font-size: 13px;
+}
+
+.catalog-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+    border: 1px dashed var(--color-border-strong);
+    border-radius: 10px;
+    background: #fafbfd;
+}
+
+.catalog-form input:not([type=checkbox]) {
+    height: 36px;
+    box-sizing: border-box;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    padding: 0 10px;
+    font: 400 14px var(--font-sans);
+    background: #fff;
+    min-width: 240px;
+}
+
+.catalog-form input.code-input,
+.catalog-form input.price-input {
+    min-width: 0;
+    width: 130px;
+}
+
+.active-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    align-self: center;
+}
+
+.form-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-left: auto;
+    align-self: flex-end;
+}
+
+.code {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.number {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.row-action {
+    text-align: right;
+}
+
+.inactive td {
+    color: var(--color-text-muted);
+}
+
+.alert-success {
+    background: #e7f4e8;
+    color: #24552a;
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    font-size: 13px;
+    margin-bottom: 8px;
+}

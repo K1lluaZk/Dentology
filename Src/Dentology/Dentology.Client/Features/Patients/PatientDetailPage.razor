@@ -48,6 +48,8 @@ else
                 {
                     <MedicalHistoryCard PatientId="_patient.Id" Versions="_history" CanEdit="@_user.Can(Permissions.ClinicalRecordsEdit)" />
                 }
+
+                <ClinicalEvolutionCard PatientId="_patient.Id" />
             }
 
             @if (_alertsError is null)

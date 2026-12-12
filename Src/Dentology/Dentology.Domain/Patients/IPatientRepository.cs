@@ -25,6 +25,9 @@ public interface IPatientRepository : IRepository<Patient>
     /// <summary>The clinic's patient with this cédula (digits), if any, other than <paramref name="exceptPatientId"/>.</summary>
     Task<Patient?> FindByNationalIdAsync(string nationalId, Guid? exceptPatientId = null, CancellationToken cancellationToken = default);
 
+    /// <summary>The clinic's patients with these ids (unknown ids are left out).</summary>
+    Task<IReadOnlyList<Patient>> GetManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
+
     /// <summary>Next clinical record number of the current clinic.</summary>
     Task<int> NextRecordNumberAsync(CancellationToken cancellationToken = default);
 }

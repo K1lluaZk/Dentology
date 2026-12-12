@@ -1,6 +1,8 @@
 using Dentology.Application.Users;
+using Dentology.Domain.Clinical;
 using Dentology.Domain.Identity;
 using Dentology.Domain.Patients;
+using Dentology.Domain.Scheduling;
 using Dentology.Infrastructure.Security;
 using Dentology.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
@@ -47,6 +49,8 @@ public static partial class DevelopmentDataSeeder
         {
             await SeedPatientsAsync(context, services.GetRequiredService<TimeProvider>(), logger);
             await SeedMedicalRecordsAsync(context, logger);
+            await SeedSchedulingAsync(context, services, password, logger);
+            await SeedProceduresAsync(context, logger);
             return;
         }
 
@@ -66,6 +70,117 @@ public static partial class DevelopmentDataSeeder
         LogSeeded(logger, DemoUsers.Count);
         await SeedPatientsAsync(context, services.GetRequiredService<TimeProvider>(), logger);
         await SeedMedicalRecordsAsync(context, logger);
+        await SeedSchedulingAsync(context, services, password, logger);
+        await SeedProceduresAsync(context, logger);
+    }
+
+    /// <summary>A starter procedure catalog with placeholder prices, once per demo clinic.</summary>
+    private static async Task SeedProceduresAsync(DentologyDbContext context, ILogger logger)
+    {
+        var clinic = await context.Clinics.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.Name == DemoClinicName);
+        if (clinic is null || await context.Procedures.IgnoreQueryFilters().AnyAsync(p => p.ClinicId == clinic.Id))
+        {
+            return;
+        }
+
+        foreach (var (code, name, price) in DemoProcedures)
+        {
+            context.Add(new Procedure(code, name, price) { ClinicId = clinic.Id });
+        }
+
+        await context.SaveChangesAsync();
+        LogProceduresSeeded(logger, DemoProcedures.Length);
+    }
+
+    /// <summary>
+    /// Chairs, a second dentist, weekly hours and appointments today and the next working days, once per
+    /// demo clinic (also on a database created before the agenda existed).
+    /// </summary>
+    private static async Task SeedSchedulingAsync(DentologyDbContext context, IServiceProvider services, string password, ILogger logger)
+    {
+        var clinic = await context.Clinics.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.Name == DemoClinicName);
+        if (clinic is null || await context.Chairs.IgnoreQueryFilters().AnyAsync(c => c.ClinicId == clinic.Id))
+        {
+            return;
+        }
+
+        var branch = await context.Branches.IgnoreQueryFilters().Where(b => b.ClinicId == clinic.Id).OrderBy(b => b.CreatedAt).FirstAsync();
+        var users = await context.Users.IgnoreQueryFilters().Where(u => u.ClinicId == clinic.Id).ToListAsync();
+        var carlos = users.First(u => u.Role == UserRole.Dentist);
+        var ana = users.FirstOrDefault(u => u.NormalizedEmail == User.Normalize(SecondDentist.Email));
+        if (ana is null)
+        {
+            ana = new User(SecondDentist.Email, SecondDentist.FullName, UserRole.Dentist, branch.Id) { ClinicId = clinic.Id };
+            ana.SetPasswordHash(services.GetRequiredService<IPasswordHasher>().Hash(ana, password));
+            context.Add(ana);
+        }
+
+        var chairs = Enumerable.Range(1, 3).Select(n => new Chair(branch.Id, $"Sillón {n:00}", n) { ClinicId = clinic.Id }).ToList();
+        context.AddRange(chairs);
+
+        // Monday to Saturday, so the demo agenda works any day but Sunday.
+        foreach (var day in new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday })
+        {
+            context.Add(new DentistSchedule(carlos.Id, branch.Id, day, new TimeOnly(8, 0), new TimeOnly(12, 0)) { ClinicId = clinic.Id });
+            context.Add(new DentistSchedule(carlos.Id, branch.Id, day, new TimeOnly(14, 0), new TimeOnly(18, 0)) { ClinicId = clinic.Id });
+            context.Add(new DentistSchedule(ana.Id, branch.Id, day, new TimeOnly(8, 0), new TimeOnly(14, 0)) { ClinicId = clinic.Id });
+        }
+
+        var patients = await context.Patients.IgnoreQueryFilters()
+            .Where(p => p.ClinicId == clinic.Id)
+            .OrderBy(p => p.RecordNumber)
+            .Select(p => p.Id)
+            .ToListAsync();
+        var timeZone = TimeZoneInfo.FindSystemTimeZoneById(branch.TimeZoneId);
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(services.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime, timeZone));
+        var days = Enumerable.Range(0, 7).Select(today.AddDays).Where(d => d.DayOfWeek != DayOfWeek.Sunday).Take(3).ToList();
+        DateTime Utc(DateOnly day, int hour, int minute) => TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(new TimeOnly(hour, minute)), timeZone);
+
+        var number = await context.Appointments.IgnoreQueryFilters().Where(a => a.ClinicId == clinic.Id).CountAsync() + 1;
+        var count = 0;
+        foreach (var (dayIndex, slots) in DemoAppointments.Select((slots, i) => (i, slots)))
+        {
+            if (dayIndex >= days.Count || patients.Count == 0)
+            {
+                break;
+            }
+
+            foreach (var slot in slots)
+            {
+                var dentist = slot.Dentist == 0 ? carlos : ana;
+                var start = Utc(days[dayIndex], slot.Hour, slot.Minute);
+                var appointment = new Appointment(
+                    number++,
+                    patients[slot.Patient % patients.Count],
+                    branch.Id,
+                    dentist.Id,
+                    chairs[slot.Chair].Id,
+                    start,
+                    start.AddMinutes(slot.Minutes),
+                    slot.Reason)
+                { ClinicId = clinic.Id };
+                context.Add(appointment);
+                var booked = appointment.Booked(DateTime.UtcNow);
+                booked.ClinicId = clinic.Id;
+                context.Add(booked);
+                if (slot.CancelledBecause is { } reason)
+                {
+                    var cancelled = appointment.Cancel(reason, DateTime.UtcNow);
+                    cancelled.ClinicId = clinic.Id;
+                    context.Add(cancelled);
+                }
+
+                count++;
+            }
+        }
+
+        context.Add(new BlockedSlot(branch.Id, chairs[2].Id, null, Utc(days[0], 12, 0), Utc(days[0], 13, 0), "Mantenimiento del sillón")
+        {
+            ClinicId = clinic.Id,
+        });
+
+        await context.SaveChangesAsync();
+        LogSchedulingSeeded(logger, chairs.Count, count);
     }
 
     /// <summary>Anamnesis and medical alerts for some demo patients, once per demo clinic.</summary>
@@ -139,6 +254,33 @@ public static partial class DevelopmentDataSeeder
         LogPatientsSeeded(logger, DemoPatients.Count);
     }
 
+    private static readonly (string Email, string FullName) SecondDentist = ("dentista2@dentology.local", "Dra. Ana Gómez");
+
+    /// <summary>Dentist 0 = Dr. Carlos Méndez, 1 = Dra. Ana Gómez; Chair is the index of Sillón 01–03; Patient the index of HC-0001…</summary>
+    private sealed record DemoAppointment(int Dentist, int Chair, int Patient, int Hour, int Minute, int Minutes, string Reason, string? CancelledBecause = null);
+
+    private static readonly IReadOnlyList<IReadOnlyList<DemoAppointment>> DemoAppointments =
+    [
+        [
+            new(0, 0, 0, 8, 0, 60, "Limpieza y profilaxis"),
+            new(0, 0, 1, 9, 30, 90, "Endodoncia pieza 36"),
+            new(1, 1, 2, 8, 30, 60, "Evaluación inicial"),
+            new(1, 1, 3, 10, 0, 45, "Control de ortodoncia"),
+            new(0, 2, 4, 11, 0, 60, "Resina pieza 21", "La paciente pidió otra fecha"),
+            new(1, 2, 5, 13, 0, 60, "Extracción pieza 48"),
+            new(0, 0, 6, 14, 30, 60, "Corona pieza 46"),
+        ],
+        [
+            new(0, 0, 7, 9, 0, 60, "Limpieza y profilaxis"),
+            new(1, 1, 0, 10, 0, 30, "Revisión"),
+            new(1, 2, 2, 11, 30, 60, "Blanqueamiento"),
+        ],
+        [
+            new(0, 1, 3, 8, 0, 120, "Cirugía de implante"),
+            new(1, 0, 5, 12, 0, 60, "Control post extracción"),
+        ],
+    ];
+
     private sealed record DemoPatient(string FirstName, string LastName, string NationalId, string Phone, DateOnly BirthDate, Sex Sex, int? Provider);
 
     private static readonly IReadOnlyList<DemoPatient> DemoPatients =
@@ -191,4 +333,25 @@ public static partial class DevelopmentDataSeeder
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Demo clinic: anamnesis and medical alerts for {Count} patients.")]
     private static partial void LogMedicalRecordsSeeded(ILogger logger, int count);
+
+    /// <summary>Placeholder prices in DOP until the clinic gives its real list (work plan §20).</summary>
+    private static readonly (string Code, string Name, decimal Price)[] DemoProcedures =
+    [
+        ("CON-01", "Consulta y evaluación", 1500m),
+        ("PRO-01", "Limpieza y profilaxis", 2500m),
+        ("RES-01", "Restauración con resina compuesta", 3500m),
+        ("END-01", "Endodoncia unirradicular", 9000m),
+        ("END-02", "Endodoncia multirradicular", 14000m),
+        ("EXO-01", "Extracción simple", 2500m),
+        ("EXO-02", "Extracción de cordal", 6000m),
+        ("COR-01", "Corona de porcelana", 22000m),
+        ("ORT-01", "Control de ortodoncia", 2500m),
+        ("RX-01", "Radiografía periapical", 500m),
+    ];
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Demo clinic: {Count} procedures in the catalog.")]
+    private static partial void LogProceduresSeeded(ILogger logger, int count);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Demo clinic: {Chairs} chairs, working hours and {Count} appointments.")]
+    private static partial void LogSchedulingSeeded(ILogger logger, int chairs, int count);
 }

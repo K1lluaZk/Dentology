@@ -564,4 +564,877 @@
   <data name="History_LoadError" xml:space="preserve">
     <value>No se pudo cargar la anamnesis. Inténtalo de nuevo.</value>
   </data>
+  <data name="Agenda_Eyebrow" xml:space="preserve">
+    <value>Operación</value>
+  </data>
+  <data name="Agenda_Subtitle" xml:space="preserve">
+    <value>Organiza las citas y la disponibilidad por sillón o dentista.</value>
+  </data>
+  <data name="Agenda_New" xml:space="preserve">
+    <value>+ Nueva cita</value>
+  </data>
+  <data name="Agenda_Block" xml:space="preserve">
+    <value>Bloquear horario</value>
+  </data>
+  <data name="Agenda_Retry" xml:space="preserve">
+    <value>Reintentar</value>
+  </data>
+  <data name="Agenda_PreviousDay" xml:space="preserve">
+    <value>Día anterior</value>
+  </data>
+  <data name="Agenda_NextDay" xml:space="preserve">
+    <value>Día siguiente</value>
+  </data>
+  <data name="Agenda_Today" xml:space="preserve">
+    <value>Hoy</value>
+  </data>
+  <data name="Agenda_Date" xml:space="preserve">
+    <value>Fecha</value>
+  </data>
+  <data name="Agenda_Branch" xml:space="preserve">
+    <value>Sede</value>
+  </data>
+  <data name="Agenda_DentistFilter" xml:space="preserve">
+    <value>Filtrar por dentista</value>
+  </data>
+  <data name="Agenda_AllDentists" xml:space="preserve">
+    <value>Todos los dentistas</value>
+  </data>
+  <data name="Agenda_HourColumn" xml:space="preserve">
+    <value>Hora</value>
+  </data>
+  <data name="Agenda_Legend" xml:space="preserve">
+    <value>Leyenda de estados</value>
+  </data>
+  <data name="Agenda_NoChair" xml:space="preserve">
+    <value>Sin sillón</value>
+  </data>
+  <data name="Agenda_NoChairs" xml:space="preserve">
+    <value>Esta sede no tiene sillones. Un administrador puede crearlos en Configuración.</value>
+  </data>
+  <data name="Agenda_DentistBlocked" xml:space="preserve">
+    <value>{0} no disponible {1} · {2}</value>
+  </data>
+  <data name="Agenda_CancelledBecause" xml:space="preserve">
+    <value>Motivo: {0}</value>
+  </data>
+  <data name="Agenda_Summary" xml:space="preserve">
+    <value>Resumen del día</value>
+  </data>
+  <data name="Agenda_SummaryCount" xml:space="preserve">
+    <value>{0} citas activas</value>
+  </data>
+  <data name="Agenda_PanelHint" xml:space="preserve">
+    <value>Selecciona una cita para ver sus datos, o haz clic en una franja libre para agendar.</value>
+  </data>
+  <data name="Agenda_AppointmentTitle" xml:space="preserve">
+    <value>Cita {0}</value>
+  </data>
+  <data name="Agenda_PatientAlerts" xml:space="preserve">
+    <value>⚠ {0} alerta(s) médica(s) activa(s): revisa la ficha</value>
+  </data>
+  <data name="Agenda_Time" xml:space="preserve">
+    <value>Horario</value>
+  </data>
+  <data name="Agenda_Dentist" xml:space="preserve">
+    <value>Dentista</value>
+  </data>
+  <data name="Agenda_Location" xml:space="preserve">
+    <value>Ubicación</value>
+  </data>
+  <data name="Agenda_Phone" xml:space="preserve">
+    <value>Teléfono</value>
+  </data>
+  <data name="Agenda_Record" xml:space="preserve">
+    <value>Historia</value>
+  </data>
+  <data name="Agenda_Move" xml:space="preserve">
+    <value>Mover</value>
+  </data>
+  <data name="Agenda_Cancel" xml:space="preserve">
+    <value>Cancelar cita…</value>
+  </data>
+  <data name="Agenda_CancelReason" xml:space="preserve">
+    <value>Motivo de cancelación</value>
+  </data>
+  <data name="Agenda_CancelReasonHint" xml:space="preserve">
+    <value>Queda en la cita y libera el horario.</value>
+  </data>
+  <data name="Agenda_CancelConfirm" xml:space="preserve">
+    <value>Cancelar cita</value>
+  </data>
+  <data name="Agenda_Back" xml:space="preserve">
+    <value>Volver</value>
+  </data>
+  <data name="Agenda_DragHint" xml:space="preserve">
+    <value>Arrastra la cita a otra franja para moverla. Cancelar pide un motivo.</value>
+  </data>
+  <data name="Agenda_NotYours" xml:space="preserve">
+    <value>Solo el dentista de esta cita, recepción o administración pueden cambiarla.</value>
+  </data>
+  <data name="Agenda_NewAppointment" xml:space="preserve">
+    <value>Nueva cita</value>
+  </data>
+  <data name="Agenda_MoveTitle" xml:space="preserve">
+    <value>Mover cita {0}</value>
+  </data>
+  <data name="Agenda_Patient" xml:space="preserve">
+    <value>Paciente</value>
+  </data>
+  <data name="Agenda_PatientSearch" xml:space="preserve">
+    <value>Busca por nombre, cédula o teléfono</value>
+  </data>
+  <data name="Agenda_ChangePatient" xml:space="preserve">
+    <value>Cambiar</value>
+  </data>
+  <data name="Agenda_Chair" xml:space="preserve">
+    <value>Sillón</value>
+  </data>
+  <data name="Agenda_Start" xml:space="preserve">
+    <value>Hora de inicio</value>
+  </data>
+  <data name="Agenda_Duration" xml:space="preserve">
+    <value>Duración</value>
+  </data>
+  <data name="Agenda_Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Agenda_Reason" xml:space="preserve">
+    <value>Motivo de la cita</value>
+  </data>
+  <data name="Agenda_ReasonHint" xml:space="preserve">
+    <value>Ej.: limpieza, evaluación, control</value>
+  </data>
+  <data name="Agenda_Book" xml:space="preserve">
+    <value>Agendar cita</value>
+  </data>
+  <data name="Agenda_MoveConfirm" xml:space="preserve">
+    <value>Mover cita</value>
+  </data>
+  <data name="Agenda_Error_Patient" xml:space="preserve">
+    <value>Elige el paciente.</value>
+  </data>
+  <data name="Agenda_BlockTitle" xml:space="preserve">
+    <value>Bloquear horario</value>
+  </data>
+  <data name="Agenda_BlockWhat" xml:space="preserve">
+    <value>Qué se bloquea</value>
+  </data>
+  <data name="Agenda_BlockBranch" xml:space="preserve">
+    <value>Toda la sede</value>
+  </data>
+  <data name="Agenda_From" xml:space="preserve">
+    <value>Desde</value>
+  </data>
+  <data name="Agenda_To" xml:space="preserve">
+    <value>Hasta</value>
+  </data>
+  <data name="Agenda_BlockReason" xml:space="preserve">
+    <value>Motivo</value>
+  </data>
+  <data name="Agenda_BlockReasonHint" xml:space="preserve">
+    <value>Ej.: mantenimiento, reunión, almuerzo</value>
+  </data>
+  <data name="Agenda_BlockConfirm" xml:space="preserve">
+    <value>Bloquear</value>
+  </data>
+  <data name="Agenda_Unblock" xml:space="preserve">
+    <value>Quitar bloqueo</value>
+  </data>
+  <data name="Agenda_Error_BlockTimes" xml:space="preserve">
+    <value>La hora final va después de la inicial.</value>
+  </data>
+  <data name="Agenda_Error_BlockReason" xml:space="preserve">
+    <value>Escribe el motivo del bloqueo.</value>
+  </data>
+  <data name="Agenda_Error_CancelReason" xml:space="preserve">
+    <value>Escribe el motivo de la cancelación.</value>
+  </data>
+  <data name="Status_Scheduled" xml:space="preserve">
+    <value>Agendada</value>
+  </data>
+  <data name="Status_Confirmed" xml:space="preserve">
+    <value>Confirmada</value>
+  </data>
+  <data name="Status_InWaitingRoom" xml:space="preserve">
+    <value>En sala de espera</value>
+  </data>
+  <data name="Status_InTreatment" xml:space="preserve">
+    <value>En atención</value>
+  </data>
+  <data name="Status_PendingPayment" xml:space="preserve">
+    <value>Por cobrar</value>
+  </data>
+  <data name="Status_Completed" xml:space="preserve">
+    <value>Completada</value>
+  </data>
+  <data name="Status_Cancelled" xml:space="preserve">
+    <value>Cancelada</value>
+  </data>
+  <data name="Status_NoShow" xml:space="preserve">
+    <value>No asistió</value>
+  </data>
+  <data name="Status_Blocked" xml:space="preserve">
+    <value>Bloqueado</value>
+  </data>
+  <data name="SchedulingError_chair_busy" xml:space="preserve">
+    <value>El sillón ya está ocupado en ese horario.</value>
+  </data>
+  <data name="SchedulingError_dentist_busy" xml:space="preserve">
+    <value>El dentista ya tiene otra cita en ese horario.</value>
+  </data>
+  <data name="SchedulingError_patient_busy" xml:space="preserve">
+    <value>El paciente ya tiene otra cita en ese horario.</value>
+  </data>
+  <data name="SchedulingError_slot_blocked" xml:space="preserve">
+    <value>Ese horario está bloqueado.</value>
+  </data>
+  <data name="SchedulingError_outside_working_hours" xml:space="preserve">
+    <value>Ese horario está fuera del horario de trabajo del dentista.</value>
+  </data>
+  <data name="SchedulingError_invalid_time" xml:space="preserve">
+    <value>Revisa la hora: las citas empiezan cada 5 minutos, duran hasta 8 horas, no cruzan la medianoche y no pueden quedar en días pasados.</value>
+  </data>
+  <data name="SchedulingError_invalid_patient" xml:space="preserve">
+    <value>El paciente no existe.</value>
+  </data>
+  <data name="SchedulingError_invalid_branch" xml:space="preserve">
+    <value>La sede no existe.</value>
+  </data>
+  <data name="SchedulingError_invalid_dentist" xml:space="preserve">
+    <value>Elige un dentista activo de la clínica.</value>
+  </data>
+  <data name="SchedulingError_invalid_chair" xml:space="preserve">
+    <value>Elige un sillón activo de esta sede.</value>
+  </data>
+  <data name="SchedulingError_appointment_not_pending" xml:space="preserve">
+    <value>Esta cita ya empezó, terminó o fue cancelada: no se puede mover ni cancelar.</value>
+  </data>
+  <data name="SchedulingError_block_covers_appointments" xml:space="preserve">
+    <value>Hay citas activas en ese horario. Muévelas o cancélalas antes de bloquearlo.</value>
+  </data>
+  <data name="SchedulingError_working_periods_overlap" xml:space="preserve">
+    <value>Los horarios de trabajo se solapan en un mismo día.</value>
+  </data>
+  <data name="SchedulingError_chair_name_taken" xml:space="preserve">
+    <value>Ya hay un sillón con ese nombre en la sede.</value>
+  </data>
+  <data name="SchedulingError_reason_required" xml:space="preserve">
+    <value>Escribe el motivo.</value>
+  </data>
+  <data name="SchedulingError_not_your_appointment" xml:space="preserve">
+    <value>Como dentista solo puedes cambiar tus propias citas y bloqueos.</value>
+  </data>
+  <data name="SchedulingError_not_found" xml:space="preserve">
+    <value>La cita o el bloqueo ya no existe. Recarga la agenda.</value>
+  </data>
+  <data name="Settings_Eyebrow" xml:space="preserve">
+    <value>Administración</value>
+  </data>
+  <data name="Settings_Subtitle" xml:space="preserve">
+    <value>Sillones de cada sede y horario de trabajo de los dentistas.</value>
+  </data>
+  <data name="Settings_Chairs" xml:space="preserve">
+    <value>Sillones</value>
+  </data>
+  <data name="Settings_ChairsHint" xml:space="preserve">
+    <value>Cada sillón es una columna de la agenda. Desactiva uno para ocultarlo sin perder su historial.</value>
+  </data>
+  <data name="Settings_ChairName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Settings_ChairOrder" xml:space="preserve">
+    <value>Orden</value>
+  </data>
+  <data name="Settings_ChairActive" xml:space="preserve">
+    <value>Activo</value>
+  </data>
+  <data name="Settings_Actions" xml:space="preserve">
+    <value>Acciones</value>
+  </data>
+  <data name="Settings_Save" xml:space="preserve">
+    <value>Guardar</value>
+  </data>
+  <data name="Settings_NewChair" xml:space="preserve">
+    <value>Nuevo sillón</value>
+  </data>
+  <data name="Settings_NewChairHint" xml:space="preserve">
+    <value>Ej.: Sillón 04</value>
+  </data>
+  <data name="Settings_AddChair" xml:space="preserve">
+    <value>Añadir sillón</value>
+  </data>
+  <data name="Settings_Hours" xml:space="preserve">
+    <value>Horarios de los dentistas</value>
+  </data>
+  <data name="Settings_HoursHint" xml:space="preserve">
+    <value>Con horario, la agenda solo acepta citas dentro de sus franjas. Sin horario se puede agendar a cualquier hora.</value>
+  </data>
+  <data name="Settings_NoDentists" xml:space="preserve">
+    <value>La clínica no tiene usuarios con el rol Dentista.</value>
+  </data>
+  <data name="Settings_HoursSaved" xml:space="preserve">
+    <value>Horario guardado.</value>
+  </data>
+  <data name="Settings_Day" xml:space="preserve">
+    <value>Día</value>
+  </data>
+  <data name="Settings_RemovePeriod" xml:space="preserve">
+    <value>Quitar franja</value>
+  </data>
+  <data name="Settings_NoHours" xml:space="preserve">
+    <value>Sin horario: se puede agendar a cualquier hora.</value>
+  </data>
+  <data name="Settings_AddPeriod" xml:space="preserve">
+    <value>+ Añadir franja</value>
+  </data>
+  <data name="Settings_SaveHours" xml:space="preserve">
+    <value>Guardar horario</value>
+  </data>
+  <data name="Settings_Error_PeriodTimes" xml:space="preserve">
+    <value>En cada franja la hora final va después de la inicial.</value>
+  </data>
+  <data name="Settings_Error_ChairName" xml:space="preserve">
+    <value>Escribe el nombre del sillón.</value>
+  </data>
+  <data name="Live_Label" xml:space="preserve">
+    <value>En vivo</value>
+  </data>
+  <data name="Live_Hint" xml:space="preserve">
+    <value>Los cambios de otros usuarios aparecen solos.</value>
+  </data>
+  <data name="Lifecycle_WalkIn" xml:space="preserve">
+    <value>Sin cita previa</value>
+  </data>
+  <data name="Lifecycle_Unassigned" xml:space="preserve">
+    <value>Por asignar</value>
+  </data>
+  <data name="Lifecycle_Arrived" xml:space="preserve">
+    <value>Llegada</value>
+  </data>
+  <data name="Lifecycle_NoShowReason" xml:space="preserve">
+    <value>Motivo de la ausencia</value>
+  </data>
+  <data name="Lifecycle_NoShowHint" xml:space="preserve">
+    <value>Queda en la cita. La ausencia libera el horario.</value>
+  </data>
+  <data name="Lifecycle_NoShowConfirm" xml:space="preserve">
+    <value>Marcar como no asistió</value>
+  </data>
+  <data name="Lifecycle_Error_NoShowReason" xml:space="preserve">
+    <value>Escribe el motivo de la ausencia.</value>
+  </data>
+  <data name="Lifecycle_NoShow" xml:space="preserve">
+    <value>No asistió…</value>
+  </data>
+  <data name="Lifecycle_Confirm" xml:space="preserve">
+    <value>Confirmar</value>
+  </data>
+  <data name="Lifecycle_CheckIn" xml:space="preserve">
+    <value>Registrar llegada</value>
+  </data>
+  <data name="Lifecycle_StartTreatment" xml:space="preserve">
+    <value>Pasar a atención →</value>
+  </data>
+  <data name="Lifecycle_Assign" xml:space="preserve">
+    <value>Asignar</value>
+  </data>
+  <data name="Lifecycle_AssignFirst" xml:space="preserve">
+    <value>Para pasar a atención asigna dentista y sillón.</value>
+  </data>
+  <data name="Lifecycle_AssignTitle" xml:space="preserve">
+    <value>Asignar dentista y sillón</value>
+  </data>
+  <data name="Lifecycle_AssignConfirm" xml:space="preserve">
+    <value>Guardar asignación</value>
+  </data>
+  <data name="Lifecycle_ChairHint" xml:space="preserve">
+    <value>Pasar a atención exige sillón asignado.</value>
+  </data>
+  <data name="Lifecycle_ShowHistory" xml:space="preserve">
+    <value>Ver historial</value>
+  </data>
+  <data name="Lifecycle_HideHistory" xml:space="preserve">
+    <value>Ocultar historial</value>
+  </data>
+  <data name="WaitingRoom_Subtitle" xml:space="preserve">
+    <value>Registra las llegadas, con o sin cita, y el paso de pacientes a atención.</value>
+  </data>
+  <data name="WaitingRoom_NewArrival" xml:space="preserve">
+    <value>+ Registrar llegada</value>
+  </data>
+  <data name="WaitingRoom_KpiWaiting" xml:space="preserve">
+    <value>En sala de espera</value>
+  </data>
+  <data name="WaitingRoom_KpiWaitingDetail" xml:space="preserve">
+    <value>{0} con cita · {1} sin cita previa</value>
+  </data>
+  <data name="WaitingRoom_KpiLongest" xml:space="preserve">
+    <value>Mayor tiempo de espera</value>
+  </data>
+  <data name="WaitingRoom_KpiLongestDetail" xml:space="preserve">
+    <value>{0} · desde las {1}</value>
+  </data>
+  <data name="WaitingRoom_KpiTreatment" xml:space="preserve">
+    <value>En atención</value>
+  </data>
+  <data name="WaitingRoom_Tab_Waiting" xml:space="preserve">
+    <value>En sala de espera · {0}</value>
+  </data>
+  <data name="WaitingRoom_Tab_Treatment" xml:space="preserve">
+    <value>En atención · {0}</value>
+  </data>
+  <data name="WaitingRoom_Tab_Upcoming" xml:space="preserve">
+    <value>Próximas citas · {0}</value>
+  </data>
+  <data name="WaitingRoom_Search" xml:space="preserve">
+    <value>Buscar paciente</value>
+  </data>
+  <data name="WaitingRoom_Arrival" xml:space="preserve">
+    <value>Llegada</value>
+  </data>
+  <data name="WaitingRoom_Wait" xml:space="preserve">
+    <value>Espera</value>
+  </data>
+  <data name="WaitingRoom_Appointment" xml:space="preserve">
+    <value>Cita</value>
+  </data>
+  <data name="WaitingRoom_Assignment" xml:space="preserve">
+    <value>Asignación</value>
+  </data>
+  <data name="WaitingRoom_Action" xml:space="preserve">
+    <value>Acción</value>
+  </data>
+  <data name="WaitingRoom_Status" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="WaitingRoom_WalkIn" xml:space="preserve">
+    <value>Sin cita previa</value>
+  </data>
+  <data name="WaitingRoom_CreatedAt" xml:space="preserve">
+    <value>Cita creada {0}</value>
+  </data>
+  <data name="WaitingRoom_Booked" xml:space="preserve">
+    <value>Con cita · {0}</value>
+  </data>
+  <data name="WaitingRoom_ToTreatment" xml:space="preserve">
+    <value>Pasar a atención →</value>
+  </data>
+  <data name="WaitingRoom_AssignChair" xml:space="preserve">
+    <value>Asignar sillón</value>
+  </data>
+  <data name="WaitingRoom_TreatmentStart" xml:space="preserve">
+    <value>Inicio</value>
+  </data>
+  <data name="WaitingRoom_TreatmentTime" xml:space="preserve">
+    <value>En atención</value>
+  </data>
+  <data name="WaitingRoom_Empty_Waiting" xml:space="preserve">
+    <value>No hay pacientes en la sala de espera.</value>
+  </data>
+  <data name="WaitingRoom_Empty_Treatment" xml:space="preserve">
+    <value>Nadie está en atención ahora.</value>
+  </data>
+  <data name="WaitingRoom_Empty_Upcoming" xml:space="preserve">
+    <value>No quedan citas pendientes hoy.</value>
+  </data>
+  <data name="WaitingRoom_Footer_Waiting" xml:space="preserve">
+    <value>En sala de espera: {0}</value>
+  </data>
+  <data name="WaitingRoom_Footer_Treatment" xml:space="preserve">
+    <value>En atención: {0}</value>
+  </data>
+  <data name="WaitingRoom_Footer_Upcoming" xml:space="preserve">
+    <value>Citas por llegar: {0}</value>
+  </data>
+  <data name="WaitingRoom_TimerHint" xml:space="preserve">
+    <value>El cronómetro empieza al registrar la llegada. Pasar a atención exige sillón asignado.</value>
+  </data>
+  <data name="WaitingRoom_Next" xml:space="preserve">
+    <value>Próxima cita · {0}</value>
+  </data>
+  <data name="WaitingRoom_NoMore" xml:space="preserve">
+    <value>Sin próximas citas</value>
+  </data>
+  <data name="WaitingRoom_NoMoreHint" xml:space="preserve">
+    <value>Registra la llegada de pacientes sin cita con el botón de arriba.</value>
+  </data>
+  <data name="WaitingRoom_ArrivalTitle" xml:space="preserve">
+    <value>Registrar llegada</value>
+  </data>
+  <data name="WaitingRoom_ArrivalHint" xml:space="preserve">
+    <value>Busca al paciente y elige cómo llega.</value>
+  </data>
+  <data name="WaitingRoom_ArrivalKind" xml:space="preserve">
+    <value>Cómo llega el paciente</value>
+  </data>
+  <data name="WaitingRoom_WithAppointment" xml:space="preserve">
+    <value>Con cita de hoy</value>
+  </data>
+  <data name="WaitingRoom_TodayAppointment" xml:space="preserve">
+    <value>Cita de hoy</value>
+  </data>
+  <data name="WaitingRoom_VisitReason" xml:space="preserve">
+    <value>Motivo de la visita</value>
+  </data>
+  <data name="WaitingRoom_DentistOptional" xml:space="preserve">
+    <value>Dentista (opcional)</value>
+  </data>
+  <data name="WaitingRoom_AnyDentist" xml:space="preserve">
+    <value>Primer dentista disponible</value>
+  </data>
+  <data name="WaitingRoom_WalkInNote" xml:space="preserve">
+    <value>Se creará una cita a las {0} y quedará En sala de espera. El sillón se asigna después.</value>
+  </data>
+  <data name="SchedulingError_invalid_transition" xml:space="preserve">
+    <value>La cita ya cambió de estado. Recarga para ver su estado actual.</value>
+  </data>
+  <data name="SchedulingError_assignment_required" xml:space="preserve">
+    <value>Asigna dentista y sillón antes de pasar a atención.</value>
+  </data>
+  <data name="SchedulingError_appointment_not_started" xml:space="preserve">
+    <value>Solo puedes marcar «No asistió» después de la hora de la cita.</value>
+  </data>
+  <data name="SchedulingError_not_today" xml:space="preserve">
+    <value>La llegada solo se registra el día de la cita.</value>
+  </data>
+  <data name="Treatment_Eyebrow" xml:space="preserve">
+    <value>CONSULTORIO</value>
+  </data>
+  <data name="Treatment_EyebrowChair" xml:space="preserve">
+    <value>CONSULTORIO · {0}</value>
+  </data>
+  <data name="Treatment_Subtitle" xml:space="preserve">
+    <value>Registra lo realizado durante la consulta y cierra la nota clínica.</value>
+  </data>
+  <data name="Treatment_ListSubtitle" xml:space="preserve">
+    <value>Pacientes en el sillón y notas clínicas del día.</value>
+  </data>
+  <data name="Treatment_InChair" xml:space="preserve">
+    <value>En atención</value>
+  </data>
+  <data name="Treatment_Seen" xml:space="preserve">
+    <value>Atendidos hoy</value>
+  </data>
+  <data name="Treatment_EmptyInChair" xml:space="preserve">
+    <value>No hay pacientes en atención ahora mismo.</value>
+  </data>
+  <data name="Treatment_EmptySeen" xml:space="preserve">
+    <value>Todavía no se ha cerrado ninguna nota hoy.</value>
+  </data>
+  <data name="Treatment_OpenNote" xml:space="preserve">
+    <value>Abrir nota →</value>
+  </data>
+  <data name="Treatment_ViewNote" xml:space="preserve">
+    <value>Ver nota →</value>
+  </data>
+  <data name="Treatment_ExitWithoutClosing" xml:space="preserve">
+    <value>← Salir sin cerrar</value>
+  </data>
+  <data name="Treatment_ExitHint" xml:space="preserve">
+    <value>La cita sigue En atención y el borrador se guarda.</value>
+  </data>
+  <data name="Treatment_BackToList" xml:space="preserve">
+    <value>← Volver a Atención</value>
+  </data>
+  <data name="Treatment_ViewRecord" xml:space="preserve">
+    <value>Ver anamnesis →</value>
+  </data>
+  <data name="Treatment_NoteTitle" xml:space="preserve">
+    <value>Nota clínica</value>
+  </data>
+  <data name="Treatment_NoteHint" xml:space="preserve">
+    <value>Motivo, hallazgos y lo realizado en esta visita.</value>
+  </data>
+  <data name="Treatment_Reason" xml:space="preserve">
+    <value>Motivo de consulta</value>
+  </data>
+  <data name="Treatment_Findings" xml:space="preserve">
+    <value>Hallazgos</value>
+  </data>
+  <data name="Treatment_TreatmentDone" xml:space="preserve">
+    <value>Evolución / tratamiento realizado</value>
+  </data>
+  <data name="Treatment_NotRecorded" xml:space="preserve">
+    <value>Sin registrar</value>
+  </data>
+  <data name="Treatment_DraftSavedAt" xml:space="preserve">
+    <value>Borrador · guardado {0}</value>
+  </data>
+  <data name="Treatment_DraftNew" xml:space="preserve">
+    <value>Borrador sin guardar</value>
+  </data>
+  <data name="Treatment_Unsaved" xml:space="preserve">
+    <value>Cambios sin guardar</value>
+  </data>
+  <data name="Treatment_ClosedAt" xml:space="preserve">
+    <value>Cerrada · {0}</value>
+  </data>
+  <data name="Treatment_ClosedBy" xml:space="preserve">
+    <value>Cerrada el {0} por {1}</value>
+  </data>
+  <data name="Treatment_Procedures" xml:space="preserve">
+    <value>Procedimientos realizados</value>
+  </data>
+  <data name="Treatment_AddProcedure" xml:space="preserve">
+    <value>+ Agregar procedimiento</value>
+  </data>
+  <data name="Treatment_Procedure" xml:space="preserve">
+    <value>Procedimiento</value>
+  </data>
+  <data name="Treatment_PickProcedure" xml:space="preserve">
+    <value>Elige un procedimiento</value>
+  </data>
+  <data name="Treatment_Tooth" xml:space="preserve">
+    <value>Pieza</value>
+  </data>
+  <data name="Treatment_ToothHint" xml:space="preserve">
+    <value>Número FDI (11–48, 51–85). Opcional.</value>
+  </data>
+  <data name="Treatment_Quantity" xml:space="preserve">
+    <value>Cantidad</value>
+  </data>
+  <data name="Treatment_LineStatus" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="Treatment_Done" xml:space="preserve">
+    <value>✓ Realizado</value>
+  </data>
+  <data name="Treatment_Remove" xml:space="preserve">
+    <value>Quitar</value>
+  </data>
+  <data name="Treatment_RemoveLabel" xml:space="preserve">
+    <value>Quitar {0}</value>
+  </data>
+  <data name="Treatment_Add" xml:space="preserve">
+    <value>Agregar</value>
+  </data>
+  <data name="Treatment_NoProcedures" xml:space="preserve">
+    <value>Aún no hay procedimientos en esta nota.</value>
+  </data>
+  <data name="Treatment_NoCharge" xml:space="preserve">
+    <value>Sin cargo</value>
+  </data>
+  <data name="Treatment_NoChargeHint" xml:space="preserve">
+    <value>— cerrar la nota sin procedimientos facturables (p. ej. revisión de cortesía).</value>
+  </data>
+  <data name="Treatment_NoChargeBlocked" xml:space="preserve">
+    <value>Quita los procedimientos para marcar la nota como sin cargo.</value>
+  </data>
+  <data name="Treatment_NoChargeBadge" xml:space="preserve">
+    <value>Sin cargo</value>
+  </data>
+  <data name="Treatment_CloseTitle" xml:space="preserve">
+    <value>Cierre de nota</value>
+  </data>
+  <data name="Treatment_CloseHint" xml:space="preserve">
+    <value>Al cerrar, la cita pasa a {0} y la nota ya no se edita: los cambios se añaden como adendas.</value>
+  </data>
+  <data name="Treatment_SaveDraft" xml:space="preserve">
+    <value>Guardar borrador</value>
+  </data>
+  <data name="Treatment_Close" xml:space="preserve">
+    <value>Cerrar nota</value>
+  </data>
+  <data name="Treatment_CloseConfirm" xml:space="preserve">
+    <value>¿Cerrar la nota? Después solo podrás añadir adendas.</value>
+  </data>
+  <data name="Treatment_CloseYes" xml:space="preserve">
+    <value>Sí, cerrar nota</value>
+  </data>
+  <data name="Treatment_Saved" xml:space="preserve">
+    <value>Borrador guardado.</value>
+  </data>
+  <data name="Treatment_ClosedNotice" xml:space="preserve">
+    <value>Nota cerrada. La cita pasó a Por cobrar.</value>
+  </data>
+  <data name="Treatment_ReadOnly" xml:space="preserve">
+    <value>Solo lectura: la nota la escribe el dentista de la cita.</value>
+  </data>
+  <data name="Treatment_Patient" xml:space="preserve">
+    <value>PACIENTE {0}</value>
+  </data>
+  <data name="Treatment_Appointment" xml:space="preserve">
+    <value>Cita</value>
+  </data>
+  <data name="Treatment_Dentist" xml:space="preserve">
+    <value>Dentista</value>
+  </data>
+  <data name="Treatment_Age" xml:space="preserve">
+    <value>Edad</value>
+  </data>
+  <data name="Treatment_Insurance" xml:space="preserve">
+    <value>Seguro</value>
+  </data>
+  <data name="Treatment_NoInsurance" xml:space="preserve">
+    <value>Sin seguro</value>
+  </data>
+  <data name="Treatment_ChairTime" xml:space="preserve">
+    <value>Tiempo en sillón</value>
+  </data>
+  <data name="Treatment_StartedAt" xml:space="preserve">
+    <value>Inicio de atención: {0}</value>
+  </data>
+  <data name="Treatment_Addenda" xml:space="preserve">
+    <value>Adendas</value>
+  </data>
+  <data name="Treatment_AddendaBeforeClose" xml:space="preserve">
+    <value>Disponibles después de cerrar la nota. Cada adenda guarda autor y hora.</value>
+  </data>
+  <data name="Treatment_AddendaHint" xml:space="preserve">
+    <value>Cada adenda guarda autor y hora; la nota original no cambia.</value>
+  </data>
+  <data name="Treatment_NoAddenda" xml:space="preserve">
+    <value>Sin adendas.</value>
+  </data>
+  <data name="Treatment_AddAddendum" xml:space="preserve">
+    <value>+ Agregar adenda</value>
+  </data>
+  <data name="Treatment_AddendumText" xml:space="preserve">
+    <value>Texto de la adenda</value>
+  </data>
+  <data name="Treatment_SaveAddendum" xml:space="preserve">
+    <value>Guardar adenda</value>
+  </data>
+  <data name="Treatment_AddendumBy" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Treatment_Reload" xml:space="preserve">
+    <value>Recargar</value>
+  </data>
+  <data name="Treatment_NotAvailable" xml:space="preserve">
+    <value>Esta cita no tiene nota clínica. Las notas se escriben mientras la cita está En atención.</value>
+  </data>
+  <data name="Treatment_Error_TreatmentRequired" xml:space="preserve">
+    <value>Escribe la evolución / tratamiento realizado antes de cerrar.</value>
+  </data>
+  <data name="Treatment_Error_ProceduresRequired" xml:space="preserve">
+    <value>Agrega al menos un procedimiento o marca la nota como sin cargo.</value>
+  </data>
+  <data name="Treatment_Error_PickProcedure" xml:space="preserve">
+    <value>Elige un procedimiento.</value>
+  </data>
+  <data name="Treatment_Error_Tooth" xml:space="preserve">
+    <value>Escribe un número de pieza FDI válido (p. ej. 46) o déjalo vacío.</value>
+  </data>
+  <data name="Treatment_Error_Quantity" xml:space="preserve">
+    <value>La cantidad va de 1 a 32.</value>
+  </data>
+  <data name="Treatment_Error_AddendumRequired" xml:space="preserve">
+    <value>Escribe el texto de la adenda.</value>
+  </data>
+  <data name="Treatment_Error_CatalogEmpty" xml:space="preserve">
+    <value>El catálogo no tiene procedimientos activos. Pídele al administrador que los agregue en Configuración.</value>
+  </data>
+  <data name="Treatment_Link" xml:space="preserve">
+    <value>Nota clínica →</value>
+  </data>
+  <data name="Treatment_Action" xml:space="preserve">
+    <value>Nota</value>
+  </data>
+  <data name="ClinicalError_clinical_note_closed" xml:space="preserve">
+    <value>La nota ya está cerrada. Añade una adenda para corregirla.</value>
+  </data>
+  <data name="ClinicalError_clinical_note_outdated" xml:space="preserve">
+    <value>La nota cambió en otra pestaña o equipo. Recarga para ver la versión actual.</value>
+  </data>
+  <data name="ClinicalError_clinical_note_not_closed" xml:space="preserve">
+    <value>Las adendas se añaden después de cerrar la nota.</value>
+  </data>
+  <data name="ClinicalError_treatment_required" xml:space="preserve">
+    <value>Escribe la evolución / tratamiento realizado antes de cerrar.</value>
+  </data>
+  <data name="ClinicalError_procedures_required" xml:space="preserve">
+    <value>Agrega al menos un procedimiento o marca la nota como sin cargo.</value>
+  </data>
+  <data name="ClinicalError_no_charge_with_procedures" xml:space="preserve">
+    <value>Una nota sin cargo no lleva procedimientos.</value>
+  </data>
+  <data name="ClinicalError_invalid_procedure" xml:space="preserve">
+    <value>Uno de los procedimientos ya no está disponible en el catálogo.</value>
+  </data>
+  <data name="ClinicalError_invalid_tooth" xml:space="preserve">
+    <value>El número de pieza no es válido (notación FDI).</value>
+  </data>
+  <data name="ClinicalError_appointment_not_in_treatment" xml:space="preserve">
+    <value>La cita ya no está En atención; la nota no se puede editar.</value>
+  </data>
+  <data name="ClinicalError_procedure_code_taken" xml:space="preserve">
+    <value>Ya existe un procedimiento con ese código.</value>
+  </data>
+  <data name="Catalog_Title" xml:space="preserve">
+    <value>Catálogo de procedimientos</value>
+  </data>
+  <data name="Catalog_Hint" xml:space="preserve">
+    <value>Lo que el dentista registra en la nota clínica. El precio se copia a la nota al guardarla.</value>
+  </data>
+  <data name="Catalog_Code" xml:space="preserve">
+    <value>Código</value>
+  </data>
+  <data name="Catalog_Name" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Catalog_Price" xml:space="preserve">
+    <value>Precio</value>
+  </data>
+  <data name="Catalog_Active" xml:space="preserve">
+    <value>Activo</value>
+  </data>
+  <data name="Catalog_Inactive" xml:space="preserve">
+    <value>Inactivo</value>
+  </data>
+  <data name="Catalog_Edit" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="Catalog_New" xml:space="preserve">
+    <value>+ Nuevo procedimiento</value>
+  </data>
+  <data name="Catalog_NewTitle" xml:space="preserve">
+    <value>Nuevo procedimiento</value>
+  </data>
+  <data name="Catalog_EditTitle" xml:space="preserve">
+    <value>Editar {0}</value>
+  </data>
+  <data name="Catalog_Save" xml:space="preserve">
+    <value>Guardar procedimiento</value>
+  </data>
+  <data name="Catalog_Empty" xml:space="preserve">
+    <value>Todavía no hay procedimientos.</value>
+  </data>
+  <data name="Catalog_Saved" xml:space="preserve">
+    <value>Procedimiento guardado.</value>
+  </data>
+  <data name="Catalog_Error_Code" xml:space="preserve">
+    <value>Escribe un código (hasta 20 caracteres).</value>
+  </data>
+  <data name="Catalog_Error_Name" xml:space="preserve">
+    <value>Escribe el nombre del procedimiento.</value>
+  </data>
+  <data name="Catalog_Error_Price" xml:space="preserve">
+    <value>El precio va de 0 a 10,000,000 con hasta dos decimales.</value>
+  </data>
+  <data name="Evolution_Title" xml:space="preserve">
+    <value>Evolución clínica</value>
+  </data>
+  <data name="Evolution_Hint" xml:space="preserve">
+    <value>Notas clínicas de cada visita, la más reciente primero.</value>
+  </data>
+  <data name="Evolution_Empty" xml:space="preserve">
+    <value>Todavía no hay notas clínicas.</value>
+  </data>
+  <data name="Evolution_Visit" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Evolution_Draft" xml:space="preserve">
+    <value>Borrador</value>
+  </data>
+  <data name="Evolution_Closed" xml:space="preserve">
+    <value>Cerrada</value>
+  </data>
+  <data name="Evolution_Addenda" xml:space="preserve">
+    <value>{0} adenda(s)</value>
+  </data>
+  <data name="Evolution_LoadError" xml:space="preserve">
+    <value>No se pudieron cargar las notas clínicas.</value>
+  </data>
 </root>

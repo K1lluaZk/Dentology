@@ -1,0 +1,10 @@
+@* Dentist and chair of an appointment, or "Por asignar" / "Sin sillón". *@
+@inject IStringLocalizer<SharedResource> L
+
+<div class="@(Appointment.DentistId is null ? "unassigned" : null)">@(Appointment.DentistName ?? L["Lifecycle_Unassigned"])</div>
+<div class="muted">@(Appointment.ChairName ?? L["Agenda_NoChair"])</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public AppointmentDto Appointment { get; set; } = null!;
+}

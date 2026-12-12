@@ -108,8 +108,8 @@ These rules go into the repo's `AGENTS.md` and `CLAUDE.md` on day 1:
 
 | Library | Purpose | Why not hand-roll it | Rejected alternative |
 |---|---|---|---|
-| **Stateless** | Appointment state machine | Transitions and guards declared in one place, easy to test and to diagram | Manual `switch`: logic gets scattered and rules get bypassed |
-| **Hangfire** (SQL Server storage) | 24h reminders, automatic No-Show, low-stock alerts | Retries, persistence and dashboard built in | `BackgroundService`: you'd have to build retries and persistence |
+| ~~**Stateless**~~ *(not used — Sprint 5 uses a tested transition table, see decisions.md 2026-12-12)* | Appointment state machine | Transitions and guards declared in one place, easy to test and to diagram | Manual `switch`: logic gets scattered and rules get bypassed |
+| **Hangfire** (SQL Server storage) *(not added yet — No-Show is manual since Sprint 5)* | 24h reminders, automatic No-Show, low-stock alerts | Retries, persistence and dashboard built in | `BackgroundService`: you'd have to build retries and persistence |
 | **QuestPDF** | Quotes, receipts, prescriptions, consent forms | Code-first PDFs with consistent layout | HTML → PDF: fragile and heavy. *Verify Community license terms* |
 | **Moq** (tests only) | Repository mocks in Application tests | Standard with xUnit | Hand-written fakes everywhere |
 | **Testcontainers** (tests only) | Real SQL Server in integration tests | Tests real migrations and queries | EF InMemory: doesn't behave like SQL Server |
@@ -118,7 +118,8 @@ These rules go into the repo's `AGENTS.md` and `CLAUDE.md` on day 1:
 
 | Library | Purpose | Why | Rejected alternative |
 |---|---|---|---|
-| **Syncfusion Blazor** (Scheduler + grids, inputs, dialogs) | Multi-chair / multi-dentist calendar and general UI | Resource views (chairs), drag & drop, blocked slots: weeks of work saved; one library for all UI. *Verify Community license terms* | MudBlazor (free) has no resource scheduler; building one is too costly |
+| ~~**Syncfusion Blazor**~~ *(not used — Sprint 4 built its own day view, see decisions.md 2026-12-12)* | Multi-chair / multi-dentist calendar and general UI | Resource views (chairs), drag & drop, blocked slots: weeks of work saved; one library for all UI. *Verify Community license terms* | MudBlazor (free) has no resource scheduler; building one is too costly |
+| **Microsoft.AspNetCore.SignalR.Client** | Live agenda and waiting room (`ScheduleHub`); also used by the API integration tests | Official client of the SignalR server we already run | Polling the agenda: slower than 2 s or wasteful |
 | **bUnit** (tests only) | Razor component tests | Standard for Blazor; runs with xUnit | Testing components only through Selenium: slow and brittle |
 
 **Built-in, no extra library needed:** routing (`@page`), forms and validation (`EditForm` + DataAnnotations on the shared DTOs), HTTP (`HttpClient` typed clients with a JWT `DelegatingHandler`), localization (`IStringLocalizer` + `.resx`), auth state (`AuthenticationStateProvider`). Three.js (STL viewer) is the only JS, via JS interop, justified when added in Phase 3.

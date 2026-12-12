@@ -1,0 +1,173 @@
+@* Configuración: the clinic's procedure catalog (Admin). The price is copied into a note when the dentist saves it. *@
+@inject IStringLocalizer<SharedResource> L
+@inject IClinicalApi Api
+
+<section class="card catalog" aria-labelledby="catalog-title">
+    <div class="catalog-head">
+        <h2 id="catalog-title">@L["Catalog_Title"]</h2>
+        @if (_form is null && _procedures is not null)
+        {
+            <button type="button" class="btn" @onclick="() => Edit(null)">@L["Catalog_New"]</button>
+        }
+    </div>
+    <p class="muted">@L["Catalog_Hint"]</p>
+
+    @if (_error is not null)
+    {
+        <div class="alert alert-error" role="alert">@_error</div>
+    }
+    else if (_saved)
+    {
+        <div class="alert-success" role="status">@L["Catalog_Saved"]</div>
+    }
+
+    @if (_form is not null)
+    {
+        <form class="catalog-form" @onsubmit="SaveAsync" novalidate>
+            <h3>@(_editingId is null ? L["Catalog_NewTitle"] : L["Catalog_EditTitle", _form.Code])</h3>
+            <FormField Label="@L["Catalog_Code"]" Required="true" Error="@_errors.GetValueOrDefault("code")">
+                <input class="code-input" maxlength="20" @bind="_form.Code" />
+            </FormField>
+            <FormField Label="@L["Catalog_Name"]" Required="true" Error="@_errors.GetValueOrDefault("name")">
+                <input maxlength="120" @bind="_form.Name" />
+            </FormField>
+            <FormField Label="@L["Catalog_Price"]" Required="true" Error="@_errors.GetValueOrDefault("price")">
+                <input class="price-input" type="number" min="0" step="0.01" @bind="_form.Price" />
+            </FormField>
+            <label class="active-check">
+                <input type="checkbox" @bind="_form.IsActive" />
+                @L["Catalog_Active"]
+            </label>
+            <div class="form-buttons">
+                <button type="button" class="btn" @onclick="() => _form = null">@L["Common_Cancel"]</button>
+                <button type="submit" class="btn btn-primary" disabled="@_busy">@L["Catalog_Save"]</button>
+            </div>
+        </form>
+    }
+
+    @if (_procedures is null)
+    {
+        <p class="muted">@L["Common_Loading"]</p>
+    }
+    else if (_procedures.Count == 0)
+    {
+        <p class="muted">@L["Catalog_Empty"]</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>@L["Catalog_Code"]</th>
+                        <th>@L["Catalog_Name"]</th>
+                        <th class="number">@L["Catalog_Price"]</th>
+                        <th>@L["WaitingRoom_Status"]</th>
+                        <th><span class="visually-hidden">@L["Settings_Actions"]</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var procedure in _procedures)
+                    {
+                        <tr class="@(procedure.IsActive ? null : "inactive")">
+                            <td class="code">@procedure.Code</td>
+                            <td>@procedure.Name</td>
+                            <td class="number">@Money(procedure.Price)</td>
+                            <td>@(procedure.IsActive ? L["Catalog_Active"] : L["Catalog_Inactive"])</td>
+                            <td class="row-action">
+                                <button type="button" class="btn btn-small" aria-label="@L["Catalog_EditTitle", procedure.Code]" @onclick="() => Edit(procedure)">@L["Catalog_Edit"]</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@code {
+    private List<ProcedureDto>? _procedures;
+    private SaveProcedureRequest? _form;
+    private Guid? _editingId;
+    private Dictionary<string, string> _errors = [];
+    private string? _error;
+    private bool _saved;
+    private bool _busy;
+
+    /// <summary>"RD$ 3,500.00".</summary>
+    public static string Money(decimal amount) => "RD$ " + amount.ToString("#,##0.00", System.Globalization.CultureInfo.InvariantCulture);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Api.GetProceduresAsync(includeInactive: true);
+        if (result.Error is { } error)
+        {
+            _error = error.IsNetwork ? L["Common_NetworkError"] : L["Common_LoadError"];
+            _procedures = [];
+            return;
+        }
+
+        _procedures = result.Value!;
+    }
+
+    private void Edit(ProcedureDto? procedure)
+    {
+        _editingId = procedure?.Id;
+        _form = new SaveProcedureRequest
+        {
+            Code = procedure?.Code ?? string.Empty,
+            Name = procedure?.Name ?? string.Empty,
+            Price = procedure?.Price ?? 0,
+            IsActive = procedure?.IsActive ?? true,
+        };
+        _errors = [];
+        _error = null;
+        _saved = false;
+    }
+
+    private async Task SaveAsync()
+    {
+        _errors = [];
+        _saved = false;
+        _error = null;
+        if (string.IsNullOrWhiteSpace(_form!.Code) || _form.Code.Trim().Length > 20)
+        {
+            _errors["code"] = L["Catalog_Error_Code"];
+        }
+
+        if (string.IsNullOrWhiteSpace(_form.Name))
+        {
+            _errors["name"] = L["Catalog_Error_Name"];
+        }
+
+        if (_form.Price is < 0 or > 10_000_000 || decimal.Round(_form.Price, 2) != _form.Price)
+        {
+            _errors["price"] = L["Catalog_Error_Price"];
+        }
+
+        if (_errors.Count > 0 || _busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = _editingId is { } id ? await Api.UpdateProcedureAsync(id, _form) : await Api.CreateProcedureAsync(_form);
+            if (result.Error is { } error)
+            {
+                _error = ClinicalErrors.Text(L, error);
+                return;
+            }
+
+            var saved = result.Value!;
+            _procedures = [.. _procedures!.Where(p => p.Id != saved.Id).Append(saved).OrderBy(p => p.Code, StringComparer.Ordinal)];
+            _form = null;
+            _saved = true;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

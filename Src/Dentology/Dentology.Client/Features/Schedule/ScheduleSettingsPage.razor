@@ -1,0 +1,330 @@
+@page "/configuracion"
+@attribute [Authorize(Roles = Roles.Admin)]
+@inject IStringLocalizer<SharedResource> L
+@inject ISchedulingApi Api
+
+<PageTitle>@L["Nav_Settings"] · @L["AppName"]</PageTitle>
+
+<PageHeader Eyebrow="@L["Settings_Eyebrow"]" Title="@L["Nav_Settings"]" Subtitle="@L["Settings_Subtitle"]" />
+
+@if (_loadError is not null)
+{
+    <div class="alert alert-error" role="alert">@_loadError</div>
+}
+else if (_branches is null)
+{
+    <p class="muted">@L["Common_Loading"]</p>
+}
+else
+{
+    <div class="settings-grid">
+        <section class="card" aria-labelledby="chairs-title">
+            <h2 id="chairs-title">@L["Settings_Chairs"]</h2>
+            <p class="muted">@L["Settings_ChairsHint"]</p>
+            @if (_chairError is not null)
+            {
+                <div class="alert alert-error" role="alert">@_chairError</div>
+            }
+            <table class="data-table chairs">
+                <thead>
+                    <tr>
+                        <th>@L["Settings_ChairName"]</th>
+                        @if (_branches.Count > 1)
+                        {
+                            <th>@L["Agenda_Branch"]</th>
+                        }
+                        <th>@L["Settings_ChairOrder"]</th>
+                        <th>@L["Settings_ChairActive"]</th>
+                        <th><span class="visually-hidden">@L["Settings_Actions"]</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var chair in _chairs)
+                    {
+                        <tr>
+                            <td><input aria-label="@L["Settings_ChairName"]" maxlength="50" @bind="chair.Name" /></td>
+                            @if (_branches.Count > 1)
+                            {
+                                <td>@BranchName(chair.BranchId)</td>
+                            }
+                            <td><input aria-label="@L["Settings_ChairOrder"]" type="number" min="0" max="999" class="order" @bind="chair.SortOrder" /></td>
+                            <td><input aria-label="@L["Settings_ChairActive"]" type="checkbox" @bind="chair.IsActive" /></td>
+                            <td><button type="button" class="btn btn-small" disabled="@_busy" @onclick="() => SaveChairAsync(chair)">@L["Settings_Save"]</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <form class="add-chair" @onsubmit="AddChairAsync" novalidate>
+                @if (_branches.Count > 1)
+                {
+                    <select aria-label="@L["Agenda_Branch"]" @bind="_newChairBranch">
+                        @foreach (var branch in _branches)
+                        {
+                            <option value="@branch.Id">@branch.Name</option>
+                        }
+                    </select>
+                }
+                <input aria-label="@L["Settings_NewChair"]" placeholder="@L["Settings_NewChairHint"]" maxlength="50" @bind="_newChairName" />
+                <button type="submit" class="btn" disabled="@_busy">@L["Settings_AddChair"]</button>
+            </form>
+        </section>
+
+        <section class="card" aria-labelledby="hours-title">
+            <h2 id="hours-title">@L["Settings_Hours"]</h2>
+            <p class="muted">@L["Settings_HoursHint"]</p>
+            @if (_dentists.Count == 0)
+            {
+                <p class="muted">@L["Settings_NoDentists"]</p>
+            }
+            else
+            {
+                <label class="dentist-picker">
+                    <span>@L["Agenda_Dentist"]</span>
+                    <select value="@_dentistId" @onchange="OnDentistPicked">
+                        @foreach (var dentist in _dentists)
+                        {
+                            <option value="@dentist.Id">@dentist.FullName</option>
+                        }
+                    </select>
+                </label>
+                @if (_hoursError is not null)
+                {
+                    <div class="alert alert-error" role="alert">@_hoursError</div>
+                }
+                @if (_hoursSaved)
+                {
+                    <div class="alert alert-success" role="status">@L["Settings_HoursSaved"]</div>
+                }
+                <ul class="periods">
+                    @foreach (var period in _periods)
+                    {
+                        <li>
+                            <select aria-label="@L["Settings_Day"]" @bind="period.Day">
+                                @foreach (var day in Week)
+                                {
+                                    <option value="@day">@DayName(day)</option>
+                                }
+                            </select>
+                            @if (_branches.Count > 1)
+                            {
+                                <select aria-label="@L["Agenda_Branch"]" @bind="period.BranchId">
+                                    @foreach (var branch in _branches)
+                                    {
+                                        <option value="@branch.Id">@branch.Name</option>
+                                    }
+                                </select>
+                            }
+                            <input aria-label="@L["Agenda_From"]" type="time" step="900" @bind="period.Start" />
+                            <span aria-hidden="true">–</span>
+                            <input aria-label="@L["Agenda_To"]" type="time" step="900" @bind="period.End" />
+                            <button type="button" class="btn btn-small" aria-label="@L["Settings_RemovePeriod"]" @onclick="() => _periods.Remove(period)">✕</button>
+                        </li>
+                    }
+                </ul>
+                @if (_periods.Count == 0)
+                {
+                    <p class="muted">@L["Settings_NoHours"]</p>
+                }
+                <div class="form-buttons">
+                    <button type="button" class="btn" @onclick="AddPeriod">@L["Settings_AddPeriod"]</button>
+                    <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="SaveHoursAsync">@L["Settings_SaveHours"]</button>
+                </div>
+            }
+        </section>
+
+        <ProcedureCatalogCard />
+    </div>
+}
+
+@code {
+    private static readonly DayOfWeek[] Week =
+        [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
+
+    private sealed class ChairRow(ChairDto chair)
+    {
+        public Guid Id { get; } = chair.Id;
+
+        public Guid BranchId { get; } = chair.BranchId;
+
+        public string Name { get; set; } = chair.Name;
+
+        public int SortOrder { get; set; } = chair.SortOrder;
+
+        public bool IsActive { get; set; } = chair.IsActive;
+    }
+
+    private sealed class PeriodRow
+    {
+        public DayOfWeek Day { get; set; }
+
+        public Guid BranchId { get; set; }
+
+        public TimeOnly Start { get; set; }
+
+        public TimeOnly End { get; set; }
+    }
+
+    private List<Contracts.Dtos.Branches.BranchDto>? _branches;
+    private List<ChairRow> _chairs = [];
+    private List<DentistDto> _dentists = [];
+    private List<PeriodRow> _periods = [];
+    private Guid _dentistId;
+    private Guid _newChairBranch;
+    private string _newChairName = string.Empty;
+    private string? _loadError;
+    private string? _chairError;
+    private string? _hoursError;
+    private bool _hoursSaved;
+    private bool _busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var branches = await Api.GetBranchesAsync();
+        var chairs = await Api.GetChairsAsync();
+        var dentists = await Api.GetDentistsAsync();
+        if ((branches.Error ?? chairs.Error ?? dentists.Error) is { } error)
+        {
+            _loadError = error.IsNetwork ? L["Common_NetworkError"] : L["Common_LoadError"];
+            return;
+        }
+
+        _branches = branches.Value!;
+        _chairs = [.. chairs.Value!.Select(c => new ChairRow(c))];
+        _dentists = dentists.Value!;
+        _newChairBranch = _branches.FirstOrDefault()?.Id ?? Guid.Empty;
+        ShowDentist(_dentists.FirstOrDefault());
+    }
+
+    private string BranchName(Guid id) => _branches?.FirstOrDefault(b => b.Id == id)?.Name ?? string.Empty;
+
+    private static string DayName(DayOfWeek day)
+        => LocalizationSetup.UiCulture.DateTimeFormat.GetDayName(day) is var name && name.Length > 0
+            ? char.ToUpper(name[0], LocalizationSetup.UiCulture) + name[1..]
+            : name;
+
+    private void ShowDentist(DentistDto? dentist)
+    {
+        _hoursError = null;
+        _hoursSaved = false;
+        if (dentist is null)
+        {
+            return;
+        }
+
+        _dentistId = dentist.Id;
+        _periods = [.. dentist.WorkingPeriods.Select(p => new PeriodRow { Day = p.DayOfWeek, BranchId = p.BranchId, Start = p.Start, End = p.End })];
+    }
+
+    private void OnDentistPicked(ChangeEventArgs e)
+    {
+        if (Guid.TryParse(e.Value?.ToString(), out var id))
+        {
+            ShowDentist(_dentists.FirstOrDefault(d => d.Id == id));
+        }
+    }
+
+    private void AddPeriod()
+    {
+        var last = _periods.LastOrDefault();
+        _periods.Add(new PeriodRow
+        {
+            Day = last is null ? DayOfWeek.Monday : Week[(Array.IndexOf(Week, last.Day) + 1) % Week.Length],
+            BranchId = last?.BranchId ?? _branches!.First().Id,
+            Start = last?.Start ?? new TimeOnly(8, 0),
+            End = last?.End ?? new TimeOnly(17, 0),
+        });
+        _hoursSaved = false;
+    }
+
+    private async Task SaveHoursAsync()
+    {
+        _hoursError = _periods.Any(p => p.End <= p.Start) ? L["Settings_Error_PeriodTimes"].Value : null;
+        _hoursSaved = false;
+        if (_hoursError is not null || _busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = await Api.SaveWorkingPeriodsAsync(_dentistId, new SaveWorkingPeriodsRequest
+            {
+                Periods = [.. _periods.Select(p => new WorkingPeriodDto(p.BranchId, p.Day, p.Start, p.End))],
+            });
+            if (result.Error is { } error)
+            {
+                _hoursError = SchedulingErrors.Text(L, error);
+                return;
+            }
+
+            var index = _dentists.FindIndex(d => d.Id == _dentistId);
+            _dentists[index] = result.Value!;
+            ShowDentist(result.Value);
+            _hoursSaved = true;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task SaveChairAsync(ChairRow chair)
+    {
+        _chairError = string.IsNullOrWhiteSpace(chair.Name) ? L["Settings_Error_ChairName"].Value : null;
+        if (_chairError is not null || _busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = await Api.UpdateChairAsync(chair.Id, new SaveChairRequest
+            {
+                BranchId = chair.BranchId,
+                Name = chair.Name.Trim(),
+                SortOrder = chair.SortOrder,
+                IsActive = chair.IsActive,
+            });
+            _chairError = result.Error is { } error ? SchedulingErrors.Text(L, error) : null;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task AddChairAsync()
+    {
+        _chairError = string.IsNullOrWhiteSpace(_newChairName) ? L["Settings_Error_ChairName"].Value : null;
+        if (_chairError is not null || _busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = await Api.CreateChairAsync(new SaveChairRequest
+            {
+                BranchId = _newChairBranch,
+                Name = _newChairName.Trim(),
+                SortOrder = _chairs.Count == 0 ? 1 : _chairs.Max(c => c.SortOrder) + 1,
+                IsActive = true,
+            });
+            if (result.Error is { } error)
+            {
+                _chairError = SchedulingErrors.Text(L, error);
+                return;
+            }
+
+            _chairs.Add(new ChairRow(result.Value!));
+            _newChairName = string.Empty;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

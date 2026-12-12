@@ -1,7 +1,10 @@
 using System.Globalization;
 using Dentology.Client;
+using Dentology.Client.Features.Clinical;
 using Dentology.Client.Features.Patients;
+using Dentology.Client.Features.Schedule;
 using Dentology.Client.Shared.Auth;
+using Dentology.Contracts.Dtos.Scheduling;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
@@ -29,5 +32,10 @@ builder.Services.AddScoped<ISessionService>(sp => sp.GetRequiredService<JwtAuthe
 
 builder.Services.AddScoped<IPatientsApi, PatientsApi>();
 builder.Services.AddScoped<IMedicalRecordsApi, MedicalRecordsApi>();
+builder.Services.AddScoped<ISchedulingApi, SchedulingApi>();
+builder.Services.AddScoped<IClinicalApi, ClinicalApi>();
+builder.Services.AddScoped<IScheduleLiveUpdates>(sp => new ScheduleLiveUpdates(
+    sp.GetRequiredService<ISessionService>(),
+    new Uri(new Uri(apiBaseUrl), ScheduleHubContract.Path.TrimStart('/'))));
 
 await builder.Build().RunAsync();

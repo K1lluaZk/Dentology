@@ -1,5 +1,7 @@
+using Dentology.Domain.Clinical;
 using Dentology.Domain.Patients;
 using Dentology.Domain.Repository;
+using Dentology.Domain.Scheduling;
 using Dentology.Infrastructure.Repositories;
 using Dentology.Infrastructure.Security;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,6 +18,8 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IClinicRepository, ClinicRepository>();
         services.AddScoped<IPatientRepository, PatientRepository>();
         services.AddScoped<IMedicalRecordRepository, MedicalRecordRepository>();
+        services.AddScoped<ISchedulingRepository, SchedulingRepository>();
+        services.AddScoped<IClinicalRepository, ClinicalRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
