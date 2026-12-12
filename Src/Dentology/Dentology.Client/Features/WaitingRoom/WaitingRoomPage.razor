@@ -165,6 +165,10 @@ else
                                     <th>@L["WaitingRoom_TreatmentStart"]</th>
                                     <th>@L["WaitingRoom_TreatmentTime"]</th>
                                     <th>@L["WaitingRoom_Assignment"]</th>
+                                    @if (CanViewNotes)
+                                    {
+                                        <th><span class="visually-hidden">@L["Treatment_Action"]</span></th>
+                                    }
                                 </tr>
                             </thead>
                             <tbody>
@@ -175,6 +179,10 @@ else
                                         <td>@Time(appointment.TreatmentStartedAt)</td>
                                         <td>@L["Agenda_Minutes", WaitingRoomLayout.TreatmentMinutes(appointment, CurrentTime)]</td>
                                         <td><AssignmentCell Appointment="appointment" /></td>
+                                        @if (CanViewNotes)
+                                        {
+                                            <td class="row-action"><a class="btn btn-small" href="@($"atencion/{appointment.Id}")">@L["Treatment_Link"]</a></td>
+                                        }
                                     </tr>
                                 }
                             </tbody>
@@ -303,6 +311,8 @@ else
         : $"{L["Agenda_Eyebrow"]} · {_agenda.Date.ToString("dddd d MMM yyyy", LocalizationSetup.UiCulture).ToUpper(LocalizationSetup.UiCulture)}";
 
     private bool CanRegister => _user?.Can(Permissions.ScheduleManage) == true;
+
+    private bool CanViewNotes => _user?.Can(Permissions.ClinicalRecordsView) == true;
 
     private Guid? MyDentistId => _user?.IsInRole(Roles.Dentist) == true && Guid.TryParse(_user.FindFirst("sub")?.Value, out var id) ? id : null;
 

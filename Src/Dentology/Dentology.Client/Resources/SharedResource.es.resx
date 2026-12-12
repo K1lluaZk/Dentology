@@ -1098,4 +1098,343 @@
   <data name="SchedulingError_not_today" xml:space="preserve">
     <value>La llegada solo se registra el día de la cita.</value>
   </data>
+  <data name="Treatment_Eyebrow" xml:space="preserve">
+    <value>CONSULTORIO</value>
+  </data>
+  <data name="Treatment_EyebrowChair" xml:space="preserve">
+    <value>CONSULTORIO · {0}</value>
+  </data>
+  <data name="Treatment_Subtitle" xml:space="preserve">
+    <value>Registra lo realizado durante la consulta y cierra la nota clínica.</value>
+  </data>
+  <data name="Treatment_ListSubtitle" xml:space="preserve">
+    <value>Pacientes en el sillón y notas clínicas del día.</value>
+  </data>
+  <data name="Treatment_InChair" xml:space="preserve">
+    <value>En atención</value>
+  </data>
+  <data name="Treatment_Seen" xml:space="preserve">
+    <value>Atendidos hoy</value>
+  </data>
+  <data name="Treatment_EmptyInChair" xml:space="preserve">
+    <value>No hay pacientes en atención ahora mismo.</value>
+  </data>
+  <data name="Treatment_EmptySeen" xml:space="preserve">
+    <value>Todavía no se ha cerrado ninguna nota hoy.</value>
+  </data>
+  <data name="Treatment_OpenNote" xml:space="preserve">
+    <value>Abrir nota →</value>
+  </data>
+  <data name="Treatment_ViewNote" xml:space="preserve">
+    <value>Ver nota →</value>
+  </data>
+  <data name="Treatment_ExitWithoutClosing" xml:space="preserve">
+    <value>← Salir sin cerrar</value>
+  </data>
+  <data name="Treatment_ExitHint" xml:space="preserve">
+    <value>La cita sigue En atención y el borrador se guarda.</value>
+  </data>
+  <data name="Treatment_BackToList" xml:space="preserve">
+    <value>← Volver a Atención</value>
+  </data>
+  <data name="Treatment_ViewRecord" xml:space="preserve">
+    <value>Ver anamnesis →</value>
+  </data>
+  <data name="Treatment_NoteTitle" xml:space="preserve">
+    <value>Nota clínica</value>
+  </data>
+  <data name="Treatment_NoteHint" xml:space="preserve">
+    <value>Motivo, hallazgos y lo realizado en esta visita.</value>
+  </data>
+  <data name="Treatment_Reason" xml:space="preserve">
+    <value>Motivo de consulta</value>
+  </data>
+  <data name="Treatment_Findings" xml:space="preserve">
+    <value>Hallazgos</value>
+  </data>
+  <data name="Treatment_TreatmentDone" xml:space="preserve">
+    <value>Evolución / tratamiento realizado</value>
+  </data>
+  <data name="Treatment_NotRecorded" xml:space="preserve">
+    <value>Sin registrar</value>
+  </data>
+  <data name="Treatment_DraftSavedAt" xml:space="preserve">
+    <value>Borrador · guardado {0}</value>
+  </data>
+  <data name="Treatment_DraftNew" xml:space="preserve">
+    <value>Borrador sin guardar</value>
+  </data>
+  <data name="Treatment_Unsaved" xml:space="preserve">
+    <value>Cambios sin guardar</value>
+  </data>
+  <data name="Treatment_ClosedAt" xml:space="preserve">
+    <value>Cerrada · {0}</value>
+  </data>
+  <data name="Treatment_ClosedBy" xml:space="preserve">
+    <value>Cerrada el {0} por {1}</value>
+  </data>
+  <data name="Treatment_Procedures" xml:space="preserve">
+    <value>Procedimientos realizados</value>
+  </data>
+  <data name="Treatment_AddProcedure" xml:space="preserve">
+    <value>+ Agregar procedimiento</value>
+  </data>
+  <data name="Treatment_Procedure" xml:space="preserve">
+    <value>Procedimiento</value>
+  </data>
+  <data name="Treatment_PickProcedure" xml:space="preserve">
+    <value>Elige un procedimiento</value>
+  </data>
+  <data name="Treatment_Tooth" xml:space="preserve">
+    <value>Pieza</value>
+  </data>
+  <data name="Treatment_ToothHint" xml:space="preserve">
+    <value>Número FDI (11–48, 51–85). Opcional.</value>
+  </data>
+  <data name="Treatment_Quantity" xml:space="preserve">
+    <value>Cantidad</value>
+  </data>
+  <data name="Treatment_LineStatus" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="Treatment_Done" xml:space="preserve">
+    <value>✓ Realizado</value>
+  </data>
+  <data name="Treatment_Remove" xml:space="preserve">
+    <value>Quitar</value>
+  </data>
+  <data name="Treatment_RemoveLabel" xml:space="preserve">
+    <value>Quitar {0}</value>
+  </data>
+  <data name="Treatment_Add" xml:space="preserve">
+    <value>Agregar</value>
+  </data>
+  <data name="Treatment_NoProcedures" xml:space="preserve">
+    <value>Aún no hay procedimientos en esta nota.</value>
+  </data>
+  <data name="Treatment_NoCharge" xml:space="preserve">
+    <value>Sin cargo</value>
+  </data>
+  <data name="Treatment_NoChargeHint" xml:space="preserve">
+    <value>— cerrar la nota sin procedimientos facturables (p. ej. revisión de cortesía).</value>
+  </data>
+  <data name="Treatment_NoChargeBlocked" xml:space="preserve">
+    <value>Quita los procedimientos para marcar la nota como sin cargo.</value>
+  </data>
+  <data name="Treatment_NoChargeBadge" xml:space="preserve">
+    <value>Sin cargo</value>
+  </data>
+  <data name="Treatment_CloseTitle" xml:space="preserve">
+    <value>Cierre de nota</value>
+  </data>
+  <data name="Treatment_CloseHint" xml:space="preserve">
+    <value>Al cerrar, la cita pasa a {0} y la nota ya no se edita: los cambios se añaden como adendas.</value>
+  </data>
+  <data name="Treatment_SaveDraft" xml:space="preserve">
+    <value>Guardar borrador</value>
+  </data>
+  <data name="Treatment_Close" xml:space="preserve">
+    <value>Cerrar nota</value>
+  </data>
+  <data name="Treatment_CloseConfirm" xml:space="preserve">
+    <value>¿Cerrar la nota? Después solo podrás añadir adendas.</value>
+  </data>
+  <data name="Treatment_CloseYes" xml:space="preserve">
+    <value>Sí, cerrar nota</value>
+  </data>
+  <data name="Treatment_Saved" xml:space="preserve">
+    <value>Borrador guardado.</value>
+  </data>
+  <data name="Treatment_ClosedNotice" xml:space="preserve">
+    <value>Nota cerrada. La cita pasó a Por cobrar.</value>
+  </data>
+  <data name="Treatment_ReadOnly" xml:space="preserve">
+    <value>Solo lectura: la nota la escribe el dentista de la cita.</value>
+  </data>
+  <data name="Treatment_Patient" xml:space="preserve">
+    <value>PACIENTE {0}</value>
+  </data>
+  <data name="Treatment_Appointment" xml:space="preserve">
+    <value>Cita</value>
+  </data>
+  <data name="Treatment_Dentist" xml:space="preserve">
+    <value>Dentista</value>
+  </data>
+  <data name="Treatment_Age" xml:space="preserve">
+    <value>Edad</value>
+  </data>
+  <data name="Treatment_Insurance" xml:space="preserve">
+    <value>Seguro</value>
+  </data>
+  <data name="Treatment_NoInsurance" xml:space="preserve">
+    <value>Sin seguro</value>
+  </data>
+  <data name="Treatment_ChairTime" xml:space="preserve">
+    <value>Tiempo en sillón</value>
+  </data>
+  <data name="Treatment_StartedAt" xml:space="preserve">
+    <value>Inicio de atención: {0}</value>
+  </data>
+  <data name="Treatment_Addenda" xml:space="preserve">
+    <value>Adendas</value>
+  </data>
+  <data name="Treatment_AddendaBeforeClose" xml:space="preserve">
+    <value>Disponibles después de cerrar la nota. Cada adenda guarda autor y hora.</value>
+  </data>
+  <data name="Treatment_AddendaHint" xml:space="preserve">
+    <value>Cada adenda guarda autor y hora; la nota original no cambia.</value>
+  </data>
+  <data name="Treatment_NoAddenda" xml:space="preserve">
+    <value>Sin adendas.</value>
+  </data>
+  <data name="Treatment_AddAddendum" xml:space="preserve">
+    <value>+ Agregar adenda</value>
+  </data>
+  <data name="Treatment_AddendumText" xml:space="preserve">
+    <value>Texto de la adenda</value>
+  </data>
+  <data name="Treatment_SaveAddendum" xml:space="preserve">
+    <value>Guardar adenda</value>
+  </data>
+  <data name="Treatment_AddendumBy" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Treatment_Reload" xml:space="preserve">
+    <value>Recargar</value>
+  </data>
+  <data name="Treatment_NotAvailable" xml:space="preserve">
+    <value>Esta cita no tiene nota clínica. Las notas se escriben mientras la cita está En atención.</value>
+  </data>
+  <data name="Treatment_Error_TreatmentRequired" xml:space="preserve">
+    <value>Escribe la evolución / tratamiento realizado antes de cerrar.</value>
+  </data>
+  <data name="Treatment_Error_ProceduresRequired" xml:space="preserve">
+    <value>Agrega al menos un procedimiento o marca la nota como sin cargo.</value>
+  </data>
+  <data name="Treatment_Error_PickProcedure" xml:space="preserve">
+    <value>Elige un procedimiento.</value>
+  </data>
+  <data name="Treatment_Error_Tooth" xml:space="preserve">
+    <value>Escribe un número de pieza FDI válido (p. ej. 46) o déjalo vacío.</value>
+  </data>
+  <data name="Treatment_Error_Quantity" xml:space="preserve">
+    <value>La cantidad va de 1 a 32.</value>
+  </data>
+  <data name="Treatment_Error_AddendumRequired" xml:space="preserve">
+    <value>Escribe el texto de la adenda.</value>
+  </data>
+  <data name="Treatment_Error_CatalogEmpty" xml:space="preserve">
+    <value>El catálogo no tiene procedimientos activos. Pídele al administrador que los agregue en Configuración.</value>
+  </data>
+  <data name="Treatment_Link" xml:space="preserve">
+    <value>Nota clínica →</value>
+  </data>
+  <data name="Treatment_Action" xml:space="preserve">
+    <value>Nota</value>
+  </data>
+  <data name="ClinicalError_clinical_note_closed" xml:space="preserve">
+    <value>La nota ya está cerrada. Añade una adenda para corregirla.</value>
+  </data>
+  <data name="ClinicalError_clinical_note_outdated" xml:space="preserve">
+    <value>La nota cambió en otra pestaña o equipo. Recarga para ver la versión actual.</value>
+  </data>
+  <data name="ClinicalError_clinical_note_not_closed" xml:space="preserve">
+    <value>Las adendas se añaden después de cerrar la nota.</value>
+  </data>
+  <data name="ClinicalError_treatment_required" xml:space="preserve">
+    <value>Escribe la evolución / tratamiento realizado antes de cerrar.</value>
+  </data>
+  <data name="ClinicalError_procedures_required" xml:space="preserve">
+    <value>Agrega al menos un procedimiento o marca la nota como sin cargo.</value>
+  </data>
+  <data name="ClinicalError_no_charge_with_procedures" xml:space="preserve">
+    <value>Una nota sin cargo no lleva procedimientos.</value>
+  </data>
+  <data name="ClinicalError_invalid_procedure" xml:space="preserve">
+    <value>Uno de los procedimientos ya no está disponible en el catálogo.</value>
+  </data>
+  <data name="ClinicalError_invalid_tooth" xml:space="preserve">
+    <value>El número de pieza no es válido (notación FDI).</value>
+  </data>
+  <data name="ClinicalError_appointment_not_in_treatment" xml:space="preserve">
+    <value>La cita ya no está En atención; la nota no se puede editar.</value>
+  </data>
+  <data name="ClinicalError_procedure_code_taken" xml:space="preserve">
+    <value>Ya existe un procedimiento con ese código.</value>
+  </data>
+  <data name="Catalog_Title" xml:space="preserve">
+    <value>Catálogo de procedimientos</value>
+  </data>
+  <data name="Catalog_Hint" xml:space="preserve">
+    <value>Lo que el dentista registra en la nota clínica. El precio se copia a la nota al guardarla.</value>
+  </data>
+  <data name="Catalog_Code" xml:space="preserve">
+    <value>Código</value>
+  </data>
+  <data name="Catalog_Name" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Catalog_Price" xml:space="preserve">
+    <value>Precio</value>
+  </data>
+  <data name="Catalog_Active" xml:space="preserve">
+    <value>Activo</value>
+  </data>
+  <data name="Catalog_Inactive" xml:space="preserve">
+    <value>Inactivo</value>
+  </data>
+  <data name="Catalog_Edit" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="Catalog_New" xml:space="preserve">
+    <value>+ Nuevo procedimiento</value>
+  </data>
+  <data name="Catalog_NewTitle" xml:space="preserve">
+    <value>Nuevo procedimiento</value>
+  </data>
+  <data name="Catalog_EditTitle" xml:space="preserve">
+    <value>Editar {0}</value>
+  </data>
+  <data name="Catalog_Save" xml:space="preserve">
+    <value>Guardar procedimiento</value>
+  </data>
+  <data name="Catalog_Empty" xml:space="preserve">
+    <value>Todavía no hay procedimientos.</value>
+  </data>
+  <data name="Catalog_Saved" xml:space="preserve">
+    <value>Procedimiento guardado.</value>
+  </data>
+  <data name="Catalog_Error_Code" xml:space="preserve">
+    <value>Escribe un código (hasta 20 caracteres).</value>
+  </data>
+  <data name="Catalog_Error_Name" xml:space="preserve">
+    <value>Escribe el nombre del procedimiento.</value>
+  </data>
+  <data name="Catalog_Error_Price" xml:space="preserve">
+    <value>El precio va de 0 a 10,000,000 con hasta dos decimales.</value>
+  </data>
+  <data name="Evolution_Title" xml:space="preserve">
+    <value>Evolución clínica</value>
+  </data>
+  <data name="Evolution_Hint" xml:space="preserve">
+    <value>Notas clínicas de cada visita, la más reciente primero.</value>
+  </data>
+  <data name="Evolution_Empty" xml:space="preserve">
+    <value>Todavía no hay notas clínicas.</value>
+  </data>
+  <data name="Evolution_Visit" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Evolution_Draft" xml:space="preserve">
+    <value>Borrador</value>
+  </data>
+  <data name="Evolution_Closed" xml:space="preserve">
+    <value>Cerrada</value>
+  </data>
+  <data name="Evolution_Addenda" xml:space="preserve">
+    <value>{0} adenda(s)</value>
+  </data>
+  <data name="Evolution_LoadError" xml:space="preserve">
+    <value>No se pudieron cargar las notas clínicas.</value>
+  </data>
 </root>

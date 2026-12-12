@@ -17,10 +17,13 @@ public class PatientDetailPageTests : SpanishTestContext
         new PatientInsuranceDto(Guid.NewGuid(), "ARS Demo Plus", "POL-123", new DateTime(2026, 1, 10, 12, 0, 0, DateTimeKind.Utc)),
         new DateTime(2025, 6, 1, 12, 0, 0, DateTimeKind.Utc));
 
+    private readonly Clinical.FakeClinicalApi _clinical = new();
+
     public PatientDetailPageTests()
     {
         Services.AddSingleton<IPatientsApi>(_api);
         Services.AddSingleton<IMedicalRecordsApi>(_records);
+        Services.AddSingleton<Dentology.Client.Features.Clinical.IClinicalApi>(_clinical);
         _api.Records[_patient.Id] = _patient;
     }
 

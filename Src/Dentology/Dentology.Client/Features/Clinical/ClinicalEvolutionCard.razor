@@ -1,0 +1,73 @@
+@* Patient record: the clinical note of each visit, newest first, with a link to the full note. *@
+@inject IStringLocalizer<SharedResource> L
+@inject IClinicalApi Api
+
+<section class="card evolution" aria-labelledby="evolution-title">
+    <h2 id="evolution-title">@L["Evolution_Title"]</h2>
+    <p class="muted">@L["Evolution_Hint"]</p>
+    @if (_error is not null)
+    {
+        <div class="alert alert-error" role="alert">@_error</div>
+    }
+    else if (_notes is null)
+    {
+        <p class="muted">@L["Common_Loading"]</p>
+    }
+    else if (_notes.Count == 0)
+    {
+        <p class="muted">@L["Evolution_Empty"]</p>
+    }
+    else
+    {
+        <ol class="visits">
+            @foreach (var note in _notes)
+            {
+                <li>
+                    <div class="visit-head">
+                        <span class="visit-date">@L["Evolution_Visit", Formatting.Date(DateOnly.FromDateTime(note.AppointmentStart)), note.AppointmentNumber]</span>
+                        <span class="note-badge @(note.Status == "Closed" ? "closed" : null)">@(note.Status == "Closed" ? L["Evolution_Closed"] : L["Evolution_Draft"])</span>
+                    </div>
+                    <div class="muted">@note.DentistName</div>
+                    @if (note.TreatmentDone is not null)
+                    {
+                        <p>@note.TreatmentDone</p>
+                    }
+                    @if (note.Procedures.Count > 0)
+                    {
+                        <div class="visit-lines">@string.Join(" · ", note.Procedures.Select(Describe))</div>
+                    }
+                    else if (note.NoCharge)
+                    {
+                        <div class="visit-lines">@L["Treatment_NoChargeBadge"]</div>
+                    }
+                    <div class="visit-foot">
+                        @if (note.Addenda.Count > 0)
+                        {
+                            <span class="muted">@L["Evolution_Addenda", note.Addenda.Count]</span>
+                        }
+                        <a href="@($"atencion/{note.AppointmentId}")">@L["Treatment_ViewNote"]</a>
+                    </div>
+                </li>
+            }
+        </ol>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public Guid PatientId { get; set; }
+
+    private List<ClinicalNoteDto>? _notes;
+    private string? _error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var result = await Api.GetPatientNotesAsync(PatientId);
+        _error = result.Error is null ? null : L["Evolution_LoadError"].Value;
+        _notes = result.Value;
+    }
+
+    private static string Describe(NoteProcedureDto line)
+        => line.Name + (line.Tooth is { } tooth ? $" ({tooth.ToString(System.Globalization.CultureInfo.InvariantCulture)})" : null)
+            + (line.Quantity > 1 ? $" ×{line.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)}" : null);
+}

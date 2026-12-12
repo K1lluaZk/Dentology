@@ -1,0 +1,38 @@
+.treatment-lists {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.treatment-list {
+    padding: 0;
+    overflow: hidden;
+}
+
+h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 14px 16px;
+    font-size: 16px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.count {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    background: #f3f4f7;
+    border-radius: 999px;
+    padding: 1px 8px;
+}
+
+.treatment-list > p {
+    margin: 0;
+    padding: 16px;
+}
+
+.row-action {
+    text-align: right;
+}

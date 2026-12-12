@@ -10,6 +10,8 @@ public interface ISchedulingApi
 {
     Task<ApiResult<AgendaDto>> GetAgendaAsync(DateOnly? date, Guid? branchId, CancellationToken cancellationToken = default);
 
+    Task<ApiResult<AppointmentDto>> GetAppointmentAsync(Guid id, CancellationToken cancellationToken = default);
+
     Task<ApiResult<AppointmentDto>> CreateAppointmentAsync(CreateAppointmentRequest request, CancellationToken cancellationToken = default);
 
     Task<ApiResult<AppointmentDto>> RescheduleAsync(Guid id, RescheduleAppointmentRequest request, CancellationToken cancellationToken = default);
@@ -66,6 +68,9 @@ public sealed class SchedulingApi(HttpClient http, ISessionService session) : Ap
 
         return GetAsync<AgendaDto>(parameters.Count == 0 ? "api/agenda" : $"api/agenda?{string.Join('&', parameters)}", cancellationToken);
     }
+
+    public Task<ApiResult<AppointmentDto>> GetAppointmentAsync(Guid id, CancellationToken cancellationToken = default)
+        => GetAsync<AppointmentDto>($"api/appointments/{id}", cancellationToken);
 
     public Task<ApiResult<AppointmentDto>> CreateAppointmentAsync(CreateAppointmentRequest request, CancellationToken cancellationToken = default)
         => PostAsync<AppointmentDto>("api/appointments", request, cancellationToken);

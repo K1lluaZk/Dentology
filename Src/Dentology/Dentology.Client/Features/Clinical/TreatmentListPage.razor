@@ -1,0 +1,131 @@
+@page "/atencion"
+@attribute [Authorize(Roles = Roles.Dentist + "," + Roles.Assistant + "," + Roles.Admin)]
+@implements IDisposable
+@inject IStringLocalizer<SharedResource> L
+@inject ISchedulingApi Api
+@inject IScheduleLiveUpdates Live
+
+<PageTitle>@L["Nav_Treatment"] · @L["AppName"]</PageTitle>
+
+<PageHeader Eyebrow="@L["Treatment_Eyebrow"]" Title="@L["Nav_Treatment"]" Subtitle="@L["Treatment_ListSubtitle"]">
+    <Actions>
+        @if (_agenda is not null)
+        {
+            <LiveBadge IsLive="Live.IsLive" />
+        }
+    </Actions>
+</PageHeader>
+
+@if (_loadError is not null)
+{
+    <div class="alert alert-error" role="alert">@_loadError</div>
+}
+else if (_agenda is null)
+{
+    <p class="muted">@L["Common_Loading"]</p>
+}
+else
+{
+    <div class="treatment-lists">
+        @foreach (var (title, list, empty, link) in Sections)
+        {
+            <section class="card treatment-list" aria-label="@title">
+                <h2>@title <span class="count">@list.Count</span></h2>
+                @if (list.Count == 0)
+                {
+                    <p class="muted">@empty</p>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>@L["Agenda_Patient"]</th>
+                                    <th>@L["Agenda_Time"]</th>
+                                    <th>@L["WaitingRoom_Assignment"]</th>
+                                    <th>@L["WaitingRoom_Status"]</th>
+                                    <th><span class="visually-hidden">@L["Treatment_Action"]</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var appointment in list)
+                                {
+                                    <tr>
+                                        <td><PatientCell Appointment="appointment" /></td>
+                                        <td>@AgendaLayout.Range(appointment.Start, appointment.End)</td>
+                                        <td><AssignmentCell Appointment="appointment" /></td>
+                                        <td><span class="status-badge @AgendaLayout.StatusClass(appointment.Status)">@L["Status_" + appointment.Status]</span></td>
+                                        <td class="row-action"><a class="btn btn-small @(appointment.Status == "InTreatment" ? "btn-primary" : null)" href="@($"atencion/{appointment.Id}")">@link</a></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+        }
+    </div>
+}
+
+@code {
+    private System.Security.Claims.ClaimsPrincipal? _user;
+    private AgendaDto? _agenda;
+    private List<AppointmentDto> _inChair = [];
+    private List<AppointmentDto> _seen = [];
+    private string? _loadError;
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private Guid? MyDentistId => _user?.IsInRole(Roles.Dentist) == true && Guid.TryParse(_user.FindFirst("sub")?.Value, out var id) ? id : null;
+
+    private IEnumerable<(string Title, List<AppointmentDto> List, string Empty, string Link)> Sections =>
+    [
+        (L["Treatment_InChair"], _inChair, L["Treatment_EmptyInChair"], L["Treatment_OpenNote"]),
+        (L["Treatment_Seen"], _seen, L["Treatment_EmptySeen"], L["Treatment_ViewNote"]),
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _user = AuthenticationState is null ? null : (await AuthenticationState).User;
+        Live.Changed += OnLiveChangedAsync;
+        Live.LiveChanged += OnLiveStateChanged;
+        await LoadAsync();
+    }
+
+    public void Dispose()
+    {
+        Live.Changed -= OnLiveChangedAsync;
+        Live.LiveChanged -= OnLiveStateChanged;
+    }
+
+    /// <summary>Today's appointments at the user's branch; a dentist sees only their own.</summary>
+    private async Task LoadAsync()
+    {
+        _loadError = null;
+        var result = await Api.GetAgendaAsync(null, _agenda?.BranchId);
+        if (result.Error is { } error)
+        {
+            _loadError = error.IsNetwork ? L["Common_NetworkError"] : L["Common_LoadError"];
+            return;
+        }
+
+        _agenda = result.Value!;
+        var mine = _agenda.Appointments.Where(a => MyDentistId is not { } me || a.DentistId == me).ToList();
+        _inChair = [.. mine.Where(a => a.Status == "InTreatment").OrderBy(a => a.TreatmentStartedAt ?? a.Start)];
+        _seen = [.. mine.Where(a => a.Status is "PendingPayment" or "Completed").OrderByDescending(a => a.Start)];
+        await Live.WatchBranchAsync(_agenda.BranchId);
+    }
+
+    private Task OnLiveChangedAsync(ScheduleChangedMessage message)
+        => message.Date == _agenda?.Date
+            ? InvokeAsync(async () =>
+            {
+                await LoadAsync();
+                StateHasChanged();
+            })
+            : Task.CompletedTask;
+
+    private void OnLiveStateChanged() => InvokeAsync(StateHasChanged);
+}

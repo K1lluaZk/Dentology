@@ -304,4 +304,18 @@ public class AgendaPageTests : SpanishTestContext
 
     private static AngleSharp.Dom.IElement Button(IRenderedComponent<AgendaPage> cut, string text)
         => cut.FindAll("button").First(b => b.TextContent.Trim() == text);
+
+    [Theory]
+    [InlineData(Roles.Assistant, 1)]
+    [InlineData(Roles.Receptionist, 0)]
+    public void PanelOfAVisitInTreatment_LinksToTheNote_ForClinicalRoles(string role, int links)
+    {
+        var camila = _api.Agenda.Appointments[0] with { Status = "InTreatment" };
+        _api.Agenda = _api.Agenda with { Appointments = [camila, .. _api.Agenda.Appointments.Skip(1)] };
+        var cut = RenderAs(role);
+
+        cut.InvokeAsync(() => cut.FindAll(".slot.appointment").First(e => e.TextContent.Contains("Camila Vargas", StringComparison.Ordinal)).Click());
+
+        Assert.Equal(links, cut.FindAll($"a.note-link[href='atencion/{camila.Id}']").Count);
+    }
 }

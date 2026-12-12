@@ -364,6 +364,10 @@ a.panel-patient:hover {
     justify-content: center;
 }
 
+.note-link {
+    justify-content: center;
+}
+
 .panel-hint {
     margin: 0;
     font-size: 12px;

@@ -1,0 +1,334 @@
+using System.Net;
+using System.Security.Claims;
+using Bunit;
+using Dentology.Client.Features.Clinical;
+using Dentology.Client.Features.Patients;
+using Dentology.Client.Features.Schedule;
+using Dentology.Client.Tests.Features.Patients;
+using Dentology.Client.Tests.Features.Schedule;
+using Dentology.Contracts.Auth;
+using Dentology.Contracts.Dtos.Clinical;
+using Dentology.Contracts.Dtos.Patients;
+using Dentology.Contracts.Dtos.Scheduling;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Dentology.Client.Tests.Features.Clinical;
+
+/// <summary>Camila is in treatment with Dra. Ana Gómez in Sillón 02 since 10:02; the branch's clock reads 10:20.</summary>
+public class TreatmentPageTests : SpanishTestContext
+{
+    private readonly FakeSchedulingApi _scheduling = new();
+    private readonly FakeClinicalApi _clinical = new();
+    private readonly FakeMedicalRecordsApi _records = new();
+    private readonly FakePatientsApi _patients = new();
+    private readonly FrozenClock _clock = new();
+    private readonly AppointmentDto _camila;
+
+    public TreatmentPageTests()
+    {
+        _camila = FakeSchedulingApi.Appointment("Camila Vargas", FakeSchedulingApi.Ana, FakeSchedulingApi.Chair2, 10, 60, "InTreatment") with
+        {
+            PatientRecordNumber = "HC-0184",
+            TreatmentStartedAt = FakeSchedulingApi.At(10, 2),
+        };
+        _scheduling.Agenda = FakeSchedulingApi.Day([_camila], []);
+        _clinical.Note = FakeClinicalApi.EmptyDraft(_camila.Id, _camila.PatientId, FakeSchedulingApi.Ana, FakeSchedulingApi.At(10, 20));
+        _records.Alerts.Add(FakeMedicalRecordsApi.Alert("Alergia a la penicilina", AlertSeverities.Severe));
+        _patients.Records[_camila.PatientId] = new PatientDto(
+            _camila.PatientId, "HC-0184", "Camila", "Vargas", "Camila Vargas", null, new DateOnly(1992, 3, 14), 34, "Female", null, null, null, null,
+            new PatientInsuranceDto(Guid.NewGuid(), "ARS Demo Plus", null, DateTime.UtcNow), DateTime.UtcNow);
+        Services.AddSingleton<ISchedulingApi>(_scheduling);
+        Services.AddSingleton<IClinicalApi>(_clinical);
+        Services.AddSingleton<IMedicalRecordsApi>(_records);
+        Services.AddSingleton<IPatientsApi>(_patients);
+        Services.AddSingleton<TimeProvider>(_clock);
+    }
+
+    private IRenderedComponent<TreatmentPage> RenderAs(string role, Guid? userId = null)
+    {
+        var auth = AddAuthorization();
+        auth.SetAuthorized("Usuario").SetRoles(role);
+        if (userId is { } id)
+        {
+            auth.SetClaims(new Claim("sub", id.ToString()));
+        }
+
+        return Render<TreatmentPage>(p => p.Add(x => x.AppointmentId, _camila.Id));
+    }
+
+    private IRenderedComponent<TreatmentPage> RenderAsAna() => RenderAs(Roles.Dentist, FakeSchedulingApi.Ana);
+
+    private static void Click(IRenderedComponent<TreatmentPage> cut, string text)
+        => cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent.Trim() == text).Click());
+
+    private static void AddResin(IRenderedComponent<TreatmentPage> cut, string tooth = "46")
+    {
+        Click(cut, "+ Agregar procedimiento");
+        cut.InvokeAsync(() => cut.Find(".add-line select").Change(FakeClinicalApi.Resin.Id.ToString()));
+        cut.InvokeAsync(() => cut.Find(".add-line input.short").Change(tooth));
+        cut.InvokeAsync(() => cut.Find(".add-line").Submit());
+    }
+
+    private static void WriteTreatment(IRenderedComponent<TreatmentPage> cut, string text)
+        => cut.InvokeAsync(() => cut.FindAll("textarea")[2].Input(text));
+
+    [Fact]
+    public void Dentist_SeesTheVisit_AlertsAndChairTime()
+    {
+        var cut = RenderAsAna();
+
+        Assert.Equal("CONSULTORIO · SILLÓN 02", cut.Find(".eyebrow").TextContent.Trim());
+        Assert.Contains("Alergia a la penicilina", cut.Find(".medical-banner").TextContent, StringComparison.Ordinal);
+        Assert.Equal("Borrador sin guardar", cut.Find(".note-state").TextContent);
+        Assert.Equal(3, cut.FindAll("textarea").Count);
+        Assert.Equal("18:00", cut.Find(".timer-value").TextContent);
+        Assert.Equal("Inicio de atención: 10:02", cut.Find(".timer-hint").TextContent);
+        var side = cut.Find(".treatment-side").TextContent;
+        Assert.Contains("PACIENTE HC-0184", side, StringComparison.Ordinal);
+        Assert.Contains("34 años", side, StringComparison.Ordinal);
+        Assert.Contains("ARS Demo Plus", side, StringComparison.Ordinal);
+        Assert.Contains("Disponibles después de cerrar la nota", side, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ChairTime_Runs_OnTheBranchClock()
+    {
+        var cut = RenderAsAna();
+
+        _clock.Advance(TimeSpan.FromMinutes(45) + TimeSpan.FromSeconds(7));
+
+        cut.WaitForAssertion(() => Assert.Equal("1:03:07", cut.Find(".timer-value").TextContent));
+    }
+
+    [Fact]
+    public void AddingAProcedure_ThenSaving_SendsTheLines()
+    {
+        var cut = RenderAsAna();
+
+        AddResin(cut);
+        cut.InvokeAsync(() => cut.FindAll("textarea")[0].Input("Molestia al masticar"));
+
+        Assert.Equal("Cambios sin guardar", cut.Find(".note-state").TextContent);
+        var row = Assert.Single(cut.FindAll(".lines tbody tr"));
+        Assert.Contains("Restauración con resina", row.TextContent, StringComparison.Ordinal);
+        Assert.Contains("46", row.TextContent, StringComparison.Ordinal);
+        Assert.Contains("✓ Realizado", row.TextContent, StringComparison.Ordinal);
+
+        Click(cut, "Guardar borrador");
+
+        var saved = Assert.Single(_clinical.Saves);
+        Assert.Equal(0, saved.BaseVersion);
+        Assert.Equal("Molestia al masticar", saved.Reason);
+        Assert.Null(saved.TreatmentDone);
+        var line = Assert.Single(saved.Procedures);
+        Assert.Equal((FakeClinicalApi.Resin.Id, 46, 1), (line.ProcedureId, line.Tooth, line.Quantity));
+        Assert.Equal("Borrador · guardado 10:20", cut.Find(".note-state").TextContent);
+        Assert.Equal("Borrador guardado.", cut.Find(".alert-success").TextContent);
+    }
+
+    [Fact]
+    public void OnlyActiveProcedures_AreOffered()
+    {
+        var cut = RenderAsAna();
+
+        Click(cut, "+ Agregar procedimiento");
+
+        var options = cut.FindAll(".add-line option").Select(o => o.TextContent).ToList();
+        Assert.Equal(["Elige un procedimiento", "PRO-01 · Limpieza y profilaxis", "RES-01 · Restauración con resina"], options);
+    }
+
+    [Theory]
+    [InlineData("19")]
+    [InlineData("90")]
+    [InlineData("pieza")]
+    public void AnInvalidTooth_IsRefused(string tooth)
+    {
+        var cut = RenderAsAna();
+
+        AddResin(cut, tooth);
+
+        Assert.Contains("número de pieza FDI válido", cut.Find(".add-line").TextContent, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll(".lines tbody tr"));
+    }
+
+    [Fact]
+    public void AddingWithoutPickingAProcedure_IsRefused()
+    {
+        var cut = RenderAsAna();
+
+        Click(cut, "+ Agregar procedimiento");
+        cut.InvokeAsync(() => cut.Find(".add-line").Submit());
+
+        Assert.Contains("Elige un procedimiento.", cut.Find(".add-line").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RemovingALine_IsSavedAsAnEmptyList()
+    {
+        _clinical.Note = _clinical.Note! with
+        {
+            Id = Guid.NewGuid(),
+            Version = 3,
+            SavedAt = FakeSchedulingApi.At(10, 17),
+            Procedures = [new NoteProcedureDto(FakeClinicalApi.Resin.Id, "RES-01", "Restauración con resina", 46, 1, 3500m, 3500m)],
+        };
+        var cut = RenderAsAna();
+        Assert.Equal("Borrador · guardado 10:17", cut.Find(".note-state").TextContent);
+        Assert.True(cut.Find(".no-charge input").HasAttribute("disabled"));
+
+        Click(cut, "Quitar");
+        Click(cut, "Guardar borrador");
+
+        var saved = Assert.Single(_clinical.Saves);
+        Assert.Equal(3, saved.BaseVersion);
+        Assert.Empty(saved.Procedures);
+    }
+
+    [Fact]
+    public void Closing_WithoutTheTreatment_IsRefusedHere()
+    {
+        var cut = RenderAsAna();
+
+        AddResin(cut);
+        Click(cut, "Cerrar nota");
+
+        Assert.Equal("Escribe la evolución / tratamiento realizado antes de cerrar.", cut.Find(".alert-error").TextContent.Trim());
+        Assert.Empty(_clinical.Saves);
+        Assert.Empty(_clinical.Closes);
+    }
+
+    [Fact]
+    public void Closing_WithoutProceduresOrNoCharge_IsRefusedHere()
+    {
+        var cut = RenderAsAna();
+
+        WriteTreatment(cut, "Revisión");
+        Click(cut, "Cerrar nota");
+
+        Assert.Equal("Agrega al menos un procedimiento o marca la nota como sin cargo.", cut.Find(".alert-error").TextContent.Trim());
+        Assert.Empty(_clinical.Closes);
+    }
+
+    [Fact]
+    public void Closing_SavesTheDraft_AsksToConfirm_ThenSendsToBilling()
+    {
+        var cut = RenderAsAna();
+        WriteTreatment(cut, "Revisión de cortesía");
+        cut.InvokeAsync(() => cut.Find(".no-charge input").Change(true));
+
+        Click(cut, "Cerrar nota");
+        Assert.Contains("Después solo podrás añadir adendas", cut.Find(".confirm").TextContent, StringComparison.Ordinal);
+        Assert.Empty(_clinical.Closes);
+        Click(cut, "Sí, cerrar nota");
+
+        var saved = Assert.Single(_clinical.Saves);
+        Assert.True(saved.NoCharge);
+        Assert.Equal(1, Assert.Single(_clinical.Closes).Version);
+        Assert.Equal("Nota cerrada. La cita pasó a Por cobrar.", cut.Find(".alert-success").TextContent);
+        Assert.Equal("Por cobrar", cut.Find(".treatment-side .status-badge").TextContent);
+        Assert.Equal("Cerrada · 10:20", cut.Find(".note-state").TextContent);
+        Assert.Empty(cut.FindAll("textarea"));
+        Assert.Empty(cut.FindAll(".timer-value"));
+        Assert.Contains("Revisión de cortesía", cut.Find(".note-text").TextContent, StringComparison.Ordinal);
+        Assert.Single(cut.FindAll("button"), b => b.TextContent == "+ Agregar adenda");
+    }
+
+    [Fact]
+    public void AStaleVersion_SaysSo_AndOffersToReload()
+    {
+        var cut = RenderAsAna();
+        _clinical.Error = FakeClinicalApi.Problem(HttpStatusCode.Conflict, "clinical_note_outdated");
+
+        WriteTreatment(cut, "Algo");
+        Click(cut, "Guardar borrador");
+
+        var alert = cut.Find(".alert-error");
+        Assert.Contains("La nota cambió en otra pestaña", alert.TextContent, StringComparison.Ordinal);
+        _clinical.Error = null;
+        _clinical.Note = _clinical.Note! with { Id = Guid.NewGuid(), Version = 2, TreatmentDone = "Guardado en otra pestaña" };
+        Click(cut, "Recargar");
+
+        Assert.Equal("Guardado en otra pestaña", cut.FindAll("textarea")[2].GetAttribute("value"));
+        Assert.Empty(cut.FindAll(".alert-error"));
+    }
+
+    [Fact]
+    public void ExitWithoutClosing_SavesTheDraft_AndGoesBackToTheList()
+    {
+        var cut = RenderAsAna();
+        var navigation = Services.GetRequiredService<NavigationManager>();
+
+        WriteTreatment(cut, "Pendiente de terminar");
+        Click(cut, "← Salir sin cerrar");
+
+        Assert.Equal("Pendiente de terminar", Assert.Single(_clinical.Saves).TreatmentDone);
+        Assert.EndsWith("/atencion", navigation.Uri, StringComparison.Ordinal);
+        Assert.Empty(_clinical.Closes);
+    }
+
+    [Theory]
+    [InlineData(Roles.Assistant)]
+    [InlineData(Roles.Admin)]
+    public void OtherClinicalRoles_ReadOnly(string role)
+    {
+        _clinical.Note = _clinical.Note! with { Id = Guid.NewGuid(), Version = 1, TreatmentDone = "Resina en 46" };
+
+        var cut = RenderAs(role, Guid.NewGuid());
+
+        Assert.Empty(cut.FindAll("textarea"));
+        Assert.Contains("Solo lectura", cut.Markup, StringComparison.Ordinal);
+        Assert.Contains("Resina en 46", cut.Find(".note-text").TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent is "Cerrar nota" or "Guardar borrador" or "+ Agregar procedimiento");
+        Assert.Single(cut.FindAll("a[href='atencion']"));
+    }
+
+    [Fact]
+    public void AnotherDentist_ReadOnly()
+    {
+        var cut = RenderAs(Roles.Dentist, FakeSchedulingApi.Carlos);
+
+        Assert.Empty(cut.FindAll("textarea"));
+        Assert.Contains("Solo lectura", cut.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ClosedNote_TakesAddendaOnly()
+    {
+        _scheduling.Agenda = FakeSchedulingApi.Day([_camila with { Status = "PendingPayment" }], []);
+        _clinical.Note = _clinical.Note! with
+        {
+            Id = Guid.NewGuid(),
+            Status = "Closed",
+            Version = 2,
+            TreatmentDone = "Resina en 46",
+            ClosedAt = FakeSchedulingApi.At(10, 40),
+            Procedures = [new NoteProcedureDto(FakeClinicalApi.Resin.Id, "RES-01", "Restauración con resina", 46, 1, 3500m, 3500m)],
+        };
+        var cut = RenderAsAna();
+        Assert.Empty(cut.FindAll("textarea"));
+        Assert.DoesNotContain(cut.FindAll("button"), b => b.TextContent == "Quitar");
+
+        Click(cut, "+ Agregar adenda");
+        cut.InvokeAsync(() => cut.Find(".addendum-form").Submit());
+        Assert.Contains("Escribe el texto de la adenda.", cut.Find(".addendum-form").TextContent, StringComparison.Ordinal);
+        cut.InvokeAsync(() => cut.Find(".addendum-form textarea").Change("La pieza era la 47."));
+        cut.InvokeAsync(() => cut.Find(".addendum-form").Submit());
+
+        Assert.Equal("La pieza era la 47.", Assert.Single(_clinical.Addenda).Text);
+        var item = Assert.Single(cut.FindAll(".addenda li"));
+        Assert.Contains("La pieza era la 47.", item.TextContent, StringComparison.Ordinal);
+        Assert.Contains("Dra. Ana Gómez", item.TextContent, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll(".addendum-form"));
+    }
+
+    [Fact]
+    public void NoNote_SaysWhy()
+    {
+        _clinical.Note = null;
+
+        var cut = RenderAsAna();
+
+        Assert.Contains("no tiene nota clínica", cut.Find(".alert-error").TextContent, StringComparison.Ordinal);
+    }
+}
