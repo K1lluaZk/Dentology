@@ -27,6 +27,14 @@ public interface ISchedulingLookup
     Task EnsureMayActForAsync(Guid? dentistId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<AppointmentDto>> ToDtosAsync(IReadOnlyList<Appointment> appointments, BranchClock clock, CancellationToken cancellationToken);
+
+    Task<AppointmentDto> ToDtoAsync(Appointment appointment, CancellationToken cancellationToken);
+
+    /// <summary>The appointment of the current clinic, or 404.</summary>
+    Task<Appointment> AppointmentAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>409 with the clashing appointment or block when the slot breaks a <see cref="SchedulingRules"/> rule.</summary>
+    Task EnsureFreeAsync(AppointmentSlot slot, BranchClock clock, CancellationToken cancellationToken);
 }
 
 public sealed class SchedulingLookup(
@@ -71,6 +79,46 @@ public sealed class SchedulingLookup(
         }
     }
 
+    public async Task<AppointmentDto> ToDtoAsync(Appointment appointment, CancellationToken cancellationToken)
+    {
+        var branch = await BranchAsync(appointment.BranchId, cancellationToken).ConfigureAwait(false);
+        var dtos = await ToDtosAsync([appointment], BranchClock.For(branch), cancellationToken).ConfigureAwait(false);
+        return dtos[0];
+    }
+
+    public async Task<Appointment> AppointmentAsync(Guid id, CancellationToken cancellationToken)
+        => await scheduling.GetAppointmentAsync(id, cancellationToken).ConfigureAwait(false)
+            ?? throw new NotFoundException("Appointment", id);
+
+    public async Task EnsureFreeAsync(AppointmentSlot slot, BranchClock clock, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(slot);
+        ArgumentNullException.ThrowIfNull(clock);
+        var appointments = await scheduling
+            .GetPossibleConflictsAsync(slot.BranchId, slot.DentistId, slot.PatientId, slot.StartsAt, slot.EndsAt, cancellationToken)
+            .ConfigureAwait(false);
+        var blocks = await scheduling.GetBlocksAsync(slot.BranchId, slot.StartsAt, slot.EndsAt, cancellationToken).ConfigureAwait(false);
+        var schedules = slot.DentistId is { } dentistId
+            ? await scheduling.GetSchedulesAsync([dentistId], cancellationToken).ConfigureAwait(false)
+            : [];
+
+        var check = SchedulingRules.Check(slot, appointments, blocks, schedules, clock.TimeZone);
+        if (!check.IsOk)
+        {
+            throw new SchedulingConflictException(CodeOf(check.Conflict), check.WithId);
+        }
+    }
+
+    internal static string CodeOf(SchedulingConflict conflict) => conflict switch
+    {
+        SchedulingConflict.Blocked => SchedulingErrorCodes.SlotBlocked,
+        SchedulingConflict.OutsideWorkingHours => SchedulingErrorCodes.OutsideWorkingHours,
+        SchedulingConflict.ChairBusy => SchedulingErrorCodes.ChairBusy,
+        SchedulingConflict.DentistBusy => SchedulingErrorCodes.DentistBusy,
+        SchedulingConflict.PatientBusy => SchedulingErrorCodes.PatientBusy,
+        _ => throw new ArgumentOutOfRangeException(nameof(conflict), conflict, null),
+    };
+
     public async Task<IReadOnlyList<AppointmentDto>> ToDtosAsync(
         IReadOnlyList<Appointment> appointments,
         BranchClock clock,
@@ -79,7 +127,7 @@ public sealed class SchedulingLookup(
         var patientIds = appointments.Select(a => a.PatientId).Distinct().ToList();
         var found = await patients.GetManyAsync(patientIds, cancellationToken).ConfigureAwait(false);
         var alerts = await medicalRecords.CountActiveAlertsAsync(patientIds, cancellationToken).ConfigureAwait(false);
-        var names = await users.GetNamesAsync(appointments.Select(a => a.DentistId).Distinct(), cancellationToken).ConfigureAwait(false);
+        var names = await users.GetNamesAsync(appointments.Select(a => a.DentistId).OfType<Guid>().Distinct(), cancellationToken).ConfigureAwait(false);
         var chairs = await scheduling.GetChairsAsync(null, cancellationToken).ConfigureAwait(false);
         var lookups = new AppointmentLookups(
             found.ToDictionary(p => p.Id),

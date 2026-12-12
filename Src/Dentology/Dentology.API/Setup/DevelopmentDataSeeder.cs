@@ -138,12 +138,17 @@ public static partial class DevelopmentDataSeeder
                     start.AddMinutes(slot.Minutes),
                     slot.Reason)
                 { ClinicId = clinic.Id };
+                context.Add(appointment);
+                var booked = appointment.Booked(DateTime.UtcNow);
+                booked.ClinicId = clinic.Id;
+                context.Add(booked);
                 if (slot.CancelledBecause is { } reason)
                 {
-                    appointment.Cancel(reason, DateTime.UtcNow);
+                    var cancelled = appointment.Cancel(reason, DateTime.UtcNow);
+                    cancelled.ClinicId = clinic.Id;
+                    context.Add(cancelled);
                 }
 
-                context.Add(appointment);
                 count++;
             }
         }

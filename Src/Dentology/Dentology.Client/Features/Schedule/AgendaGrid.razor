@@ -117,7 +117,7 @@
 
     protected override void OnParametersSet() => (_first, _last) = AgendaLayout.HourRange(Agenda);
 
-    private bool CanMove(AppointmentDto appointment) => AgendaLayout.IsPending(appointment.Status) && CanManage(appointment);
+    private bool CanMove(AppointmentDto appointment) => AgendaLayout.IsPending(appointment.Status) && appointment.DentistId is not null && CanManage(appointment);
 
     private double Top(DateTime time) => AgendaLayout.Top(Agenda.Date, _first, time);
 

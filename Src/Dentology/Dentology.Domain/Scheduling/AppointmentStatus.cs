@@ -1,6 +1,6 @@
 namespace Dentology.Domain.Scheduling;
 
-/// <summary>Appointment lifecycle (work plan §9). Transitions beyond create/move/cancel arrive with the state machine.</summary>
+/// <summary>Appointment lifecycle (work plan §9). Allowed changes: <see cref="StateMachines.AppointmentStateMachine"/>.</summary>
 public enum AppointmentStatus
 {
     Scheduled,
@@ -20,4 +20,7 @@ public static class AppointmentStatuses
 
     /// <summary>Only appointments that have not started can be moved or cancelled.</summary>
     public static bool IsPending(this AppointmentStatus status) => status is AppointmentStatus.Scheduled or AppointmentStatus.Confirmed;
+
+    /// <summary>Dentist and chair can change until treatment starts.</summary>
+    public static bool CanBeAssigned(this AppointmentStatus status) => status.IsPending() || status == AppointmentStatus.InWaitingRoom;
 }

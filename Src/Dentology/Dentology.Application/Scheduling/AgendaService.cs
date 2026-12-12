@@ -26,6 +26,7 @@ public sealed class AgendaService(
     ISchedulingLookup lookup,
     IUnitOfWork unitOfWork,
     ICurrentUserContext currentUser,
+    IScheduleNotifier notifier,
     TimeProvider timeProvider) : IAgendaService
 {
     public async Task<AgendaDto> GetDayAsync(DateOnly? date, Guid? branchId, CancellationToken cancellationToken = default)
@@ -95,6 +96,7 @@ public sealed class AgendaService(
 
         await scheduling.AddBlockAsync(block, cancellationToken).ConfigureAwait(false);
         await unitOfWork.CompleteAsync(cancellationToken).ConfigureAwait(false);
+        await NotifyAsync(block, clock, cancellationToken).ConfigureAwait(false);
         return block.ToDto(clock);
     }
 
@@ -105,6 +107,19 @@ public sealed class AgendaService(
         await lookup.EnsureMayActForAsync(block.DentistId, cancellationToken).ConfigureAwait(false);
         scheduling.RemoveBlock(block);
         await unitOfWork.CompleteAsync(cancellationToken).ConfigureAwait(false);
+        var branch = await lookup.BranchAsync(block.BranchId, cancellationToken).ConfigureAwait(false);
+        await NotifyAsync(block, BranchClock.For(branch), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Every local day the block touches (a block lasts at most 31 days).</summary>
+    private async Task NotifyAsync(BlockedSlot block, BranchClock clock, CancellationToken cancellationToken)
+    {
+        var first = DateOnly.FromDateTime(clock.ToLocal(block.StartsAt));
+        var last = DateOnly.FromDateTime(clock.ToLocal(block.EndsAt.AddTicks(-1)));
+        for (var day = first; day <= last; day = day.AddDays(1))
+        {
+            await notifier.BranchChangedAsync(block.BranchId, day, null, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private async Task<Branch> PickBranchAsync(List<Branch> all, Guid? branchId, CancellationToken cancellationToken)

@@ -61,13 +61,13 @@ public sealed class SchedulingRepository(DentologyDbContext context) : IScheduli
 
     public async Task<IReadOnlyList<Appointment>> GetPossibleConflictsAsync(
         Guid branchId,
-        Guid dentistId,
+        Guid? dentistId,
         Guid patientId,
         DateTime from,
         DateTime to,
         CancellationToken cancellationToken = default)
         => await context.Appointments
-            .Where(a => (a.BranchId == branchId || a.DentistId == dentistId || a.PatientId == patientId)
+            .Where(a => (a.BranchId == branchId || (dentistId != null && a.DentistId == dentistId) || a.PatientId == patientId)
                 && !FreeStatuses.Contains(a.Status)
                 && a.StartsAt < to && from < a.EndsAt)
             .ToListAsync(cancellationToken)
@@ -86,4 +86,15 @@ public sealed class SchedulingRepository(DentologyDbContext context) : IScheduli
             .ConfigureAwait(false);
         return (last ?? 0) + 1;
     }
+
+    public async Task AddStatusHistoryAsync(AppointmentStatusHistory history, CancellationToken cancellationToken = default)
+        => await context.AppointmentStatusHistory.AddAsync(history, cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<AppointmentStatusHistory>> GetStatusHistoryAsync(Guid appointmentId, CancellationToken cancellationToken = default)
+        => await context.AppointmentStatusHistory
+            .Where(h => h.AppointmentId == appointmentId)
+            .OrderBy(h => h.ChangedAt)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 }

@@ -234,28 +234,92 @@ public class AppointmentServiceTests
             () => _clinic.AppointmentService().RescheduleAsync(Guid.NewGuid(), Move(_clinic.Chairs[0].Id, 13)));
 
     [Fact]
-    public async Task Cancel_WithAReason_FreesTheSlot()
+    public async Task Create_RecordsTheBookingAndNotifiesTheBranch()
     {
-        var appointment = _clinic.Book(_clinic.Camila.Id, _clinic.Dentist, _clinic.Chairs[0], 10);
+        var dto = await _clinic.AppointmentService().CreateAsync(Request(_clinic.Camila.Id, 10));
 
-        var dto = await _clinic.AppointmentService().CancelAsync(appointment.Id, new CancelAppointmentRequest { Reason = "Enfermedad" });
-
-        Assert.Equal(nameof(AppointmentStatus.Cancelled), dto.Status);
-        Assert.Equal("Enfermedad", dto.CancellationReason);
-        Assert.Equal(_clinic.Time.GetUtcNow().UtcDateTime, appointment.CancelledAt);
-        await _clinic.AppointmentService().CreateAsync(Request(_clinic.Luis.Id, 10));
+        var history = Assert.Single(_clinic.History);
+        Assert.Null(history.FromStatus);
+        Assert.Equal(AppointmentStatus.Scheduled, history.ToStatus);
+        Assert.Equal((_clinic.Branch.Id, SchedulingFixture.Monday, (Guid?)dto.Id), Assert.Single(_clinic.Notifications));
     }
 
     [Fact]
-    public async Task Cancel_WithoutAReason_IsRejected()
+    public async Task Reschedule_ToAnotherDay_NotifiesBothDays()
     {
         var appointment = _clinic.Book(_clinic.Camila.Id, _clinic.Dentist, _clinic.Chairs[0], 10);
+        var request = Move(_clinic.Chairs[0].Id, 10);
+        request.Start = request.Start.AddDays(1);
 
-        var error = await Assert.ThrowsAsync<BusinessRuleException>(
-            () => _clinic.AppointmentService().CancelAsync(appointment.Id, new CancelAppointmentRequest { Reason = " " }));
+        await _clinic.AppointmentService().RescheduleAsync(appointment.Id, request);
 
-        Assert.Equal(SchedulingErrorCodes.ReasonRequired, error.Code);
-        Assert.Equal(AppointmentStatus.Scheduled, appointment.Status);
+        Assert.Equal([SchedulingFixture.Monday.AddDays(1), SchedulingFixture.Monday], _clinic.Notifications.Select(n => n.Date));
+    }
+
+    [Fact]
+    public async Task WalkIn_StartsNowInTheWaitingRoom_WithoutDentist()
+    {
+        _clinic.Time.Advance(TimeSpan.FromMinutes(7)); // 11:07 local
+
+        var dto = await _clinic.AppointmentService().WalkInAsync(new WalkInRequest
+        {
+            PatientId = _clinic.Luis.Id,
+            BranchId = _clinic.Branch.Id,
+            Reason = "Dolor dental",
+        });
+
+        Assert.True(dto.IsWalkIn);
+        Assert.Equal(nameof(AppointmentStatus.InWaitingRoom), dto.Status);
+        Assert.Equal(new DateTime(2026, 12, 12, 11, 5, 0), dto.Start);
+        Assert.Equal(new DateTime(2026, 12, 12, 11, 35, 0), dto.End);
+        Assert.Equal(new DateTime(2026, 12, 12, 11, 7, 0), dto.CheckedInAt);
+        Assert.Null(dto.DentistId);
+        Assert.Equal(AppointmentStatus.InWaitingRoom, Assert.Single(_clinic.History).ToStatus);
+    }
+
+    [Fact]
+    public async Task WalkIn_ForAPatientInTreatmentElsewhere_IsAConflict()
+    {
+        _clinic.Book(_clinic.Luis.Id, _clinic.Dentist, _clinic.Chairs[0], 11, today: true);
+
+        var error = await Assert.ThrowsAsync<SchedulingConflictException>(() => _clinic.AppointmentService().WalkInAsync(new WalkInRequest
+        {
+            PatientId = _clinic.Luis.Id,
+            BranchId = _clinic.Branch.Id,
+        }));
+
+        Assert.Equal(SchedulingErrorCodes.PatientBusy, error.Code);
+    }
+
+    [Fact]
+    public async Task Assign_AWalkIn_SetsDentistAndChair()
+    {
+        var (walkIn, _) = Appointment.WalkIn(1, _clinic.Luis.Id, _clinic.Branch.Id, null, null, SchedulingFixture.TodayUtc(11), SchedulingFixture.TodayUtc(11, 30), null, SchedulingFixture.TodayUtc(11));
+        _clinic.Appointments.Add(walkIn);
+
+        var dto = await _clinic.AppointmentService().AssignAsync(walkIn.Id, new AssignAppointmentRequest
+        {
+            DentistId = _clinic.OtherDentist.Id,
+            ChairId = _clinic.Chairs[1].Id,
+        });
+
+        Assert.Equal("Dra. Ana Gómez", dto.DentistName);
+        Assert.Equal("Sillón 02", dto.ChairName);
+    }
+
+    [Fact]
+    public async Task Assign_ToABusyChair_IsAConflict()
+    {
+        var busy = _clinic.Book(_clinic.Camila.Id, _clinic.Dentist, _clinic.Chairs[0], 11, today: true);
+        var (walkIn, _) = Appointment.WalkIn(2, _clinic.Luis.Id, _clinic.Branch.Id, null, null, SchedulingFixture.TodayUtc(11), SchedulingFixture.TodayUtc(11, 30), null, SchedulingFixture.TodayUtc(11));
+        _clinic.Appointments.Add(walkIn);
+
+        var error = await Assert.ThrowsAsync<SchedulingConflictException>(() => _clinic.AppointmentService().AssignAsync(
+            walkIn.Id,
+            new AssignAppointmentRequest { ChairId = _clinic.Chairs[0].Id }));
+
+        Assert.Equal(SchedulingErrorCodes.ChairBusy, error.Code);
+        Assert.Equal(busy.Id, error.Extensions["conflictWithId"]);
     }
 
     private CreateAppointmentRequest Request(Guid patientId, int hour, int minute = 0) => new()

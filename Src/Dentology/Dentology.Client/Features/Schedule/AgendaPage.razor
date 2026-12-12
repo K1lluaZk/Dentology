@@ -390,9 +390,14 @@ else
     {
         _dragError = null;
         var appointment = drop.Appointment;
+        if (appointment.DentistId is not { } dentistId)
+        {
+            return;
+        }
+
         var result = await Api.RescheduleAsync(appointment.Id, new RescheduleAppointmentRequest
         {
-            DentistId = appointment.DentistId,
+            DentistId = dentistId,
             ChairId = drop.Column.ChairId,
             Start = drop.Start,
             DurationMinutes = (int)(appointment.End - appointment.Start).TotalMinutes,

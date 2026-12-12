@@ -50,8 +50,8 @@ public sealed class BlockedSlot : BaseEntity, IAuditedEntity
     public bool IsWholeBranch => ChairId is null && DentistId is null;
 
     /// <summary>True when this block makes the chair or the dentist unavailable over [startsAt, endsAt).</summary>
-    public bool Blocks(Guid branchId, Guid? chairId, Guid dentistId, DateTime startsAt, DateTime endsAt)
+    public bool Blocks(Guid branchId, Guid? chairId, Guid? dentistId, DateTime startsAt, DateTime endsAt)
         => BranchId == branchId
             && StartsAt < endsAt && startsAt < EndsAt
-            && (IsWholeBranch || (ChairId is not null && ChairId == chairId) || DentistId == dentistId);
+            && (IsWholeBranch || (ChairId is not null && ChairId == chairId) || (DentistId is not null && DentistId == dentistId));
 }
