@@ -24,7 +24,7 @@ public sealed class BillingRepository(DentologyDbContext context) : IBillingRepo
 
     public async Task<IReadOnlyList<Charge>> GetUnpaidChargesAsync(CancellationToken cancellationToken = default)
     {
-        // EF Core compares SQLite decimals with its own collation-free function, so this filter runs in SQL.
+        // Compares as numbers on SQLite (decimals are stored as text); covered by the billing integration tests.
         var unpaid = await context.Charges.Where(c => c.PaidAmount < c.Amount).ToListAsync(cancellationToken).ConfigureAwait(false);
         return Ordered(unpaid);
     }
