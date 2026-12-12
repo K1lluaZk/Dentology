@@ -50,6 +50,7 @@ public sealed class AgendaService(
         return new AgendaDto(
             day,
             branch.Id,
+            clock.ToLocal(timeProvider.GetUtcNow().UtcDateTime),
             [.. all.Select(b => new BranchOptionDto(b.Id, b.Name))],
             [.. chairs.Where(c => c.IsActive).OrderBy(c => c.SortOrder).ThenBy(c => c.Name, StringComparer.CurrentCulture).Select(c => c.ToDto())],
             [.. dentists.Select(d => new AgendaDentistDto(d.Id, d.FullName, SchedulingMappings.PeriodsOf(d.Id, schedules)))],

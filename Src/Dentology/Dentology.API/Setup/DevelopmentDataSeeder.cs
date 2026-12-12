@@ -97,14 +97,11 @@ public static partial class DevelopmentDataSeeder
         var chairs = Enumerable.Range(1, 3).Select(n => new Chair(branch.Id, $"Sillón {n:00}", n) { ClinicId = clinic.Id }).ToList();
         context.AddRange(chairs);
 
-        foreach (var day in new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday })
+        // Monday to Saturday, so the demo agenda works any day but Sunday.
+        foreach (var day in new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday })
         {
             context.Add(new DentistSchedule(carlos.Id, branch.Id, day, new TimeOnly(8, 0), new TimeOnly(12, 0)) { ClinicId = clinic.Id });
             context.Add(new DentistSchedule(carlos.Id, branch.Id, day, new TimeOnly(14, 0), new TimeOnly(18, 0)) { ClinicId = clinic.Id });
-        }
-
-        foreach (var day in new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday })
-        {
             context.Add(new DentistSchedule(ana.Id, branch.Id, day, new TimeOnly(8, 0), new TimeOnly(14, 0)) { ClinicId = clinic.Id });
         }
 

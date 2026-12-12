@@ -33,6 +33,7 @@ public class AgendaServiceTests
         var agenda = await _clinic.Agenda().GetDayAsync(null, null);
 
         Assert.Equal(new DateOnly(2026, 12, 12), agenda.Date);
+        Assert.Equal(new DateTime(2026, 12, 12, 11, 0, 0), agenda.Now);
     }
 
     [Fact]

@@ -115,10 +115,11 @@ public sealed record BranchOptionDto(Guid Id, string Name);
 
 public sealed record AgendaDentistDto(Guid Id, string FullName, IReadOnlyList<WorkingPeriodDto> WorkingPeriods);
 
-/// <summary>Everything the agenda screen shows for one day at one branch.</summary>
+/// <summary>Everything the agenda screen shows for one day at one branch. <c>Now</c> is the branch's local time.</summary>
 public sealed record AgendaDto(
     DateOnly Date,
     Guid BranchId,
+    DateTime Now,
     IReadOnlyList<BranchOptionDto> Branches,
     IReadOnlyList<ChairDto> Chairs,
     IReadOnlyList<AgendaDentistDto> Dentists,
