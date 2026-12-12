@@ -389,6 +389,81 @@
               }
             }
           ]
+        },
+        {
+          "name": "Check-in without token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/00000000-0000-0000-0000-000000000001/check-in",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Walk-in without token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/walk-in",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "History without token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/appointments/00000000-0000-0000-0000-000000000001/history",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1358,6 +1433,499 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Appointment lifecycle (signed in)",
+      "item": [
+        {
+          "name": "Sign in as admin",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@dentology.local\",\n  \"password\": \"{{demoPassword}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('adminToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin adds a free chair",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/chairs",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"name\": \"Sillón Newman {{$timestamp}}\",\n  \"sortOrder\": 99\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('freeChairId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin adds a free dentist",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newman{{$timestamp}}@dentology.local\",\n  \"fullName\": \"Dra. Newman\",\n  \"role\": \"Dentist\",\n  \"password\": \"Clave1234\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('freeDentistId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Book appointment to follow",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{schedPatientId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"dentistId\": \"{{dentistId}}\",\n  \"chairId\": \"{{chairId}}\",\n  \"start\": \"{{agendaDate}}T11:30:00\",\n  \"durationMinutes\": 30,\n  \"reason\": \"Ciclo Newman\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('lifecycleId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/{{lifecycleId}}/confirm",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('is confirmed', () => pm.expect(pm.response.json().status).to.eql('Confirmed'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Check-in on another day",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/{{lifecycleId}}/check-in",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code is not_today', () => pm.expect(pm.response.json().code).to.eql('not_today'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start treatment before arrival",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/{{lifecycleId}}/start-treatment",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code is invalid_transition', () => pm.expect(pm.response.json().code).to.eql('invalid_transition'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No-show before the start",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/{{lifecycleId}}/no-show",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"No vino\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code is appointment_not_started', () => pm.expect(pm.response.json().code).to.eql('appointment_not_started'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Status history",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/appointments/{{lifecycleId}}/history",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const history = pm.response.json();",
+                  "pm.test('booked then confirmed', () => pm.expect(history.map(h => h.toStatus)).to.eql(['Scheduled', 'Confirmed']));",
+                  "pm.test('says who', () => pm.expect(history[1].changedBy).to.eql('Laura Peña'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Walk-in",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/walk-in",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patientId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"durationMinutes\": 5,\n  \"reason\": \"Dolor dental\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "const walkIn = pm.response.json();",
+                  "pm.test('waits without dentist', () => { pm.expect(walkIn.status).to.eql('InWaitingRoom'); pm.expect(walkIn.isWalkIn).to.be.true; pm.expect(walkIn.dentistId).to.be.null; });",
+                  "pm.test('timer started', () => pm.expect(walkIn.checkedInAt).to.be.a('string'));",
+                  "pm.collectionVariables.set('walkInId', walkIn.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Treatment needs dentist and chair",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/{{walkInId}}/start-treatment",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code is assignment_required', () => pm.expect(pm.response.json().code).to.eql('assignment_required'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dentist cannot assign another dentist",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/{{walkInId}}/assign",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dentistId\": \"{{freeDentistId}}\",\n  \"chairId\": \"{{freeChairId}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('code is not_your_appointment', () => pm.expect(pm.response.json().code).to.eql('not_your_appointment'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Assign dentist and chair",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/{{walkInId}}/assign",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dentistId\": \"{{freeDentistId}}\",\n  \"chairId\": \"{{freeChairId}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('assigned', () => pm.expect(pm.response.json().dentistName).to.eql('Dra. Newman'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start treatment",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/{{walkInId}}/start-treatment",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('in treatment', () => pm.expect(pm.response.json().status).to.eql('InTreatment'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cannot cancel during treatment",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/{{walkInId}}/cancel",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"x\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code is appointment_not_pending', () => pm.expect(pm.response.json().code).to.eql('appointment_not_pending'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
@@ -1403,6 +1971,26 @@
     },
     {
       "key": "blockId",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "freeChairId",
+      "value": ""
+    },
+    {
+      "key": "freeDentistId",
+      "value": ""
+    },
+    {
+      "key": "lifecycleId",
+      "value": ""
+    },
+    {
+      "key": "walkInId",
       "value": ""
     }
   ]
