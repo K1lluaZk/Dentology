@@ -1,0 +1,42 @@
+.branch-picker select,
+.open-form input {
+    height: 36px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    padding: 0 10px;
+    font: 500 13px var(--font-sans);
+    background: #fff;
+}
+
+.open-session {
+    margin-bottom: 20px;
+}
+
+.open-session h2 {
+    margin: 0 0 4px;
+    font-size: 16px;
+}
+
+.open-session > p {
+    margin: 0 0 14px;
+    font-size: 13px;
+}
+
+.open-form {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    max-width: 420px;
+}
+
+.open-form ::deep .form-field {
+    flex: 1;
+}
+
+.last-closed {
+    margin: 14px 0 0 !important;
+}
+
+.alert {
+    margin-bottom: 16px;
+}

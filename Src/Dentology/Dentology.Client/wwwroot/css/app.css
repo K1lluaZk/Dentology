@@ -499,3 +499,110 @@ a.panel-patient:hover {
     gap: 8px;
     font-size: 13px;
 }
+
+/* Caja (billing): shared by the cash register, payment and closing pages. */
+.kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.kpi-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-muted);
+}
+
+.kpi-value {
+    font-size: 24px;
+    line-height: 30px;
+}
+
+.kpi-hint {
+    font-size: 12px;
+    color: var(--color-text-muted);
+}
+
+.balanced {
+    color: #24552a !important;
+}
+
+.unbalanced {
+    color: var(--color-danger) !important;
+}
+
+.billing-list {
+    padding: 0;
+    overflow: hidden;
+    margin-bottom: 20px;
+}
+
+.billing-list > h2,
+.billing-card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 14px 16px;
+    font-size: 16px;
+}
+
+.billing-list > p {
+    margin: 0;
+    padding: 0 16px 14px;
+    font-size: 14px;
+}
+
+.card-hint {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--color-text-muted);
+}
+
+.billing-list .count {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    background: #f3f4f7;
+    border-radius: 999px;
+    padding: 1px 8px;
+}
+
+.data-table .amount {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.data-table tfoot td {
+    font-weight: 700;
+    border-bottom: 0;
+}
+
+.data-table .row-action {
+    text-align: right;
+}
+
+.alert-success {
+    background: #e7f4e8;
+    color: #24552a;
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    font-size: 13px;
+    margin-bottom: 16px;
+}
+
+@media print {
+    .no-print,
+    .sidebar,
+    .topbar {
+        display: none !important;
+    }
+}

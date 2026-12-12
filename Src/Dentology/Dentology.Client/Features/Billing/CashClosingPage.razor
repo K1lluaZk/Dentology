@@ -1,0 +1,284 @@
+@page "/caja/cierre"
+@attribute [Authorize(Roles = Roles.Admin + "," + Roles.Receptionist)]
+@inject IStringLocalizer<SharedResource> L
+@inject IBillingApi Api
+@inject IJSRuntime JS
+
+<PageTitle>@L["Closing_Title"] · @L["AppName"]</PageTitle>
+
+<PageHeader Eyebrow="@Eyebrow" Title="@L["Closing_Title"]" Subtitle="@L["Closing_Subtitle"]">
+    <Actions>
+        <a class="btn no-print" href="@CashHref">@L["Closing_BackToCash"]</a>
+    </Actions>
+</PageHeader>
+
+@if (_loadError is not null)
+{
+    <div class="alert alert-error" role="alert">@_loadError</div>
+}
+else if (_register is null)
+{
+    <p class="muted">@L["Common_Loading"]</p>
+}
+else if (Shown is not { } session)
+{
+    <section class="card">
+        <p class="muted">@L["Closing_NoSession"]</p>
+        <a class="btn btn-primary" href="@CashHref">@L["Closing_BackToCash"]</a>
+    </section>
+}
+else
+{
+    <div class="card info-strip">
+        <div><span>@L["Payment_Date"]</span><strong>@Formatting.Date(DateOnly.FromDateTime(session.OpenedAt))</strong></div>
+        <div><span>@L["Closing_Cashier"]</span><strong>@(session.OpenedBy ?? "—")</strong></div>
+        <div><span>@L["Closing_Branch"]</span><strong>@session.BranchName</strong></div>
+        <div><span>@L["Cash_OpenedAt"]</span><strong>@session.OpenedAt.ToString("HH:mm", LocalizationSetup.UiCulture)</strong></div>
+        <span class="status-badge @(session.Status == "Open" ? "status-in-treatment" : "status-completed")">@L["CashSession_" + session.Status]</span>
+    </div>
+
+    @if (_closed is not null)
+    {
+        <div class="alert alert-success" role="status">@L["Closing_Done", session.ClosedBy ?? "—", (session.ClosedAt ?? session.OpenedAt).ToString("HH:mm", LocalizationSetup.UiCulture)]</div>
+    }
+
+    <div class="kpi-row">
+        <div class="card kpi">
+            <span class="kpi-label">@L["Cash_TotalCollected"]</span>
+            <strong class="kpi-value">@Money.Format(session.Total)</strong>
+            <span class="kpi-hint">@L["Cash_PaymentCount", session.PaymentCount]</span>
+        </div>
+        <div class="card kpi">
+            <span class="kpi-label">@L["Cash_ExpectedCash"]</span>
+            <strong class="kpi-value">@Money.Format(session.ExpectedCash)</strong>
+            <span class="kpi-hint">@L["Cash_ExpectedHint", Money.Format(session.CashPayments), Money.Format(session.OpeningFloat)]</span>
+        </div>
+        <div class="card kpi">
+            <span class="kpi-label">@L["Closing_Difference"]</span>
+            <strong class="kpi-value difference @DifferenceClass(Difference)">@(Difference is { } d ? Money.Format(d) : "—")</strong>
+            <span class="kpi-hint @DifferenceClass(Difference)">@DifferenceText(Difference)</span>
+        </div>
+    </div>
+
+    <div class="closing-layout">
+        <section class="card billing-list" aria-label="@L["Closing_ByMethod"]">
+            <h2>@L["Closing_ByMethod"]</h2>
+            <p class="card-hint">@L["Closing_ByMethodHint"]</p>
+            <div class="table-wrap">
+                <table class="data-table by-method">
+                    <thead>
+                        <tr>
+                            <th>@L["Billing_Method"]</th>
+                            <th class="amount">@L["Closing_Payments"]</th>
+                            <th class="amount">@L["Billing_Amount"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var line in session.ByMethod)
+                        {
+                            <tr>
+                                <td>@L["PaymentMethod_" + line.Method]</td>
+                                <td class="amount">@line.Count</td>
+                                <td class="amount">@Money.Format(line.Amount)</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td>@L["Closing_Total"]</td>
+                            <td class="amount">@session.PaymentCount</td>
+                            <td class="amount">@Money.Format(session.Total)</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            @if (session.PaymentCount > 0)
+            {
+                <button type="button" class="link-button show-payments no-print" @onclick="TogglePaymentsAsync">
+                    @(_payments is null ? L["Closing_ShowPayments", session.PaymentCount] : L["Closing_HidePayments"])
+                </button>
+            }
+            @if (_payments is not null)
+            {
+                <PaymentsTable Payments="_payments" OnReceipt="DownloadAsync" />
+            }
+        </section>
+
+        <section class="card count-card" aria-label="@L["Closing_CountTitle"]">
+            <h2>@L["Closing_CountTitle"]</h2>
+            <p class="card-hint">@L["Closing_CountHint"]</p>
+            <dl>
+                <dt>@L["Closing_OpeningFloat"]</dt>
+                <dd>@Money.Format(session.OpeningFloat)</dd>
+                <dt>@L["Closing_CashPayments"]</dt>
+                <dd>@Money.Format(session.CashPayments)</dd>
+                <dt class="total">@L["Cash_ExpectedCash"]</dt>
+                <dd class="total">@Money.Format(session.ExpectedCash)</dd>
+            </dl>
+            @if (session.Status == "Open")
+            {
+                <div class="form-grid">
+                    <FormField Label="@L["Closing_Counted"]" Required Error="@_countedError">
+                        <input inputmode="decimal" @bind="_counted" @bind:event="oninput" />
+                    </FormField>
+                    <FormField Label="@L["Closing_Difference"]">
+                        <input class="@DifferenceClass(Difference)" value="@(Difference is { } d ? Money.Format(d) : "—")" readonly />
+                    </FormField>
+                    <FormField Label="@L["Closing_Notes"]" Required="@(Difference is { } diff && diff != 0)" Error="@_notesError" Wide>
+                        <textarea maxlength="500" placeholder="@L["Closing_NotesPlaceholder"]" @bind="_notes" @bind:event="oninput"></textarea>
+                    </FormField>
+                </div>
+            }
+            else
+            {
+                <dl>
+                    <dt>@L["Closing_Counted"]</dt>
+                    <dd>@(session.CountedCash is { } counted ? Money.Format(counted) : "—")</dd>
+                    <dt>@L["Closing_Notes"]</dt>
+                    <dd>@(session.Notes ?? "—")</dd>
+                </dl>
+            }
+        </section>
+    </div>
+
+    @if (_error is not null)
+    {
+        <div class="alert alert-error" role="alert">@_error</div>
+    }
+
+    <section class="card confirm-card no-print">
+        <div>
+            <h2>@L[session.Status == "Open" ? "Closing_ConfirmTitle" : "Closing_ClosedTitle"]</h2>
+            @if (session.Status == "Open")
+            {
+                <p class="card-hint">@L["Closing_ConfirmHint"]</p>
+            }
+        </div>
+        <div class="form-buttons">
+            <button type="button" class="btn" @onclick="PrintAsync">@L["Closing_Print"]</button>
+            @if (session.Status == "Open")
+            {
+                <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="CloseAsync">@L["Closing_Confirm"]</button>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    private CashRegisterDto? _register;
+    private CashSessionDto? _closed;
+    private List<PaymentDto>? _payments;
+    private string? _counted;
+    private string? _notes;
+    private bool _busy;
+    private string? _loadError;
+    private string? _error;
+    private string? _countedError;
+    private string? _notesError;
+
+    [SupplyParameterFromQuery(Name = "sede")] public Guid? BranchId { get; set; }
+
+    /// <summary>The open shift, or the one just closed on this page.</summary>
+    private CashSessionDto? Shown => _closed ?? _register?.Session;
+
+    private string CashHref => _register is null ? "caja" : $"caja?sede={_register.BranchId}";
+
+    private string Eyebrow => Shown is { } session
+        ? L["Closing_Eyebrow", Formatting.Date(DateOnly.FromDateTime(session.OpenedAt)).ToUpper(LocalizationSetup.UiCulture)]
+        : L["Nav_CashRegister"];
+
+    /// <summary>Counted minus expected: what was typed while the shift is open, what was stored once closed.</summary>
+    private decimal? Difference => Shown is not { } session
+        ? null
+        : session.Status == "Open"
+            ? Money.Parse(_counted) is { } counted ? counted - session.ExpectedCash : null
+            : session.Difference;
+
+    private static string? DifferenceClass(decimal? difference) => difference switch
+    {
+        null => null,
+        0m => "balanced",
+        _ => "unbalanced",
+    };
+
+    private string DifferenceText(decimal? difference) => difference switch
+    {
+        null => L["Closing_TypeCounted"],
+        0m => L["Closing_Balanced"],
+        > 0m => L["Closing_Over"],
+        _ => L["Closing_Short"],
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        var register = await Api.GetCashRegisterAsync(BranchId);
+        if (register.Error is { } error)
+        {
+            _loadError = error.IsNetwork ? L["Common_NetworkError"] : L["Common_LoadError"];
+            return;
+        }
+
+        _register = register.Value!;
+    }
+
+    private async Task TogglePaymentsAsync()
+    {
+        if (_payments is not null)
+        {
+            _payments = null;
+            return;
+        }
+
+        var result = await Api.GetSessionPaymentsAsync(Shown!.Id);
+        if (result.Error is { } error)
+        {
+            _error = BillingErrors.Text(L, error);
+            return;
+        }
+
+        _payments = [.. result.Value!.AsEnumerable().Reverse()];
+    }
+
+    private async Task CloseAsync()
+    {
+        _error = null;
+        _countedError = null;
+        _notesError = null;
+        if (Money.Parse(_counted) is not { } counted || counted < 0)
+        {
+            _countedError = L["Billing_InvalidAmount"];
+            return;
+        }
+
+        if (counted != Shown!.ExpectedCash && string.IsNullOrWhiteSpace(_notes))
+        {
+            _notesError = L["BillingError_closing_note_required"];
+            return;
+        }
+
+        _busy = true;
+        var result = await Api.CloseSessionAsync(Shown.Id, new CloseCashSessionRequest
+        {
+            CountedCash = counted,
+            Notes = string.IsNullOrWhiteSpace(_notes) ? null : _notes.Trim(),
+        });
+        _busy = false;
+        if (result.Error is { } error)
+        {
+            _error = BillingErrors.Text(L, error);
+            return;
+        }
+
+        _closed = result.Value!;
+    }
+
+    private async Task PrintAsync() => await JS.InvokeVoidAsync("print");
+
+    private async Task DownloadAsync(PaymentDto payment)
+    {
+        if (await ReceiptFiles.DownloadAsync(Api, JS, payment) is { } error)
+        {
+            _error = BillingErrors.Text(L, error);
+        }
+    }
+}

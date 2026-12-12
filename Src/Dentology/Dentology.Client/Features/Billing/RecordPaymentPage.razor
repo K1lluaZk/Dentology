@@ -1,0 +1,327 @@
+@page "/caja/cobrar/{PatientId:guid}"
+@attribute [Authorize(Roles = Roles.Admin + "," + Roles.Receptionist)]
+@inject IStringLocalizer<SharedResource> L
+@inject IBillingApi Api
+@inject IJSRuntime JS
+
+<PageTitle>@L["Payment_Title"] · @L["AppName"]</PageTitle>
+
+<PageHeader Eyebrow="@(_register?.Session is null ? L["Cash_EyebrowClosed"] : L["Cash_EyebrowOpen"])" Title="@L["Payment_Title"]" Subtitle="@L["Payment_Subtitle"]">
+    <Actions>
+        <a class="btn" href="@CashHref">@L["Payment_BackToCash"]</a>
+        @if (_register?.Session is not null)
+        {
+            <a class="btn" href="@($"caja/cierre?sede={_register.BranchId}")">@L["Cash_GoToClosing"]</a>
+        }
+    </Actions>
+</PageHeader>
+
+@if (_loadError is not null)
+{
+    <div class="alert alert-error" role="alert">@_loadError</div>
+}
+else if (_account is null || _register is null)
+{
+    <p class="muted">@L["Common_Loading"]</p>
+}
+else
+{
+    @if (_register.Session is null)
+    {
+        <div class="alert alert-error" role="alert">
+            @L["BillingError_no_open_cash_session"] <a href="@CashHref">@L["Payment_OpenShift"]</a>
+        </div>
+    }
+
+    @if (_done is { } done)
+    {
+        <section class="card payment-done" role="status">
+            <h2>@L["Payment_Recorded", done.Number]</h2>
+            <p>@L["Payment_RecordedDetail", Money.Format(done.Amount), Money.Format(done.BalanceAfter)]</p>
+            <div class="form-buttons">
+                <button type="button" class="btn" @onclick="() => DownloadAsync(done)">@L["Billing_ReceiptPdf"]</button>
+                <a class="btn btn-primary" href="@CashHref">@L["Payment_BackToCash"]</a>
+            </div>
+        </section>
+    }
+
+    @if (_error is not null)
+    {
+        <div class="alert alert-error" role="alert">@_error</div>
+    }
+
+    <div class="payment-layout">
+        <div class="payment-main">
+            <section class="card billing-list" aria-label="@L["Payment_PendingCharges"]">
+                <h2>@L["Payment_PendingCharges"]</h2>
+                <p class="card-hint">@L["Payment_PendingHint"]</p>
+                @if (Unpaid.Count == 0)
+                {
+                    <p class="muted">@L["Payment_NothingToPay"]</p>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table class="data-table charges-table">
+                            <thead>
+                                <tr>
+                                    <th><span class="visually-hidden">@L["Payment_Select"]</span></th>
+                                    <th>@L["Payment_Procedure"]</th>
+                                    <th>@L["Payment_Tooth"]</th>
+                                    <th>@L["Payment_Date"]</th>
+                                    <th class="amount">@L["Billing_Amount"]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var charge in Unpaid)
+                                {
+                                    <tr>
+                                        <td>
+                                            <input type="checkbox" aria-label="@charge.Name" checked="@_selected.Contains(charge.Id)" @onchange="() => Toggle(charge.Id)" />
+                                        </td>
+                                        <td>
+                                            @charge.Name <span class="muted">· @charge.Code</span>
+                                            @if (charge.PaidAmount > 0)
+                                            {
+                                                <span class="muted partially-paid">@L["Payment_PartiallyPaid", Money.Format(charge.PaidAmount)]</span>
+                                            }
+                                        </td>
+                                        <td>@(charge.Tooth?.ToString(LocalizationSetup.UiCulture) ?? "—")</td>
+                                        <td>@Formatting.Date(DateOnly.FromDateTime(charge.ChargedAt))</td>
+                                        <td class="amount">@Money.Format(charge.Balance)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="4">@L["Payment_SelectedTotal"]</td>
+                                    <td class="amount selected-total">@Money.Format(SelectedTotal)</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                }
+            </section>
+
+            @if (Unpaid.Count > 0)
+            {
+                <section class="card payment-form" aria-label="@L["Payment_Details"]">
+                    <h2>@L["Payment_Details"]</h2>
+                    <div class="form-grid">
+                        <FormField Label="@L["Payment_Amount"]" Required Error="@_amountError">
+                            <input inputmode="decimal" @bind="_amount" @bind:event="oninput" />
+                        </FormField>
+                        <FormField Label="@L["Payment_Date"]">
+                            <input value="@Formatting.Date(DateOnly.FromDateTime(_register.Now))" readonly />
+                        </FormField>
+                        <div class="form-field wide">
+                            <span class="form-label">@L["Billing_Method"]</span>
+                            <div class="segmented methods" role="group" aria-label="@L["Billing_Method"]">
+                                @foreach (var method in PaymentMethods.All)
+                                {
+                                    <button type="button" class="btn" aria-pressed="@(_method == method ? "true" : "false")" @onclick="() => _method = method">@L["PaymentMethod_" + method]</button>
+                                }
+                            </div>
+                        </div>
+                        @if (PaymentMethods.NeedsReference(_method))
+                        {
+                            <FormField Label="@L["Payment_Reference_" + _method]" Required Error="@_referenceError" Wide>
+                                <input maxlength="50" @bind="_reference" />
+                            </FormField>
+                        }
+                        <FormField Label="@L["Payment_Note"]" Wide>
+                            <textarea maxlength="300" placeholder="@L["Payment_NotePlaceholder"]" @bind="_note"></textarea>
+                        </FormField>
+                        <label class="checkbox-row wide">
+                            <input type="checkbox" @bind="_printReceipt" /> @L["Payment_PrintReceipt"]
+                        </label>
+                    </div>
+                    <div class="form-buttons">
+                        <a class="btn" href="@CashHref">@L["Common_Cancel"]</a>
+                        <button type="button" class="btn btn-primary" disabled="@(_busy || _register.Session is null)" @onclick="SubmitAsync">@L["Payment_Title"]</button>
+                    </div>
+                </section>
+            }
+        </div>
+
+        <aside class="payment-aside">
+            <section class="card patient-card" aria-label="@L["Agenda_Patient"]">
+                <span class="eyebrow">@L["Payment_PatientEyebrow", _account.RecordNumber]</span>
+                <strong class="patient-name">@_account.PatientName</strong>
+                <dl>
+                    <dt>@L["Payment_AccountBalance"]</dt>
+                    <dd>@Money.Format(_account.Balance)</dd>
+                </dl>
+                <a href="@($"pacientes/{_account.PatientId}")">@L["Payment_ViewPatient"]</a>
+            </section>
+
+            @if (Unpaid.Count > 0)
+            {
+                <section class="card summary-card" aria-label="@L["Payment_Summary"]">
+                    <h2>@L["Payment_Summary"]</h2>
+                    <dl>
+                        <dt>@L["Payment_SelectedCharges"]</dt>
+                        <dd>@Money.Format(SelectedTotal)</dd>
+                        <dt>@L["Payment_ThisPayment"]</dt>
+                        <dd>@(ParsedAmount is { } amount ? "− " + Money.Format(amount) : "—")</dd>
+                        <dt class="total">@L["Payment_RemainingBalance"]</dt>
+                        <dd class="total remaining">@Money.Format(_account.Balance - (ParsedAmount ?? 0m))</dd>
+                    </dl>
+                    @if (ParsedAmount is { } partial && partial > 0 && partial < SelectedTotal)
+                    {
+                        <p class="partial-hint"><strong>@L["Payment_PartialTitle"]</strong> @L["Payment_PartialHint"]</p>
+                    }
+                </section>
+            }
+        </aside>
+    </div>
+}
+
+@code {
+    private PatientAccountDto? _account;
+    private CashRegisterDto? _register;
+    private readonly HashSet<Guid> _selected = [];
+    private string? _amount;
+    private string _method = PaymentMethods.Cash;
+    private string? _reference;
+    private string? _note;
+    private bool _printReceipt = true;
+    private bool _busy;
+    private PaymentDto? _done;
+    private string? _loadError;
+    private string? _error;
+    private string? _amountError;
+    private string? _referenceError;
+
+    [Parameter] public Guid PatientId { get; set; }
+
+    /// <summary>Pre-selects the charges of this appointment (from the agenda's "Registrar pago").</summary>
+    [SupplyParameterFromQuery(Name = "cita")] public Guid? AppointmentId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "sede")] public Guid? BranchId { get; set; }
+
+    private string CashHref => BranchId is { } branch ? $"caja?sede={branch}" : "caja";
+
+    private List<ChargeDto> Unpaid => _account is null ? [] : [.. _account.Charges.Where(c => c.Balance > 0)];
+
+    private decimal SelectedTotal => Unpaid.Where(c => _selected.Contains(c.Id)).Sum(c => c.Balance);
+
+    private decimal? ParsedAmount => Money.Parse(_amount);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var register = await Api.GetCashRegisterAsync(BranchId);
+        if (register.Error is { } error)
+        {
+            _loadError = error.IsNetwork ? L["Common_NetworkError"] : L["Common_LoadError"];
+            return;
+        }
+
+        _register = register.Value!;
+        if (await LoadAccountAsync())
+        {
+            var fromAppointment = Unpaid.Where(c => c.AppointmentId == AppointmentId).Select(c => c.Id).ToList();
+            _selected.UnionWith(fromAppointment.Count > 0 ? fromAppointment : Unpaid.Select(c => c.Id));
+            ResetAmount();
+        }
+    }
+
+    private async Task<bool> LoadAccountAsync()
+    {
+        var account = await Api.GetAccountAsync(PatientId);
+        if (account.Error is { } error)
+        {
+            _loadError = BillingErrors.Text(L, error);
+            return false;
+        }
+
+        _account = account.Value!;
+        return true;
+    }
+
+    private void Toggle(Guid chargeId)
+    {
+        if (!_selected.Remove(chargeId))
+        {
+            _selected.Add(chargeId);
+        }
+
+        ResetAmount();
+    }
+
+    private void ResetAmount()
+        => _amount = SelectedTotal > 0 ? SelectedTotal.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : null;
+
+    private bool Validate()
+    {
+        _error = null;
+        _amountError = null;
+        _referenceError = null;
+        if (_selected.Count == 0)
+        {
+            _error = L["Payment_PickCharges"];
+            return false;
+        }
+
+        if (ParsedAmount is not { } amount || amount <= 0)
+        {
+            _amountError = L["Billing_InvalidAmount"];
+        }
+        else if (amount > SelectedTotal)
+        {
+            _amountError = L["BillingError_amount_exceeds_balance"];
+        }
+
+        if (PaymentMethods.NeedsReference(_method) && string.IsNullOrWhiteSpace(_reference))
+        {
+            _referenceError = L["BillingError_reference_required"];
+        }
+
+        return _amountError is null && _referenceError is null;
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (!Validate())
+        {
+            return;
+        }
+
+        _busy = true;
+        var result = await Api.RecordPaymentAsync(new RecordPaymentRequest
+        {
+            PatientId = PatientId,
+            BranchId = _register!.BranchId,
+            ChargeIds = [.. Unpaid.Where(c => _selected.Contains(c.Id)).Select(c => c.Id)],
+            Amount = ParsedAmount!.Value,
+            Method = _method,
+            Reference = PaymentMethods.NeedsReference(_method) ? _reference?.Trim() : null,
+            Note = string.IsNullOrWhiteSpace(_note) ? null : _note.Trim(),
+        });
+        _busy = false;
+        if (result.Error is { } error)
+        {
+            _error = BillingErrors.Text(L, error);
+            return;
+        }
+
+        _done = result.Value!;
+        _reference = null;
+        _note = null;
+        _selected.Clear();
+        await LoadAccountAsync();
+        ResetAmount();
+        if (_printReceipt)
+        {
+            await DownloadAsync(_done);
+        }
+    }
+
+    private async Task DownloadAsync(PaymentDto payment)
+    {
+        if (await ReceiptFiles.DownloadAsync(Api, JS, payment) is { } error)
+        {
+            _error = BillingErrors.Text(L, error);
+        }
+    }
+}

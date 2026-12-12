@@ -123,6 +123,11 @@ else
         <a class="btn note-link @(Appointment.Status == "InTreatment" ? "btn-primary" : null)" href="@($"atencion/{Appointment.Id}")">@L["Treatment_Link"]</a>
     }
 
+    @if (CanCollect && Appointment.Status == "PendingPayment")
+    {
+        <a class="btn btn-primary note-link" href="@($"caja/cobrar/{Appointment.PatientId}?cita={Appointment.Id}&sede={Agenda.BranchId}")">@L["Lifecycle_RecordPayment"]</a>
+    }
+
     <div class="history">
         <button type="button" class="link-button" aria-expanded="@(_history is null ? "false" : "true")" @onclick="ToggleHistoryAsync">
             @(_history is null ? L["Lifecycle_ShowHistory"] : L["Lifecycle_HideHistory"])
@@ -176,6 +181,10 @@ else
     /// <summary>Clinical roles open the appointment's note from here.</summary>
     [Parameter]
     public bool CanViewNote { get; set; }
+
+    /// <summary>Cashier roles record the payment of a visit waiting for it.</summary>
+    [Parameter]
+    public bool CanCollect { get; set; }
 
     /// <summary>The signed-in dentist, who can only take appointments for themselves.</summary>
     [Parameter]

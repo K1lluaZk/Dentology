@@ -1,0 +1,44 @@
+@* The payments of a cash shift, newest first, with their PDF receipts. *@
+@inject IStringLocalizer<SharedResource> L
+
+<div class="table-wrap">
+    <table class="data-table payments-table">
+        <thead>
+            <tr>
+                <th>@L["Billing_Receipt"]</th>
+                <th>@L["Agenda_Time"]</th>
+                <th>@L["Agenda_Patient"]</th>
+                <th>@L["Billing_Method"]</th>
+                <th class="amount">@L["Billing_Amount"]</th>
+                <th><span class="visually-hidden">@L["Billing_ReceiptPdf"]</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var payment in Payments)
+            {
+                <tr>
+                    <td><strong>@payment.Number</strong></td>
+                    <td>@payment.PaidAt.ToString("HH:mm", LocalizationSetup.UiCulture)</td>
+                    <td>@payment.PatientName <span class="muted">· @payment.PatientRecordNumber</span></td>
+                    <td>
+                        @L["PaymentMethod_" + payment.Method]
+                        @if (payment.Reference is not null)
+                        {
+                            <span class="muted"> · @payment.Reference</span>
+                        }
+                    </td>
+                    <td class="amount">@Money.Format(payment.Amount)</td>
+                    <td class="row-action">
+                        <button type="button" class="btn btn-small" @onclick="() => OnReceipt.InvokeAsync(payment)">@L["Billing_ReceiptPdf"]</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<PaymentDto> Payments { get; set; } = [];
+
+    [Parameter] public EventCallback<PaymentDto> OnReceipt { get; set; }
+}

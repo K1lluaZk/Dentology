@@ -1,0 +1,210 @@
+@page "/caja"
+@attribute [Authorize(Roles = Roles.Admin + "," + Roles.Receptionist)]
+@inject IStringLocalizer<SharedResource> L
+@inject IBillingApi Api
+@inject IJSRuntime JS
+
+<PageTitle>@L["Nav_CashRegister"] · @L["AppName"]</PageTitle>
+
+<PageHeader Eyebrow="@Eyebrow" Title="@L["Nav_CashRegister"]" Subtitle="@L["Cash_Subtitle"]">
+    <Actions>
+        @if (_register is not null)
+        {
+            @if (_register.Branches.Count > 1)
+            {
+                <label class="branch-picker">
+                    <span class="visually-hidden">@L["Agenda_Branch"]</span>
+                    <select value="@_register.BranchId" @onchange="OnBranchPickedAsync">
+                        @foreach (var branch in _register.Branches)
+                        {
+                            <option value="@branch.Id">@branch.Name</option>
+                        }
+                    </select>
+                </label>
+            }
+            @if (_register.Session is not null)
+            {
+                <a class="btn" href="@($"caja/cierre?sede={_register.BranchId}")">@L["Cash_GoToClosing"]</a>
+            }
+        }
+    </Actions>
+</PageHeader>
+
+@if (_loadError is not null)
+{
+    <div class="alert alert-error" role="alert">@_loadError</div>
+}
+else if (_register is null)
+{
+    <p class="muted">@L["Common_Loading"]</p>
+}
+else
+{
+    @if (_error is not null)
+    {
+        <div class="alert alert-error" role="alert">@_error</div>
+    }
+
+    @if (_register.Session is { } session)
+    {
+        <div class="kpi-row">
+            <div class="card kpi">
+                <span class="kpi-label">@L["Cash_TotalCollected"]</span>
+                <strong class="kpi-value">@Money.Format(session.Total)</strong>
+                <span class="kpi-hint">@L["Cash_PaymentCount", session.PaymentCount]</span>
+            </div>
+            <div class="card kpi">
+                <span class="kpi-label">@L["Cash_ExpectedCash"]</span>
+                <strong class="kpi-value">@Money.Format(session.ExpectedCash)</strong>
+                <span class="kpi-hint">@L["Cash_ExpectedHint", Money.Format(session.CashPayments), Money.Format(session.OpeningFloat)]</span>
+            </div>
+            <div class="card kpi">
+                <span class="kpi-label">@L["Cash_OpenedAt"]</span>
+                <strong class="kpi-value">@session.OpenedAt.ToString("HH:mm", LocalizationSetup.UiCulture)</strong>
+                <span class="kpi-hint">@(session.OpenedBy ?? "—")</span>
+            </div>
+        </div>
+    }
+    else
+    {
+        <section class="card open-session" aria-label="@L["Cash_OpenTitle"]">
+            <h2>@L["Cash_OpenTitle"]</h2>
+            <p class="muted">@L["Cash_OpenHint"]</p>
+            <div class="open-form">
+                <FormField Label="@L["Cash_OpeningFloat"]" Error="@_floatError">
+                    <input inputmode="decimal" @bind="_openingFloat" placeholder="0.00" />
+                </FormField>
+                <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="OpenAsync">@L["Cash_Open"]</button>
+            </div>
+            @if (_register.LastClosed is { } last)
+            {
+                <p class="muted last-closed">
+                    @L["Cash_LastClosed", Formatting.Date(DateOnly.FromDateTime(last.ClosedAt ?? last.OpenedAt)), last.ClosedBy ?? "—", Money.Format(last.Total)]
+                </p>
+            }
+        </section>
+    }
+
+    <section class="card billing-list" aria-label="@L["Cash_Pending"]">
+        <h2>@L["Cash_Pending"] <span class="count">@_pending.Count</span></h2>
+        @if (_pending.Count == 0)
+        {
+            <p class="muted">@L["Cash_NoPending"]</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>@L["Agenda_Patient"]</th>
+                            <th>@L["Cash_Phone"]</th>
+                            <th>@L["Cash_Charges"]</th>
+                            <th>@L["Cash_Since"]</th>
+                            <th class="amount">@L["Cash_Balance"]</th>
+                            <th><span class="visually-hidden">@L["Treatment_Action"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var account in _pending)
+                        {
+                            <tr>
+                                <td><strong>@account.PatientName</strong> <span class="muted">· @account.RecordNumber</span></td>
+                                <td>@(account.Phone ?? "—")</td>
+                                <td>@account.ChargeCount</td>
+                                <td>@Formatting.Date(DateOnly.FromDateTime(account.OldestChargeAt))</td>
+                                <td class="amount">@Money.Format(account.Balance)</td>
+                                <td class="row-action"><a class="btn btn-small btn-primary" href="@($"caja/cobrar/{account.PatientId}?sede={_register.BranchId}")">@L["Cash_Collect"]</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    @if (_register.Session is not null)
+    {
+        <section class="card billing-list" aria-label="@L["Cash_ShiftPayments"]">
+            <h2>@L["Cash_ShiftPayments"] <span class="count">@_payments.Count</span></h2>
+            @if (_payments.Count == 0)
+            {
+                <p class="muted">@L["Cash_NoPayments"]</p>
+            }
+            else
+            {
+                <PaymentsTable Payments="_payments" OnReceipt="DownloadAsync" />
+            }
+        </section>
+    }
+}
+
+@code {
+    private CashRegisterDto? _register;
+    private List<PendingAccountDto> _pending = [];
+    private List<PaymentDto> _payments = [];
+    private string? _loadError;
+    private string? _error;
+    private string? _floatError;
+    private string? _openingFloat;
+    private bool _busy;
+
+    private string Eyebrow => _register?.Session is null ? L["Cash_EyebrowClosed"] : L["Cash_EyebrowOpen"];
+
+    [SupplyParameterFromQuery(Name = "sede")] public Guid? BranchId { get; set; }
+
+    protected override Task OnInitializedAsync() => LoadAsync(BranchId);
+
+    private async Task LoadAsync(Guid? branchId)
+    {
+        _loadError = null;
+        var register = await Api.GetCashRegisterAsync(branchId);
+        var pending = await Api.GetPendingAsync();
+        if ((register.Error ?? pending.Error) is { } error)
+        {
+            _loadError = error.IsNetwork ? L["Common_NetworkError"] : L["Common_LoadError"];
+            return;
+        }
+
+        _register = register.Value!;
+        _pending = pending.Value!;
+        _payments = [];
+        if (_register.Session is { } session)
+        {
+            var payments = await Api.GetSessionPaymentsAsync(session.Id);
+            _payments = payments.Value is { } list ? [.. list.AsEnumerable().Reverse()] : [];
+        }
+    }
+
+    private Task OnBranchPickedAsync(ChangeEventArgs e)
+        => Guid.TryParse(e.Value?.ToString(), out var id) ? LoadAsync(id) : Task.CompletedTask;
+
+    private async Task OpenAsync()
+    {
+        _error = null;
+        _floatError = null;
+        var amount = string.IsNullOrWhiteSpace(_openingFloat) ? 0m : Money.Parse(_openingFloat);
+        if (amount is not { } openingFloat || openingFloat < 0)
+        {
+            _floatError = L["Billing_InvalidAmount"];
+            return;
+        }
+
+        _busy = true;
+        var result = await Api.OpenSessionAsync(new OpenCashSessionRequest { BranchId = _register!.BranchId, OpeningFloat = openingFloat });
+        _busy = false;
+        if (result.Error is { } error)
+        {
+            _error = BillingErrors.Text(L, error);
+            return;
+        }
+
+        _openingFloat = null;
+        await LoadAsync(_register.BranchId);
+    }
+
+    private async Task DownloadAsync(PaymentDto payment)
+    {
+        _error = await ReceiptFiles.DownloadAsync(Api, JS, payment) is { } error ? BillingErrors.Text(L, error) : null;
+    }
+}
