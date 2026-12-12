@@ -284,6 +284,115 @@
       ]
     },
     {
+      "name": "Scheduling",
+      "item": [
+        {
+          "name": "Agenda without token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/agenda",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Appointment without token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/appointments/00000000-0000-0000-0000-000000000001",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chairs without token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/chairs",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dentists without token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/dentists",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Book without token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Patients (signed in)",
       "description": "Needs the Development demo data: the API must run with DevSeed:Password = {{demoPassword}} (CI sets it). Signs in as the demo receptionist and dentist.",
       "item": [
@@ -780,6 +889,475 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Scheduling (signed in)",
+      "description": "Needs the Development demo data (DevSeed:Password = {{demoPassword}}). Books a Monday two weeks ahead and cancels it at the end, so the run can repeat.",
+      "item": [
+        {
+          "name": "Sign in as receptionist",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"recepcion@dentology.local\",\n  \"password\": \"{{demoPassword}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// A Monday at least two weeks ahead: no demo appointments, inside Dr. Méndez's hours.",
+                  "const d = new Date();",
+                  "d.setUTCDate(d.getUTCDate() + 14);",
+                  "while (d.getUTCDay() !== 1) d.setUTCDate(d.getUTCDate() + 1);",
+                  "pm.collectionVariables.set('agendaDate', d.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('receptionToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agenda of the day",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/agenda?date={{agendaDate}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const agenda = pm.response.json();",
+                  "pm.test('is the requested day', () => pm.expect(agenda.date).to.eql(pm.collectionVariables.get('agendaDate')));",
+                  "pm.test('has chairs and dentists', () => { pm.expect(agenda.chairs.length).to.be.above(0); pm.expect(agenda.dentists.length).to.be.above(0); });",
+                  "pm.collectionVariables.set('branchId', agenda.branchId);",
+                  "pm.collectionVariables.set('chairId', agenda.chairs[agenda.chairs.length - 1].id);",
+                  "pm.collectionVariables.set('dentistId', agenda.dentists.find(d => d.fullName.includes('Méndez')).id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pick a patient",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients?pageSize=1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('schedPatientId', pm.response.json().items[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Book appointment",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{schedPatientId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"dentistId\": \"{{dentistId}}\",\n  \"chairId\": \"{{chairId}}\",\n  \"start\": \"{{agendaDate}}T11:00:00\",\n  \"durationMinutes\": 30,\n  \"reason\": \"Prueba Newman\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "const appointment = pm.response.json();",
+                  "pm.test('has a number', () => pm.expect(appointment.number).to.match(/^CT-\\d{4,}$/));",
+                  "pm.test('keeps the local time', () => pm.expect(appointment.start).to.eql(pm.collectionVariables.get('agendaDate') + 'T11:00:00'));",
+                  "pm.test('is scheduled', () => pm.expect(appointment.status).to.eql('Scheduled'));",
+                  "pm.collectionVariables.set('appointmentId', appointment.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Double booking is a conflict",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{schedPatientId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"dentistId\": \"{{dentistId}}\",\n  \"chairId\": \"{{chairId}}\",\n  \"start\": \"{{agendaDate}}T11:15:00\",\n  \"durationMinutes\": 30,\n  \"reason\": \"Prueba Newman\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "const problem = pm.response.json();",
+                  "pm.test('chair is busy', () => pm.expect(problem.code).to.eql('chair_busy'));",
+                  "pm.test('names the appointment', () => pm.expect(problem.conflictWithId).to.eql(pm.collectionVariables.get('appointmentId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reschedule",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/reschedule",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dentistId\": \"{{dentistId}}\",\n  \"chairId\": \"{{chairId}}\",\n  \"start\": \"{{agendaDate}}T10:00:00\",\n  \"durationMinutes\": 30\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('moved to 10:00', () => pm.expect(pm.response.json().start).to.eql(pm.collectionVariables.get('agendaDate') + 'T10:00:00'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Block the freed slot",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/blocked-slots",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"chairId\": \"{{chairId}}\",\n  \"start\": \"{{agendaDate}}T11:00:00\",\n  \"end\": \"{{agendaDate}}T12:00:00\",\n  \"reason\": \"Mantenimiento\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('blockId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Block over an appointment is a conflict",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/blocked-slots",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"start\": \"{{agendaDate}}T10:00:00\",\n  \"end\": \"{{agendaDate}}T10:30:00\",\n  \"reason\": \"Reunión\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('covers an appointment', () => pm.expect(pm.response.json().code).to.eql('block_covers_appointments'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Remove block",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/blocked-slots/{{blockId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel without reason",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/cancel",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel appointment",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/cancel",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Prueba terminada\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('is cancelled', () => pm.expect(pm.response.json().status).to.eql('Cancelled'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown appointment",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/appointments/00000000-0000-0000-0000-000000000001",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chairs",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/chairs",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('lists chairs', () => pm.expect(pm.response.json().length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dentists with hours",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/dentists",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('have working periods', () => pm.expect(pm.response.json()[0].workingPeriods.length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Receptionist cannot add chairs",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/chairs",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"name\": \"Sillón Newman\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
@@ -797,6 +1375,34 @@
     },
     {
       "key": "alertId",
+      "value": ""
+    },
+    {
+      "key": "agendaDate",
+      "value": ""
+    },
+    {
+      "key": "branchId",
+      "value": ""
+    },
+    {
+      "key": "chairId",
+      "value": ""
+    },
+    {
+      "key": "dentistId",
+      "value": ""
+    },
+    {
+      "key": "schedPatientId",
+      "value": ""
+    },
+    {
+      "key": "appointmentId",
+      "value": ""
+    },
+    {
+      "key": "blockId",
       "value": ""
     }
   ]
