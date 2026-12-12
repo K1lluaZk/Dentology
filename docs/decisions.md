@@ -269,3 +269,46 @@ Decided while reviewing the first designs. Design canvas: https://claude.ai/arti
   - Asignar
 - **Known limit:** a walk-in registered in the last minutes before midnight is refused, because it would cross
   the day.
+
+## 2026-12-12 — Sprint 6: procedure catalog, clinical note, close → PendingPayment
+
+- **Procedure catalog** (`Procedure`): code (unique per clinic, stored upper case), name, one price, active flag.
+  Everyone signed in may read it (`GET /api/procedures`, inactive ones only with `includeInactive=true`); only
+  Admin creates and edits it (`settings.manage`). Procedures are deactivated, never deleted. The demo clinic gets
+  10 common procedures with **placeholder prices in RD$**; the clinic must set its real prices in Configuración.
+  Price lists per insurer are out of scope until billing needs them.
+- **One clinical note per appointment** (`ClinicalNote`, unique on `AppointmentId`):
+  - Text fields: reason, findings, treatment done (plain text, up to 4,000 characters each), as in the screen review.
+  - It is created on the first save. `GET /api/appointments/{id}/clinical-note` returns an empty draft (id null,
+    version 0) while the appointment is in treatment and nothing was saved; otherwise 404.
+  - Saving is a full replace of the draft (`PUT`), guarded by `baseVersion`: a stale screen gets 409
+    `clinical_note_outdated` instead of overwriting another tab's work.
+  - Draft procedure lines are an owned collection (`ClinicalNoteProcedures`) replaced on every save. They are
+    physically replaced only while the note is a draft; once closed they never change.
+  - Each line keeps a **snapshot** of the procedure's code, name and unit price at save time, so later catalog
+    changes do not change the visit. Teeth use **FDI notation** (11–48, 51–85) and are optional; quantity 1–32,
+    at most 50 lines.
+- **Closing** (`POST …/clinical-note/close`) needs the treatment text and either at least one procedure or the
+  "Sin cargo" flag (never both). Closing the note moves the appointment to PendingPayment in the same commit,
+  writes the status history row and notifies the agenda and the waiting room live.
+  `Appointment.SendToBilling` now **requires a closed note of that appointment**, so the domain cannot reach
+  PendingPayment any other way.
+- **Corrections only as addenda** (`POST …/clinical-note/addenda`, up to 2,000 characters): only on a closed note
+  (409 `clinical_note_not_closed` before), each with its author and time. The closed note itself is read-only
+  (409 `clinical_note_closed`).
+- **Who:** reading needs `clinical.view` (Admin, Dentist, Assistant). Writing, closing and addenda need
+  `clinical.edit` (Dentist) **and** being the appointment's dentist (403 `not_your_appointment`). Receptionists
+  see the status change (Por cobrar), not the note. Another clinic gets 404.
+- **Charges are not created yet.** Sprint 7 (billing) turns the closed note's lines into charges; the snapshot
+  prices are what it will bill.
+- **Screens:**
+  - `/atencion`: today's patients in treatment and already seen (a dentist sees only their own).
+  - `/atencion/{appointmentId}`: the treatment screen from the design (alerts banner, note, procedures, "Sin cargo",
+    save, close with confirmation, "Salir sin cerrar" saves and goes back, chair timer on the branch clock,
+    addenda after closing). Read-only for assistants, admins and other dentists.
+  - Links "Nota clínica →" from the agenda panel and the waiting room's treatment tab; "Evolución clínica" card on
+    the patient record; "Catálogo de procedimientos" card in Configuración.
+- **To review:** a visit already in PendingPayment still occupies its dentist and chair until its booked end time,
+  so a new walk-in for that dentist in the remaining minutes is refused (`dentist_busy`). This is Sprint 5's clash
+  rule; freeing the slot when the note closes is a possible change.
+- No new library.
