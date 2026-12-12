@@ -35,6 +35,16 @@ public sealed class PatientRepository(DentologyDbContext context) : BaseReposito
         => Set.IgnoreQueryFilters([DentologyDbContext.SoftDeleteFilter])
             .FirstOrDefaultAsync(p => p.NationalId == nationalId && p.Id != exceptPatientId, cancellationToken);
 
+    public async Task<IReadOnlyList<Patient>> GetManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        return await Set.Where(p => ids.Contains(p.Id)).AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<int> NextRecordNumberAsync(CancellationToken cancellationToken = default)
     {
         var last = await Set.IgnoreQueryFilters([DentologyDbContext.SoftDeleteFilter])
