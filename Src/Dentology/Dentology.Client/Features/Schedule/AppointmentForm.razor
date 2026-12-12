@@ -1,0 +1,236 @@
+@* Books an appointment, or moves one (Appointment set): patient, dentist, chair, day, start, length, reason. *@
+@inject IStringLocalizer<SharedResource> L
+@inject ISchedulingApi Api
+@inject IPatientsApi PatientsApi
+
+<form class="panel-form" @onsubmit="SaveAsync" novalidate>
+    <div class="panel-eyebrow">@(Appointment is null ? L["Agenda_NewAppointment"] : L["Agenda_MoveTitle", Appointment.Number])</div>
+
+    @if (_error is not null)
+    {
+        <div class="alert alert-error" role="alert">@_error</div>
+    }
+
+    @if (Appointment is null)
+    {
+        <FormField Label="@L["Agenda_Patient"]" Error="@_patientError" Required="true">
+            @if (_patient is null)
+            {
+                <input type="search" placeholder="@L["Agenda_PatientSearch"]" value="@_search" @oninput="OnSearchInputAsync" aria-describedby="patient-results" />
+            }
+            else
+            {
+                <span class="picked-patient">
+                    <span>@_patient.FullName <span class="muted">· @_patient.RecordNumber</span></span>
+                    <button type="button" class="link-button" @onclick="ClearPatient">@L["Agenda_ChangePatient"]</button>
+                </span>
+            }
+        </FormField>
+        @if (_patient is null && _results.Count > 0)
+        {
+            <ul class="patient-results" id="patient-results">
+                @foreach (var result in _results)
+                {
+                    <li><button type="button" class="link-button" @onclick="() => PickPatient(result)">@result.FullName <span class="muted">· @result.RecordNumber</span></button></li>
+                }
+            </ul>
+        }
+    }
+    else
+    {
+        <div class="panel-patient">@Appointment.PatientName</div>
+    }
+
+    <FormField Label="@L["Agenda_Dentist"]" Required="true">
+        <select @bind="_dentistId" disabled="@(LockedDentistId is not null)">
+            @foreach (var dentist in Agenda.Dentists)
+            {
+                <option value="@dentist.Id">@dentist.FullName</option>
+            }
+        </select>
+    </FormField>
+    <FormField Label="@L["Agenda_Chair"]">
+        <select @bind="_chairValue">
+            <option value="">@L["Agenda_NoChair"]</option>
+            @foreach (var chair in Agenda.Chairs)
+            {
+                <option value="@chair.Id">@chair.Name</option>
+            }
+        </select>
+    </FormField>
+    <div class="form-row">
+        <FormField Label="@L["Agenda_Date"]" Required="true">
+            <input type="date" @bind="_date" />
+        </FormField>
+        <FormField Label="@L["Agenda_Start"]" Required="true">
+            <input type="time" step="300" @bind="_start" />
+        </FormField>
+    </div>
+    <FormField Label="@L["Agenda_Duration"]" Required="true">
+        <select @bind="_duration">
+            @foreach (var minutes in Durations)
+            {
+                <option value="@minutes">@L["Agenda_Minutes", minutes]</option>
+            }
+        </select>
+    </FormField>
+    @if (Appointment is null)
+    {
+        <FormField Label="@L["Agenda_Reason"]">
+            <input maxlength="200" placeholder="@L["Agenda_ReasonHint"]" @bind="_reason" />
+        </FormField>
+    }
+
+    <div class="form-buttons">
+        <button type="button" class="btn" @onclick="() => Cancelled.InvokeAsync()">@L["Common_Cancel"]</button>
+        <button type="submit" class="btn btn-primary" disabled="@_busy">@(Appointment is null ? L["Agenda_Book"] : L["Agenda_MoveConfirm"])</button>
+    </div>
+</form>
+
+@code {
+    private static readonly int[] Durations = [15, 30, 45, 60, 75, 90, 120, 150, 180, 240];
+
+    [Parameter, EditorRequired]
+    public AgendaDto Agenda { get; set; } = null!;
+
+    /// <summary>The appointment to move; null books a new one.</summary>
+    [Parameter]
+    public AppointmentDto? Appointment { get; set; }
+
+    /// <summary>Prefilled chair and start (the slot that was clicked).</summary>
+    [Parameter]
+    public Guid? InitialChairId { get; set; }
+
+    [Parameter]
+    public DateTime? InitialStart { get; set; }
+
+    /// <summary>A dentist books only for themselves: the select is fixed to them.</summary>
+    [Parameter]
+    public Guid? LockedDentistId { get; set; }
+
+    [Parameter]
+    public EventCallback<AppointmentDto> Saved { get; set; }
+
+    [Parameter]
+    public EventCallback Cancelled { get; set; }
+
+    private PatientListItemDto? _patient;
+    private List<PatientListItemDto> _results = [];
+    private string _search = string.Empty;
+    private Guid _dentistId;
+    private string _chairValue = string.Empty;
+    private DateOnly _date;
+    private TimeOnly _start;
+    private int _duration = 60;
+    private string _reason = string.Empty;
+    private string? _patientError;
+    private string? _error;
+    private bool _busy;
+    private CancellationTokenSource? _searchCts;
+
+    protected override void OnInitialized()
+    {
+        if (Appointment is { } appointment)
+        {
+            _dentistId = appointment.DentistId;
+            _chairValue = appointment.ChairId?.ToString() ?? string.Empty;
+            _date = DateOnly.FromDateTime(appointment.Start);
+            _start = TimeOnly.FromDateTime(appointment.Start);
+            _duration = (int)(appointment.End - appointment.Start).TotalMinutes;
+            return;
+        }
+
+        _dentistId = LockedDentistId ?? Agenda.Dentists.FirstOrDefault()?.Id ?? Guid.Empty;
+        _chairValue = InitialChairId?.ToString() ?? string.Empty;
+        var start = InitialStart ?? Agenda.Date.ToDateTime(new TimeOnly(AgendaLayout.DefaultFirstHour, 0));
+        _date = DateOnly.FromDateTime(start);
+        _start = TimeOnly.FromDateTime(start);
+    }
+
+    private async Task OnSearchInputAsync(ChangeEventArgs e)
+    {
+        _search = e.Value?.ToString() ?? string.Empty;
+        _searchCts?.Cancel();
+        _searchCts = new CancellationTokenSource();
+        var token = _searchCts.Token;
+        if (_search.Trim().Length < 2)
+        {
+            _results = [];
+            return;
+        }
+
+        try
+        {
+            await Task.Delay(250, token);
+            var result = await PatientsApi.SearchAsync(new PatientQuery(_search, null, 1, 6), token);
+            _results = result.Value?.Items.ToList() ?? [];
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private void PickPatient(PatientListItemDto patient)
+    {
+        _patient = patient;
+        _patientError = null;
+        _results = [];
+    }
+
+    private void ClearPatient()
+    {
+        _patient = null;
+        _search = string.Empty;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _error = null;
+        if (Appointment is null && _patient is null)
+        {
+            _patientError = L["Agenda_Error_Patient"];
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var chairId = Guid.TryParse(_chairValue, out var id) ? id : (Guid?)null;
+            var start = _date.ToDateTime(_start);
+            var result = Appointment is { } appointment
+                ? await Api.RescheduleAsync(appointment.Id, new RescheduleAppointmentRequest
+                {
+                    DentistId = _dentistId,
+                    ChairId = chairId,
+                    Start = start,
+                    DurationMinutes = _duration,
+                })
+                : await Api.CreateAppointmentAsync(new CreateAppointmentRequest
+                {
+                    PatientId = _patient!.Id,
+                    BranchId = Agenda.BranchId,
+                    DentistId = _dentistId,
+                    ChairId = chairId,
+                    Start = start,
+                    DurationMinutes = _duration,
+                    Reason = string.IsNullOrWhiteSpace(_reason) ? null : _reason.Trim(),
+                });
+            if (result.Error is { } error)
+            {
+                _error = SchedulingErrors.Text(L, error);
+                return;
+            }
+
+            await Saved.InvokeAsync(result.Value!);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

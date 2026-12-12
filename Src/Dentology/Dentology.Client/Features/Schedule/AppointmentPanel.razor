@@ -1,0 +1,141 @@
+@* Side panel of the selected appointment: details, Move, and Cancel with a reason. *@
+@inject IStringLocalizer<SharedResource> L
+@inject ISchedulingApi Api
+
+<div class="panel-details">
+    <div>
+        <div class="panel-eyebrow">@L["Agenda_AppointmentTitle", Appointment.Number]</div>
+        <a class="panel-patient" href="@($"pacientes/{Appointment.PatientId}")">@Appointment.PatientName</a>
+        <span class="status-badge @AgendaLayout.StatusClass(Appointment.Status)">@L["Status_" + Appointment.Status]</span>
+    </div>
+
+    @if (Appointment.PatientAlertCount > 0)
+    {
+        <a class="panel-alert" href="@($"pacientes/{Appointment.PatientId}")">@L["Agenda_PatientAlerts", Appointment.PatientAlertCount]</a>
+    }
+
+    <dl class="panel-facts">
+        <dt>@L["Agenda_Time"]</dt>
+        <dd>@AgendaLayout.Range(Appointment.Start, Appointment.End)@(Appointment.Reason is null ? null : " · " + Appointment.Reason)</dd>
+        <dt>@L["Agenda_Dentist"]</dt>
+        <dd>@Appointment.DentistName</dd>
+        <dt>@L["Agenda_Location"]</dt>
+        <dd>@(Appointment.ChairName ?? L["Agenda_NoChair"]) · @BranchName</dd>
+        <dt>@L["Agenda_Phone"]</dt>
+        <dd>@(Appointment.PatientPhone ?? "—")</dd>
+        <dt>@L["Agenda_Record"]</dt>
+        <dd>@Appointment.PatientRecordNumber</dd>
+        @if (Appointment.CancellationReason is not null)
+        {
+            <dt>@L["Agenda_CancelReason"]</dt>
+            <dd>@Appointment.CancellationReason</dd>
+        }
+    </dl>
+
+    @if (_error is not null)
+    {
+        <div class="alert alert-error" role="alert">@_error</div>
+    }
+
+    @if (CanManage && AgendaLayout.IsPending(Appointment.Status))
+    {
+        @if (_cancelling)
+        {
+            <form class="panel-form" @onsubmit="CancelAsync" novalidate>
+                <FormField Label="@L["Agenda_CancelReason"]" Hint="@L["Agenda_CancelReasonHint"]" Error="@_reasonError" Required="true">
+                    <input maxlength="300" @bind="_reason" />
+                </FormField>
+                <div class="form-buttons">
+                    <button type="button" class="btn" @onclick="() => _cancelling = false">@L["Agenda_Back"]</button>
+                    <button type="submit" class="btn btn-danger" disabled="@_busy">@L["Agenda_CancelConfirm"]</button>
+                </div>
+            </form>
+        }
+        else
+        {
+            <div class="panel-actions">
+                <button type="button" class="btn" @onclick="() => MoveRequested.InvokeAsync()">@L["Agenda_Move"]</button>
+                <button type="button" class="btn btn-danger-outline" @onclick="StartCancelling">@L["Agenda_Cancel"]</button>
+            </div>
+            <p class="panel-hint">@L["Agenda_DragHint"]</p>
+        }
+    }
+    else if (AgendaLayout.IsPending(Appointment.Status))
+    {
+        <p class="panel-hint">@L["Agenda_NotYours"]</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public AppointmentDto Appointment { get; set; } = null!;
+
+    [Parameter]
+    public string? BranchName { get; set; }
+
+    [Parameter]
+    public bool CanManage { get; set; }
+
+    [Parameter]
+    public EventCallback MoveRequested { get; set; }
+
+    [Parameter]
+    public EventCallback<AppointmentDto> Changed { get; set; }
+
+    private bool _cancelling;
+    private string _reason = string.Empty;
+    private string? _reasonError;
+    private string? _error;
+    private bool _busy;
+    private Guid _shownId;
+
+    protected override void OnParametersSet()
+    {
+        if (_shownId != Appointment.Id)
+        {
+            _shownId = Appointment.Id;
+            _cancelling = false;
+            _error = null;
+        }
+    }
+
+    private void StartCancelling()
+    {
+        _cancelling = true;
+        _reason = string.Empty;
+        _reasonError = null;
+        _error = null;
+    }
+
+    private async Task CancelAsync()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _reasonError = string.IsNullOrWhiteSpace(_reason) ? L["Agenda_Error_CancelReason"].Value : null;
+        if (_reasonError is not null)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = await Api.CancelAsync(Appointment.Id, new CancelAppointmentRequest { Reason = _reason.Trim() });
+            if (result.Error is { } error)
+            {
+                _error = SchedulingErrors.Text(L, error);
+                return;
+            }
+
+            _cancelling = false;
+            await Changed.InvokeAsync(result.Value!);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

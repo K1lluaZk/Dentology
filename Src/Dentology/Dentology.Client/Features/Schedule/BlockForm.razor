@@ -1,0 +1,125 @@
+@* Blocks a chair, a dentist or the whole branch for a time range, with a reason. *@
+@inject IStringLocalizer<SharedResource> L
+@inject ISchedulingApi Api
+
+<form class="panel-form" @onsubmit="SaveAsync" novalidate>
+    <div class="panel-eyebrow">@L["Agenda_BlockTitle"]</div>
+
+    @if (_error is not null)
+    {
+        <div class="alert alert-error" role="alert">@_error</div>
+    }
+
+    <FormField Label="@L["Agenda_BlockWhat"]" Required="true">
+        <select @bind="_target" disabled="@(LockedDentistId is not null)">
+            @if (LockedDentistId is null)
+            {
+                <option value="">@L["Agenda_BlockBranch"]</option>
+                @foreach (var chair in Agenda.Chairs)
+                {
+                    <option value="@($"chair:{chair.Id}")">@chair.Name</option>
+                }
+            }
+            @foreach (var dentist in Agenda.Dentists.Where(d => LockedDentistId is null || d.Id == LockedDentistId))
+            {
+                <option value="@($"dentist:{dentist.Id}")">@dentist.FullName</option>
+            }
+        </select>
+    </FormField>
+    <FormField Label="@L["Agenda_Date"]" Required="true">
+        <input type="date" @bind="_date" />
+    </FormField>
+    <div class="form-row">
+        <FormField Label="@L["Agenda_From"]" Required="true">
+            <input type="time" step="300" @bind="_from" />
+        </FormField>
+        <FormField Label="@L["Agenda_To"]" Required="true" Error="@_timeError">
+            <input type="time" step="300" @bind="_to" />
+        </FormField>
+    </div>
+    <FormField Label="@L["Agenda_BlockReason"]" Required="true" Error="@_reasonError">
+        <input maxlength="200" placeholder="@L["Agenda_BlockReasonHint"]" @bind="_reason" />
+    </FormField>
+
+    <div class="form-buttons">
+        <button type="button" class="btn" @onclick="() => Cancelled.InvokeAsync()">@L["Common_Cancel"]</button>
+        <button type="submit" class="btn btn-primary" disabled="@_busy">@L["Agenda_BlockConfirm"]</button>
+    </div>
+</form>
+
+@code {
+    [Parameter, EditorRequired]
+    public AgendaDto Agenda { get; set; } = null!;
+
+    /// <summary>A dentist blocks only their own time.</summary>
+    [Parameter]
+    public Guid? LockedDentistId { get; set; }
+
+    [Parameter]
+    public EventCallback Saved { get; set; }
+
+    [Parameter]
+    public EventCallback Cancelled { get; set; }
+
+    private string _target = string.Empty;
+    private DateOnly _date;
+    private TimeOnly _from = new(12, 0);
+    private TimeOnly _to = new(13, 0);
+    private string _reason = string.Empty;
+    private string? _timeError;
+    private string? _reasonError;
+    private string? _error;
+    private bool _busy;
+
+    protected override void OnInitialized()
+    {
+        _date = Agenda.Date;
+        if (LockedDentistId is { } id)
+        {
+            _target = $"dentist:{id}";
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _error = null;
+        _timeError = _to <= _from ? L["Agenda_Error_BlockTimes"].Value : null;
+        _reasonError = string.IsNullOrWhiteSpace(_reason) ? L["Agenda_Error_BlockReason"].Value : null;
+        if (_timeError is not null || _reasonError is not null)
+        {
+            return;
+        }
+
+        var parts = _target.Split(':');
+        var targetId = parts.Length == 2 && Guid.TryParse(parts[1], out var id) ? id : (Guid?)null;
+        _busy = true;
+        try
+        {
+            var result = await Api.BlockAsync(new CreateBlockedSlotRequest
+            {
+                BranchId = Agenda.BranchId,
+                ChairId = parts[0] == "chair" ? targetId : null,
+                DentistId = parts[0] == "dentist" ? targetId : null,
+                Start = _date.ToDateTime(_from),
+                End = _date.ToDateTime(_to),
+                Reason = _reason.Trim(),
+            });
+            if (result.Error is { } error)
+            {
+                _error = SchedulingErrors.Text(L, error);
+                return;
+            }
+
+            await Saved.InvokeAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}
