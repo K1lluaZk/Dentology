@@ -110,7 +110,7 @@ These rules go into the repo's `AGENTS.md` and `CLAUDE.md` on day 1:
 |---|---|---|---|
 | ~~**Stateless**~~ *(not used — Sprint 5 uses a tested transition table, see decisions.md 2026-12-12)* | Appointment state machine | Transitions and guards declared in one place, easy to test and to diagram | Manual `switch`: logic gets scattered and rules get bypassed |
 | **Hangfire** (SQL Server storage) *(not added yet — No-Show is manual since Sprint 5)* | 24h reminders, automatic No-Show, low-stock alerts | Retries, persistence and dashboard built in | `BackgroundService`: you'd have to build retries and persistence |
-| **QuestPDF** | Quotes, receipts, prescriptions, consent forms | Code-first PDFs with consistent layout | HTML → PDF: fragile and heavy. *Verify Community license terms* |
+| **QuestPDF** *(added in Sprint 7 for receipts, see decisions.md 2026-12-12)* | Quotes, receipts, prescriptions, consent forms | Code-first PDFs with consistent layout | HTML → PDF: fragile and heavy. Community license: free under USD 1M annual revenue (checked in Sprint 7) |
 | **Moq** (tests only) | Repository mocks in Application tests | Standard with xUnit | Hand-written fakes everywhere |
 | **Testcontainers** (tests only) | Real SQL Server in integration tests | Tests real migrations and queries | EF InMemory: doesn't behave like SQL Server |
 
