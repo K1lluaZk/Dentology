@@ -271,3 +271,148 @@ h1:focus {
     clip: rect(0 0 0 0);
     white-space: nowrap;
 }
+
+/* Appointment statuses (agenda blocks, legend, badges). */
+.status-scheduled { background: #f3f4f7; border-color: #9aa1ae; color: #333a47; }
+.status-confirmed { background: #e8efff; border-color: #7f9fe6; color: #1e3f91; }
+.status-in-waiting-room { background: #fff2d9; border-color: #e3a73a; color: #6e4300; }
+.status-in-treatment { background: #dff4ee; border-color: #4fb79a; color: #0b5a47; }
+.status-pending-payment { background: #f1ebff; border-color: #a58be6; color: #4a2a99; }
+.status-completed { background: #e7f4e8; border-color: #8cc492; color: #24552a; }
+.status-cancelled { background: #fdecec; border-color: #e59a9a; color: #8f1d1d; }
+.status-no-show { background: #fff; border-color: #8f96a3; border-style: dashed; color: #3a404c; }
+.status-blocked { background: #eceef2; border-color: #c4c8d2; color: #3f4553; }
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.icon-button {
+    padding: 0 10px;
+}
+
+.btn-danger-outline {
+    color: var(--color-danger);
+    border-color: #f0c4c0;
+    justify-content: center;
+}
+
+/* Agenda side panel: shared by the appointment, block and form panels. */
+.panel-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--color-primary-text);
+}
+
+.panel-patient {
+    display: block;
+    font-size: 18px;
+    font-weight: 700;
+    margin: 2px 0 8px;
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+a.panel-patient:hover {
+    color: var(--color-primary-text);
+    text-decoration: underline;
+}
+
+.panel-details,
+.panel-form,
+.panel-empty {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.panel-facts {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    gap: 4px 10px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 20px;
+}
+
+.panel-facts dt {
+    color: var(--color-text-muted);
+}
+
+.panel-facts dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.panel-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.panel-actions .btn {
+    justify-content: center;
+}
+
+.panel-hint {
+    margin: 0;
+    font-size: 12px;
+    line-height: 17px;
+    color: var(--color-text-muted);
+}
+
+.panel-alert {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-danger);
+    background: var(--color-danger-soft);
+    border-radius: var(--radius);
+    padding: 8px 10px;
+    text-decoration: none;
+}
+
+.panel-form .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.panel-form .form-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.picked-patient {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 40px;
+    font-weight: 400;
+}
+
+.patient-results {
+    list-style: none;
+    margin: -8px 0 0;
+    padding: 4px 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+}
+
+.patient-results li .link-button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 6px 12px;
+}

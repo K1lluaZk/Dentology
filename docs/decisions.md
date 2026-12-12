@@ -169,3 +169,43 @@ Decided while reviewing the first designs. Design canvas: https://claude.ai/arti
 - **Postman/Newman now signs in:** CI starts the API with a throwaway `DevSeed__Password` so the collection runs a
   real flow with the demo receptionist and dentist (create patient, alerts, anamnesis, 403s, 409). Locally pass
   your demo password with `--env-var demoPassword=...`.
+
+## 2026-12-12 — Sprint 4: agenda I (chairs, hours, blocks, appointments)
+
+- **No Syncfusion.** The work plan listed the Syncfusion Scheduler, but it needs a vendor license key and its
+  Community license terms are still unverified. Sprint 4 builds a small day view of its own instead: one column
+  per chair, a 15-minute grid at 64 px per hour, blocks colored by status, and native HTML5 drag and drop through
+  Blazor's `@ondragstart` / `@ondrop`. No new library. The geometry (`AgendaLayout`) is pure and unit tested.
+  Week view and resource-by-dentist views wait until they are needed.
+- **Dentists are users with the Dentist role.** There is no separate dentist entity. Weekly hours
+  (`DentistSchedule`) are local times per weekday and branch. Two periods of the same dentist cannot overlap on
+  one weekday, even at different branches.
+- **No double booking** (`SchedulingRules`, domain-tested), checked in this order:
+  1. Blocked slots: a block covers a chair, a dentist, or the whole branch.
+  2. The dentist's working hours. Checked only once the dentist has any hours, so a new clinic can book before
+     setting them up. The appointment must fit inside one period on the same local day.
+  3. Overlap with another appointment on the same chair, then the same dentist (any branch), then the same
+     patient (any branch).
+
+  Intervals are half-open, so 9:00–10:00 and 10:00–11:00 do not clash. Cancelled and no-show appointments free
+  their slot. A clash is a 409 with `code` (`chair_busy`, `dentist_busy`, `patient_busy`, `slot_blocked`,
+  `outside_working_hours`) and `conflictWithId`.
+- **Blocking over active appointments is refused** (409 `block_covers_appointments`). Move or cancel them first.
+- **Times on the wire are the branch's local time** with no offset (`2026-12-14T10:00:00`). The API converts them
+  with the branch's `TimeZoneId` and stores UTC. The agenda also returns `now` in branch time, so the red "now"
+  line does not depend on the browser's time zone.
+- **Appointment rules:** a 5-minute grid, 5 minutes to 8 hours long, within one local day (it may end at
+  midnight), and not on a past day. Only appointments that are booked or confirmed can be moved or cancelled.
+  Cancelling needs a reason, which stays on the appointment. Numbers are `CT-0001` per clinic.
+- **Permissions:** every role books, moves, cancels and blocks (`schedule.manage`), but a **Dentist acts only on
+  their own appointments and blocks** (403 `not_your_appointment`; work plan §12 "own"). The client applies the
+  same rule: a dentist only drags their own appointments and can only block their own time. Chairs and working
+  hours are Admin only (`settings`), on the new Configuración page.
+- **Concurrent bookings:** two people booking the same slot at the same instant both pass the check. SQLite
+  serializes writes and the clinic is small, so this is accepted for now; the plan is to recheck inside a
+  transaction when the database changes.
+- **Out of scope until Sprint 5:** status changes (confirm, check-in, no-show), walk-ins, the status history, and
+  the week view. The legend already shows every status.
+- **Demo data:** chairs Sillón 01–03, a second dentist (`dentista2@dentology.local`, Dra. Ana Gómez), Monday to
+  Saturday hours, a block, and appointments for today and the next two working days. They are added on the next
+  start even if the database was created before.

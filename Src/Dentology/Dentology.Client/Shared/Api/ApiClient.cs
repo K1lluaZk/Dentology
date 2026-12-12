@@ -20,6 +20,10 @@ public abstract class ApiClient(HttpClient http, ISessionService session)
     protected Task<ApiResult<T>> PutAsync<T>(string url, object body, CancellationToken cancellationToken = default)
         => SendAsync<T>(HttpMethod.Put, url, JsonContent.Create(body), cancellationToken);
 
+    /// <summary>DELETE that answers 204: the value is <c>true</c> on success.</summary>
+    protected Task<ApiResult<bool>> DeleteAsync(string url, CancellationToken cancellationToken = default)
+        => SendAsync<bool>(HttpMethod.Delete, url, null, cancellationToken);
+
     private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string url, HttpContent? content, CancellationToken cancellationToken)
     {
         try
@@ -32,6 +36,11 @@ public abstract class ApiClient(HttpClient http, ISessionService session)
             }
 
             using var response = await http.SendAsync(request, cancellationToken);
+            if (response.StatusCode == System.Net.HttpStatusCode.NoContent && typeof(T) == typeof(bool))
+            {
+                return ApiResult.Ok((T)(object)true);
+            }
+
             if (response.IsSuccessStatusCode)
             {
                 var value = await response.Content.ReadFromJsonAsync<T>(cancellationToken);

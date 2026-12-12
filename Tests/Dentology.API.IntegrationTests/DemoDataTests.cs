@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Dentology.Contracts.Dtos.Auth;
 using Dentology.Contracts.Dtos.Common;
 using Dentology.Contracts.Dtos.Patients;
+using Dentology.Contracts.Dtos.Scheduling;
 using Microsoft.AspNetCore.Hosting;
 
 namespace Dentology.API.IntegrationTests;
@@ -35,6 +36,28 @@ public sealed class DemoDataTests : IDisposable
         Assert.Equal(2, camila.ActiveAlertCount);
         Assert.Equal(AlertSeverities.Severe, alerts![0].Severity);
         Assert.Equal("Warfarina 5 mg diaria", Assert.Single(history!).Medications);
+    }
+
+    [Fact]
+    public async Task DemoAgenda_HasChairsDentistsAndTodaysAppointments()
+    {
+        using var client = _factory.CreateClient();
+        var login = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest { Email = "recepcion@dentology.local", Password = DemoPassword });
+        login.EnsureSuccessStatusCode();
+        var session = await login.Content.ReadFromJsonAsync<SessionResponse>();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session!.AccessToken);
+
+        var agenda = await client.GetFromJsonAsync<AgendaDto>("/api/agenda");
+
+        Assert.Equal(["Sillón 01", "Sillón 02", "Sillón 03"], agenda!.Chairs.Select(c => c.Name));
+        Assert.Equal(["Dr. Carlos Méndez", "Dra. Ana Gómez"], agenda.Dentists.Select(d => d.FullName));
+        Assert.All(agenda.Dentists, d => Assert.NotEmpty(d.WorkingPeriods));
+        if (agenda.Date.DayOfWeek != DayOfWeek.Sunday)
+        {
+            Assert.Equal(7, agenda.Appointments.Count);
+            Assert.Single(agenda.Appointments, a => a.Status == "Cancelled");
+            Assert.Single(agenda.Blocks);
+        }
     }
 
     private sealed class SeededApiFactory : DentologyApiFactory

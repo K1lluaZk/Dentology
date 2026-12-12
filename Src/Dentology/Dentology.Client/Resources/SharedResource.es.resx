@@ -564,4 +564,337 @@
   <data name="History_LoadError" xml:space="preserve">
     <value>No se pudo cargar la anamnesis. Inténtalo de nuevo.</value>
   </data>
+  <data name="Agenda_Eyebrow" xml:space="preserve">
+    <value>Operación</value>
+  </data>
+  <data name="Agenda_Subtitle" xml:space="preserve">
+    <value>Organiza las citas y la disponibilidad por sillón o dentista.</value>
+  </data>
+  <data name="Agenda_New" xml:space="preserve">
+    <value>+ Nueva cita</value>
+  </data>
+  <data name="Agenda_Block" xml:space="preserve">
+    <value>Bloquear horario</value>
+  </data>
+  <data name="Agenda_Retry" xml:space="preserve">
+    <value>Reintentar</value>
+  </data>
+  <data name="Agenda_PreviousDay" xml:space="preserve">
+    <value>Día anterior</value>
+  </data>
+  <data name="Agenda_NextDay" xml:space="preserve">
+    <value>Día siguiente</value>
+  </data>
+  <data name="Agenda_Today" xml:space="preserve">
+    <value>Hoy</value>
+  </data>
+  <data name="Agenda_Date" xml:space="preserve">
+    <value>Fecha</value>
+  </data>
+  <data name="Agenda_Branch" xml:space="preserve">
+    <value>Sede</value>
+  </data>
+  <data name="Agenda_DentistFilter" xml:space="preserve">
+    <value>Filtrar por dentista</value>
+  </data>
+  <data name="Agenda_AllDentists" xml:space="preserve">
+    <value>Todos los dentistas</value>
+  </data>
+  <data name="Agenda_HourColumn" xml:space="preserve">
+    <value>Hora</value>
+  </data>
+  <data name="Agenda_Legend" xml:space="preserve">
+    <value>Leyenda de estados</value>
+  </data>
+  <data name="Agenda_NoChair" xml:space="preserve">
+    <value>Sin sillón</value>
+  </data>
+  <data name="Agenda_NoChairs" xml:space="preserve">
+    <value>Esta sede no tiene sillones. Un administrador puede crearlos en Configuración.</value>
+  </data>
+  <data name="Agenda_DentistBlocked" xml:space="preserve">
+    <value>{0} no disponible {1} · {2}</value>
+  </data>
+  <data name="Agenda_CancelledBecause" xml:space="preserve">
+    <value>Motivo: {0}</value>
+  </data>
+  <data name="Agenda_Summary" xml:space="preserve">
+    <value>Resumen del día</value>
+  </data>
+  <data name="Agenda_SummaryCount" xml:space="preserve">
+    <value>{0} citas activas</value>
+  </data>
+  <data name="Agenda_PanelHint" xml:space="preserve">
+    <value>Selecciona una cita para ver sus datos, o haz clic en una franja libre para agendar.</value>
+  </data>
+  <data name="Agenda_AppointmentTitle" xml:space="preserve">
+    <value>Cita {0}</value>
+  </data>
+  <data name="Agenda_PatientAlerts" xml:space="preserve">
+    <value>⚠ {0} alerta(s) médica(s) activa(s): revisa la ficha</value>
+  </data>
+  <data name="Agenda_Time" xml:space="preserve">
+    <value>Horario</value>
+  </data>
+  <data name="Agenda_Dentist" xml:space="preserve">
+    <value>Dentista</value>
+  </data>
+  <data name="Agenda_Location" xml:space="preserve">
+    <value>Ubicación</value>
+  </data>
+  <data name="Agenda_Phone" xml:space="preserve">
+    <value>Teléfono</value>
+  </data>
+  <data name="Agenda_Record" xml:space="preserve">
+    <value>Historia</value>
+  </data>
+  <data name="Agenda_Move" xml:space="preserve">
+    <value>Mover</value>
+  </data>
+  <data name="Agenda_Cancel" xml:space="preserve">
+    <value>Cancelar cita…</value>
+  </data>
+  <data name="Agenda_CancelReason" xml:space="preserve">
+    <value>Motivo de cancelación</value>
+  </data>
+  <data name="Agenda_CancelReasonHint" xml:space="preserve">
+    <value>Queda en la cita y libera el horario.</value>
+  </data>
+  <data name="Agenda_CancelConfirm" xml:space="preserve">
+    <value>Cancelar cita</value>
+  </data>
+  <data name="Agenda_Back" xml:space="preserve">
+    <value>Volver</value>
+  </data>
+  <data name="Agenda_DragHint" xml:space="preserve">
+    <value>Arrastra la cita a otra franja para moverla. Cancelar pide un motivo.</value>
+  </data>
+  <data name="Agenda_NotYours" xml:space="preserve">
+    <value>Solo el dentista de esta cita, recepción o administración pueden cambiarla.</value>
+  </data>
+  <data name="Agenda_NewAppointment" xml:space="preserve">
+    <value>Nueva cita</value>
+  </data>
+  <data name="Agenda_MoveTitle" xml:space="preserve">
+    <value>Mover cita {0}</value>
+  </data>
+  <data name="Agenda_Patient" xml:space="preserve">
+    <value>Paciente</value>
+  </data>
+  <data name="Agenda_PatientSearch" xml:space="preserve">
+    <value>Busca por nombre, cédula o teléfono</value>
+  </data>
+  <data name="Agenda_ChangePatient" xml:space="preserve">
+    <value>Cambiar</value>
+  </data>
+  <data name="Agenda_Chair" xml:space="preserve">
+    <value>Sillón</value>
+  </data>
+  <data name="Agenda_Start" xml:space="preserve">
+    <value>Hora de inicio</value>
+  </data>
+  <data name="Agenda_Duration" xml:space="preserve">
+    <value>Duración</value>
+  </data>
+  <data name="Agenda_Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Agenda_Reason" xml:space="preserve">
+    <value>Motivo de la cita</value>
+  </data>
+  <data name="Agenda_ReasonHint" xml:space="preserve">
+    <value>Ej.: limpieza, evaluación, control</value>
+  </data>
+  <data name="Agenda_Book" xml:space="preserve">
+    <value>Agendar cita</value>
+  </data>
+  <data name="Agenda_MoveConfirm" xml:space="preserve">
+    <value>Mover cita</value>
+  </data>
+  <data name="Agenda_Error_Patient" xml:space="preserve">
+    <value>Elige el paciente.</value>
+  </data>
+  <data name="Agenda_BlockTitle" xml:space="preserve">
+    <value>Bloquear horario</value>
+  </data>
+  <data name="Agenda_BlockWhat" xml:space="preserve">
+    <value>Qué se bloquea</value>
+  </data>
+  <data name="Agenda_BlockBranch" xml:space="preserve">
+    <value>Toda la sede</value>
+  </data>
+  <data name="Agenda_From" xml:space="preserve">
+    <value>Desde</value>
+  </data>
+  <data name="Agenda_To" xml:space="preserve">
+    <value>Hasta</value>
+  </data>
+  <data name="Agenda_BlockReason" xml:space="preserve">
+    <value>Motivo</value>
+  </data>
+  <data name="Agenda_BlockReasonHint" xml:space="preserve">
+    <value>Ej.: mantenimiento, reunión, almuerzo</value>
+  </data>
+  <data name="Agenda_BlockConfirm" xml:space="preserve">
+    <value>Bloquear</value>
+  </data>
+  <data name="Agenda_Unblock" xml:space="preserve">
+    <value>Quitar bloqueo</value>
+  </data>
+  <data name="Agenda_Error_BlockTimes" xml:space="preserve">
+    <value>La hora final va después de la inicial.</value>
+  </data>
+  <data name="Agenda_Error_BlockReason" xml:space="preserve">
+    <value>Escribe el motivo del bloqueo.</value>
+  </data>
+  <data name="Agenda_Error_CancelReason" xml:space="preserve">
+    <value>Escribe el motivo de la cancelación.</value>
+  </data>
+  <data name="Status_Scheduled" xml:space="preserve">
+    <value>Agendada</value>
+  </data>
+  <data name="Status_Confirmed" xml:space="preserve">
+    <value>Confirmada</value>
+  </data>
+  <data name="Status_InWaitingRoom" xml:space="preserve">
+    <value>En sala de espera</value>
+  </data>
+  <data name="Status_InTreatment" xml:space="preserve">
+    <value>En atención</value>
+  </data>
+  <data name="Status_PendingPayment" xml:space="preserve">
+    <value>Por cobrar</value>
+  </data>
+  <data name="Status_Completed" xml:space="preserve">
+    <value>Completada</value>
+  </data>
+  <data name="Status_Cancelled" xml:space="preserve">
+    <value>Cancelada</value>
+  </data>
+  <data name="Status_NoShow" xml:space="preserve">
+    <value>No asistió</value>
+  </data>
+  <data name="Status_Blocked" xml:space="preserve">
+    <value>Bloqueado</value>
+  </data>
+  <data name="SchedulingError_chair_busy" xml:space="preserve">
+    <value>El sillón ya está ocupado en ese horario.</value>
+  </data>
+  <data name="SchedulingError_dentist_busy" xml:space="preserve">
+    <value>El dentista ya tiene otra cita en ese horario.</value>
+  </data>
+  <data name="SchedulingError_patient_busy" xml:space="preserve">
+    <value>El paciente ya tiene otra cita en ese horario.</value>
+  </data>
+  <data name="SchedulingError_slot_blocked" xml:space="preserve">
+    <value>Ese horario está bloqueado.</value>
+  </data>
+  <data name="SchedulingError_outside_working_hours" xml:space="preserve">
+    <value>Ese horario está fuera del horario de trabajo del dentista.</value>
+  </data>
+  <data name="SchedulingError_invalid_time" xml:space="preserve">
+    <value>Revisa la hora: las citas empiezan cada 5 minutos, duran hasta 8 horas, no cruzan la medianoche y no pueden quedar en días pasados.</value>
+  </data>
+  <data name="SchedulingError_invalid_patient" xml:space="preserve">
+    <value>El paciente no existe.</value>
+  </data>
+  <data name="SchedulingError_invalid_branch" xml:space="preserve">
+    <value>La sede no existe.</value>
+  </data>
+  <data name="SchedulingError_invalid_dentist" xml:space="preserve">
+    <value>Elige un dentista activo de la clínica.</value>
+  </data>
+  <data name="SchedulingError_invalid_chair" xml:space="preserve">
+    <value>Elige un sillón activo de esta sede.</value>
+  </data>
+  <data name="SchedulingError_appointment_not_pending" xml:space="preserve">
+    <value>Esta cita ya empezó, terminó o fue cancelada: no se puede mover ni cancelar.</value>
+  </data>
+  <data name="SchedulingError_block_covers_appointments" xml:space="preserve">
+    <value>Hay citas activas en ese horario. Muévelas o cancélalas antes de bloquearlo.</value>
+  </data>
+  <data name="SchedulingError_working_periods_overlap" xml:space="preserve">
+    <value>Los horarios de trabajo se solapan en un mismo día.</value>
+  </data>
+  <data name="SchedulingError_chair_name_taken" xml:space="preserve">
+    <value>Ya hay un sillón con ese nombre en la sede.</value>
+  </data>
+  <data name="SchedulingError_reason_required" xml:space="preserve">
+    <value>Escribe el motivo.</value>
+  </data>
+  <data name="SchedulingError_not_your_appointment" xml:space="preserve">
+    <value>Como dentista solo puedes cambiar tus propias citas y bloqueos.</value>
+  </data>
+  <data name="SchedulingError_not_found" xml:space="preserve">
+    <value>La cita o el bloqueo ya no existe. Recarga la agenda.</value>
+  </data>
+  <data name="Settings_Eyebrow" xml:space="preserve">
+    <value>Administración</value>
+  </data>
+  <data name="Settings_Subtitle" xml:space="preserve">
+    <value>Sillones de cada sede y horario de trabajo de los dentistas.</value>
+  </data>
+  <data name="Settings_Chairs" xml:space="preserve">
+    <value>Sillones</value>
+  </data>
+  <data name="Settings_ChairsHint" xml:space="preserve">
+    <value>Cada sillón es una columna de la agenda. Desactiva uno para ocultarlo sin perder su historial.</value>
+  </data>
+  <data name="Settings_ChairName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Settings_ChairOrder" xml:space="preserve">
+    <value>Orden</value>
+  </data>
+  <data name="Settings_ChairActive" xml:space="preserve">
+    <value>Activo</value>
+  </data>
+  <data name="Settings_Actions" xml:space="preserve">
+    <value>Acciones</value>
+  </data>
+  <data name="Settings_Save" xml:space="preserve">
+    <value>Guardar</value>
+  </data>
+  <data name="Settings_NewChair" xml:space="preserve">
+    <value>Nuevo sillón</value>
+  </data>
+  <data name="Settings_NewChairHint" xml:space="preserve">
+    <value>Ej.: Sillón 04</value>
+  </data>
+  <data name="Settings_AddChair" xml:space="preserve">
+    <value>Añadir sillón</value>
+  </data>
+  <data name="Settings_Hours" xml:space="preserve">
+    <value>Horarios de los dentistas</value>
+  </data>
+  <data name="Settings_HoursHint" xml:space="preserve">
+    <value>Con horario, la agenda solo acepta citas dentro de sus franjas. Sin horario se puede agendar a cualquier hora.</value>
+  </data>
+  <data name="Settings_NoDentists" xml:space="preserve">
+    <value>La clínica no tiene usuarios con el rol Dentista.</value>
+  </data>
+  <data name="Settings_HoursSaved" xml:space="preserve">
+    <value>Horario guardado.</value>
+  </data>
+  <data name="Settings_Day" xml:space="preserve">
+    <value>Día</value>
+  </data>
+  <data name="Settings_RemovePeriod" xml:space="preserve">
+    <value>Quitar franja</value>
+  </data>
+  <data name="Settings_NoHours" xml:space="preserve">
+    <value>Sin horario: se puede agendar a cualquier hora.</value>
+  </data>
+  <data name="Settings_AddPeriod" xml:space="preserve">
+    <value>+ Añadir franja</value>
+  </data>
+  <data name="Settings_SaveHours" xml:space="preserve">
+    <value>Guardar horario</value>
+  </data>
+  <data name="Settings_Error_PeriodTimes" xml:space="preserve">
+    <value>En cada franja la hora final va después de la inicial.</value>
+  </data>
+  <data name="Settings_Error_ChairName" xml:space="preserve">
+    <value>Escribe el nombre del sillón.</value>
+  </data>
 </root>

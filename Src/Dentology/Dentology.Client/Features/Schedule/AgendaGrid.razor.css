@@ -1,0 +1,185 @@
+.agenda-grid {
+    --hour: 64px;
+    font-size: 13px;
+}
+
+.grid-head,
+.grid-body {
+    display: grid;
+    grid-template-columns: 64px repeat(var(--columns), minmax(120px, 1fr));
+}
+
+.grid-head {
+    border-bottom: 1px solid var(--color-border);
+}
+
+.hour-head {
+    padding: 10px 8px;
+    font-size: 11px;
+    color: var(--color-text-muted);
+}
+
+.column-head {
+    padding: 10px 12px;
+    border-left: 1px solid var(--color-border);
+    min-width: 0;
+}
+
+.column-dentists {
+    font-size: 12px;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.grid-body {
+    position: relative;
+    background-image: repeating-linear-gradient(#fff 0 calc(var(--hour) - 1px), #eceef3 calc(var(--hour) - 1px) var(--hour));
+}
+
+.hours {
+    display: flex;
+    flex-direction: column;
+    font-size: 11px;
+    color: var(--color-text-muted);
+}
+
+.hours span {
+    height: var(--hour);
+    padding: 4px 8px;
+    box-sizing: border-box;
+    flex: none;
+}
+
+.column {
+    position: relative;
+    border-left: 1px solid var(--color-border);
+    min-width: 0;
+}
+
+.slot {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    box-sizing: border-box;
+    border-radius: 8px;
+    border: 1px solid;
+    padding: 4px 9px;
+    font: inherit;
+    font-size: 11px;
+    line-height: 15px;
+    text-align: left;
+    overflow: hidden;
+    cursor: pointer;
+    display: block;
+}
+
+/* The click and drag events belong to the block itself, not to its text. */
+.slot * {
+    pointer-events: none;
+}
+
+.slot b {
+    display: block;
+    font-size: 13px;
+    line-height: 17px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.slot-meta {
+    display: block;
+    white-space: nowrap;
+}
+
+/* Under an hour there is room for the time and the patient only. */
+.slot.short > span:not(.slot-meta) {
+    display: none;
+}
+
+.slot.tiny {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 2px 8px;
+    white-space: nowrap;
+}
+
+.slot.tiny b {
+    font-size: 12px;
+    line-height: 15px;
+    order: -1;
+    flex: none;
+    max-width: 65%;
+}
+
+.slot.tiny .slot-meta {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+.slot.movable {
+    cursor: grab;
+}
+
+.slot.selected {
+    box-shadow: 0 0 0 2px var(--color-primary);
+    z-index: 2;
+}
+
+.slot:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 1px;
+}
+
+.slot.status-cancelled .patient {
+    text-decoration: line-through;
+}
+
+.slot.narrow.status-cancelled,
+.slot.narrow.status-no-show {
+    left: 55%;
+}
+
+.slot.narrow:not(.status-cancelled):not(.status-no-show) {
+    right: 46%;
+}
+
+/* While dragging, drops land on the column, so the blocks under the pointer step aside. */
+.dragging .slot {
+    pointer-events: none;
+}
+
+.dragging .column {
+    background: rgba(79, 70, 229, .03);
+}
+
+.block {
+    background: repeating-linear-gradient(135deg, #f1f2f5 0 6px, #e6e8ed 6px 12px);
+    border-color: #c4c8d2;
+    color: #3f4553;
+}
+
+.now-line {
+    position: absolute;
+    left: 56px;
+    right: 0;
+    height: 2px;
+    background: #e5484d;
+    pointer-events: none;
+    z-index: 3;
+}
+
+.now-line::before {
+    content: "";
+    position: absolute;
+    left: -2px;
+    top: -4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #e5484d;
+}

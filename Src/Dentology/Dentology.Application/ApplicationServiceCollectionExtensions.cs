@@ -2,6 +2,7 @@ using Dentology.Application.Auth;
 using Dentology.Application.Branches;
 using Dentology.Application.Clinics;
 using Dentology.Application.Patients;
+using Dentology.Application.Scheduling;
 using Dentology.Application.Users;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -18,6 +19,10 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<IPatientService, PatientService>();
         services.AddScoped<IMedicalRecordService, MedicalRecordService>();
         services.AddScoped<IInsuranceProviderService, InsuranceProviderService>();
+        services.AddScoped<ISchedulingLookup, SchedulingLookup>();
+        services.AddScoped<IAppointmentService, AppointmentService>();
+        services.AddScoped<IAgendaService, AgendaService>();
+        services.AddScoped<IScheduleSetupService, ScheduleSetupService>();
         return services;
     }
 }

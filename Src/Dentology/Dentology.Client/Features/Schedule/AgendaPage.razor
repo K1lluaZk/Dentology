@@ -1,0 +1,412 @@
+@page "/agenda"
+@implements IDisposable
+@inject IStringLocalizer<SharedResource> L
+@inject ISchedulingApi Api
+@inject NavigationManager Navigation
+
+<PageTitle>@L["Nav_Schedule"] · @L["AppName"]</PageTitle>
+
+<PageHeader Eyebrow="@Eyebrow" Title="@L["Nav_Schedule"]" Subtitle="@L["Agenda_Subtitle"]">
+    <Actions>
+        @if (CanBook && _agenda is not null)
+        {
+            <button type="button" class="btn" @onclick="StartBlocking">@L["Agenda_Block"]</button>
+            <button type="button" class="btn btn-primary" @onclick="() => StartBooking(null, null)">@L["Agenda_New"]</button>
+        }
+    </Actions>
+</PageHeader>
+
+@if (_loadError is not null)
+{
+    <div class="alert alert-error" role="alert">
+        @_loadError
+        <button type="button" class="link-button" @onclick="LoadAsync">@L["Agenda_Retry"]</button>
+    </div>
+}
+
+@if (_agenda is null)
+{
+    @if (_loadError is null)
+    {
+        <p class="muted">@L["Common_Loading"]</p>
+    }
+}
+else
+{
+    <div class="agenda-layout">
+        <section class="card agenda-card">
+            <div class="agenda-toolbar">
+                <button type="button" class="btn icon-button" aria-label="@L["Agenda_PreviousDay"]" @onclick="() => GoToAsync(_agenda.Date.AddDays(-1))">‹</button>
+                <button type="button" class="btn icon-button" aria-label="@L["Agenda_NextDay"]" @onclick="() => GoToAsync(_agenda.Date.AddDays(1))">›</button>
+                <button type="button" class="btn" @onclick="() => GoToAsync(null)">@L["Agenda_Today"]</button>
+                <label class="date-picker">
+                    <span class="visually-hidden">@L["Agenda_Date"]</span>
+                    <input type="date" value="@_agenda.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" @onchange="OnDatePicked" />
+                </label>
+                <h2 class="agenda-date">@LongDate(_agenda.Date)</h2>
+                @if (_agenda.Branches.Count > 1)
+                {
+                    <label>
+                        <span class="visually-hidden">@L["Agenda_Branch"]</span>
+                        <select value="@_agenda.BranchId" @onchange="OnBranchPicked">
+                            @foreach (var branch in _agenda.Branches)
+                            {
+                                <option value="@branch.Id">@branch.Name</option>
+                            }
+                        </select>
+                    </label>
+                }
+                <label>
+                    <span class="visually-hidden">@L["Agenda_DentistFilter"]</span>
+                    <select @bind="_dentistFilter" @bind:after="ApplyFilter">
+                        <option value="">@L["Agenda_AllDentists"]</option>
+                        @foreach (var dentist in _agenda.Dentists)
+                        {
+                            <option value="@dentist.Id">@dentist.FullName</option>
+                        }
+                    </select>
+                </label>
+            </div>
+
+            @if (_dragError is not null)
+            {
+                <div class="alert alert-error agenda-message" role="alert">@_dragError</div>
+            }
+
+            @if (DentistBlocks.Count > 0)
+            {
+                <ul class="dentist-blocks">
+                    @foreach (var block in DentistBlocks)
+                    {
+                        <li>
+                            <button type="button" class="link-button" @onclick="() => SelectBlock(block)">
+                                @L["Agenda_DentistBlocked", DentistName(block.DentistId), AgendaLayout.Range(block.Start, block.End), block.Reason]
+                            </button>
+                        </li>
+                    }
+                </ul>
+            }
+
+            @if (_view!.Chairs.Count == 0 && _view.Appointments.Count == 0)
+            {
+                <p class="empty-chairs muted">@L["Agenda_NoChairs"]</p>
+            }
+            else
+            {
+                <div class="grid-scroll">
+                    <AgendaGrid Agenda="_view" Columns="_columns" Now="Now" SelectedId="SelectedId" CanBook="CanBook" CanManage="CanManage"
+                                AppointmentSelected="SelectAppointment" BlockSelected="SelectBlock"
+                                SlotClicked="OnSlotClicked" AppointmentDropped="OnDroppedAsync" />
+                </div>
+            }
+
+            <div class="legend" aria-label="@L["Agenda_Legend"]">
+                @foreach (var status in Statuses)
+                {
+                    <span class="status-badge @AgendaLayout.StatusClass(status)">@L["Status_" + status]</span>
+                }
+            </div>
+        </section>
+
+        <aside class="card agenda-panel" aria-live="polite">
+            @switch (_mode)
+            {
+                case PanelMode.Booking:
+                    <AppointmentForm @key="_formKey" Agenda="_agenda" InitialChairId="_initialChairId" InitialStart="_initialStart"
+                                     LockedDentistId="MyDentistId" Saved="OnBookedAsync" Cancelled="ClosePanel" />
+                    break;
+                case PanelMode.Moving when _selected is not null:
+                    <AppointmentForm @key="_formKey" Agenda="_agenda" Appointment="_selected" LockedDentistId="MyDentistId"
+                                     Saved="OnBookedAsync" Cancelled="() => _mode = PanelMode.Appointment" />
+                    break;
+                case PanelMode.Blocking:
+                    <BlockForm @key="_formKey" Agenda="_agenda" LockedDentistId="MyDentistId" Saved="OnBlockedAsync" Cancelled="ClosePanel" />
+                    break;
+                case PanelMode.Appointment when _selected is not null:
+                    <AppointmentPanel Appointment="_selected" BranchName="@BranchName" CanManage="CanManage(_selected)"
+                                      MoveRequested="StartMoving" Changed="OnChangedAsync" />
+                    break;
+                case PanelMode.Block when _selectedBlock is not null:
+                    <div class="panel-details">
+                        <div>
+                            <div class="panel-eyebrow">@L["Status_Blocked"]</div>
+                            <div class="panel-patient">@_selectedBlock.Reason</div>
+                        </div>
+                        <dl class="panel-facts">
+                            <dt>@L["Agenda_Time"]</dt>
+                            <dd>@AgendaLayout.Range(_selectedBlock.Start, _selectedBlock.End)</dd>
+                            <dt>@L["Agenda_BlockWhat"]</dt>
+                            <dd>@BlockTarget(_selectedBlock)</dd>
+                        </dl>
+                        @if (_panelError is not null)
+                        {
+                            <div class="alert alert-error" role="alert">@_panelError</div>
+                        }
+                        @if (CanBook && (MyDentistId is null || _selectedBlock.DentistId == MyDentistId))
+                        {
+                            <button type="button" class="btn btn-danger-outline" disabled="@_busy" @onclick="UnblockAsync">@L["Agenda_Unblock"]</button>
+                        }
+                    </div>
+                    break;
+                default:
+                    <div class="panel-empty">
+                        <div class="panel-eyebrow">@L["Agenda_Summary"]</div>
+                        <p class="summary-count">@L["Agenda_SummaryCount", _view.Appointments.Count(a => AgendaLayout.HoldsTime(a.Status))]</p>
+                        <p class="panel-hint">@L["Agenda_PanelHint"]</p>
+                    </div>
+                    break;
+            }
+        </aside>
+    </div>
+}
+
+@code {
+    private static readonly string[] Statuses = ["Scheduled", "Confirmed", "InWaitingRoom", "InTreatment", "PendingPayment", "Completed", "Cancelled", "NoShow", "Blocked"];
+
+    private enum PanelMode
+    {
+        Summary,
+        Appointment,
+        Block,
+        Booking,
+        Moving,
+        Blocking,
+    }
+
+    private System.Security.Claims.ClaimsPrincipal? _user;
+    private AgendaDto? _agenda;
+    private AgendaDto? _view;
+    private IReadOnlyList<AgendaColumn> _columns = [];
+    private string _dentistFilter = string.Empty;
+    private PanelMode _mode;
+    private AppointmentDto? _selected;
+    private BlockedSlotDto? _selectedBlock;
+    private Guid? _initialChairId;
+    private DateTime? _initialStart;
+    private int _formKey;
+    private string? _loadError;
+    private string? _dragError;
+    private string? _panelError;
+    private bool _busy;
+    private DateTime _loadedAt;
+    private Timer? _clock;
+
+    private bool CanBook => _user?.Can(Permissions.ScheduleManage) == true;
+
+    /// <summary>The signed-in dentist: they manage only their own appointments and blocks.</summary>
+    private Guid? MyDentistId => _user?.IsInRole(Roles.Dentist) == true && Guid.TryParse(_user.FindFirst("sub")?.Value, out var id) ? id : null;
+
+    private Guid? SelectedId => _mode switch
+    {
+        PanelMode.Appointment or PanelMode.Moving => _selected?.Id,
+        PanelMode.Block => _selectedBlock?.Id,
+        _ => null,
+    };
+
+    /// <summary>The branch's local time now: the server's at load time plus what passed since.</summary>
+    private DateTime? Now => _agenda is null ? null : _agenda.Now + (DateTime.UtcNow - _loadedAt);
+
+    private string Eyebrow => _agenda is null ? L["Agenda_Eyebrow"] : $"{L["Agenda_Eyebrow"]} · {LongDate(_agenda.Date).ToUpper(LocalizationSetup.UiCulture)}";
+
+    private string? BranchName => _agenda?.Branches.FirstOrDefault(b => b.Id == _agenda.BranchId)?.Name;
+
+    private List<BlockedSlotDto> DentistBlocks => _view?.Blocks.Where(b => b.DentistId is not null).ToList() ?? [];
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _user = AuthenticationState is null ? null : (await AuthenticationState).User;
+        await LoadAsync();
+        _clock = new Timer(_ => InvokeAsync(StateHasChanged), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
+    }
+
+    public void Dispose() => _clock?.Dispose();
+
+    private bool CanManage(AppointmentDto appointment) => CanBook && (MyDentistId is null || appointment.DentistId == MyDentistId);
+
+    private static string LongDate(DateOnly date) => date.ToString("dddd, d 'de' MMMM 'de' yyyy", LocalizationSetup.UiCulture) is var text && text.Length > 0
+        ? char.ToUpper(text[0], LocalizationSetup.UiCulture) + text[1..]
+        : text;
+
+    private async Task LoadAsync() => await LoadAsync(_agenda?.Date, _agenda?.BranchId);
+
+    private async Task LoadAsync(DateOnly? date, Guid? branchId)
+    {
+        _loadError = null;
+        var result = await Api.GetAgendaAsync(date, branchId);
+        if (result.Error is { } error)
+        {
+            _loadError = error.IsNetwork ? L["Common_NetworkError"] : L["Common_LoadError"];
+            return;
+        }
+
+        _agenda = result.Value!;
+        _loadedAt = DateTime.UtcNow;
+        ApplyFilter();
+        _selected = _selected is null ? null : _agenda.Appointments.FirstOrDefault(a => a.Id == _selected.Id);
+        _selectedBlock = _selectedBlock is null ? null : _agenda.Blocks.FirstOrDefault(b => b.Id == _selectedBlock.Id);
+        if ((_mode == PanelMode.Appointment && _selected is null) || (_mode == PanelMode.Block && _selectedBlock is null))
+        {
+            _mode = PanelMode.Summary;
+        }
+    }
+
+    /// <summary>The dentist filter keeps that dentist's appointments and blocks.</summary>
+    private void ApplyFilter()
+    {
+        if (_agenda is null)
+        {
+            return;
+        }
+
+        _view = Guid.TryParse(_dentistFilter, out var dentistId)
+            ? _agenda with
+            {
+                Appointments = [.. _agenda.Appointments.Where(a => a.DentistId == dentistId)],
+                Blocks = [.. _agenda.Blocks.Where(b => b.DentistId is null || b.DentistId == dentistId)],
+            }
+            : _agenda;
+        _columns = AgendaLayout.Columns(_view, L["Agenda_NoChair"]);
+    }
+
+    private async Task GoToAsync(DateOnly? date)
+    {
+        _dragError = null;
+        _mode = PanelMode.Summary;
+        await LoadAsync(date, _agenda?.BranchId);
+    }
+
+    private async Task OnDatePicked(ChangeEventArgs e)
+    {
+        if (DateOnly.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var date))
+        {
+            await GoToAsync(date);
+        }
+    }
+
+    private async Task OnBranchPicked(ChangeEventArgs e)
+    {
+        if (Guid.TryParse(e.Value?.ToString(), out var branchId))
+        {
+            _mode = PanelMode.Summary;
+            await LoadAsync(_agenda?.Date, branchId);
+        }
+    }
+
+    private string DentistName(Guid? id) => _agenda?.Dentists.FirstOrDefault(d => d.Id == id)?.FullName ?? string.Empty;
+
+    private string BlockTarget(BlockedSlotDto block)
+        => block.ChairId is { } chairId ? _agenda?.Chairs.FirstOrDefault(c => c.Id == chairId)?.Name ?? string.Empty
+            : block.DentistId is not null ? DentistName(block.DentistId)
+            : L["Agenda_BlockBranch"];
+
+    private void SelectAppointment(AppointmentDto appointment)
+    {
+        _selected = appointment;
+        _mode = PanelMode.Appointment;
+        _dragError = null;
+    }
+
+    private void SelectBlock(BlockedSlotDto block)
+    {
+        _selectedBlock = block;
+        _panelError = null;
+        _mode = PanelMode.Block;
+    }
+
+    private void StartBooking(Guid? chairId, DateTime? start)
+    {
+        _initialChairId = chairId;
+        _initialStart = start;
+        _formKey++;
+        _mode = PanelMode.Booking;
+    }
+
+    private void OnSlotClicked((AgendaColumn Column, DateTime Start) slot) => StartBooking(slot.Column.ChairId, slot.Start);
+
+    private void StartBlocking()
+    {
+        _formKey++;
+        _mode = PanelMode.Blocking;
+    }
+
+    private void StartMoving()
+    {
+        _formKey++;
+        _mode = PanelMode.Moving;
+    }
+
+    private void ClosePanel() => _mode = PanelMode.Summary;
+
+    private async Task OnBookedAsync(AppointmentDto appointment)
+    {
+        _selected = appointment;
+        _mode = PanelMode.Appointment;
+        await LoadAsync(DateOnly.FromDateTime(appointment.Start), appointment.BranchId);
+    }
+
+    private async Task OnChangedAsync(AppointmentDto appointment)
+    {
+        _selected = appointment;
+        await LoadAsync();
+    }
+
+    private async Task OnBlockedAsync()
+    {
+        _mode = PanelMode.Summary;
+        await LoadAsync();
+    }
+
+    private async Task UnblockAsync()
+    {
+        if (_selectedBlock is null || _busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = await Api.UnblockAsync(_selectedBlock.Id);
+            if (result.Error is { } error)
+            {
+                _panelError = SchedulingErrors.Text(L, error);
+                return;
+            }
+
+            _mode = PanelMode.Summary;
+            await LoadAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    /// <summary>Drag and drop: same length and dentist, new chair and start. A clash shows why and puts the block back.</summary>
+    private async Task OnDroppedAsync((AppointmentDto Appointment, AgendaColumn Column, DateTime Start) drop)
+    {
+        _dragError = null;
+        var appointment = drop.Appointment;
+        var result = await Api.RescheduleAsync(appointment.Id, new RescheduleAppointmentRequest
+        {
+            DentistId = appointment.DentistId,
+            ChairId = drop.Column.ChairId,
+            Start = drop.Start,
+            DurationMinutes = (int)(appointment.End - appointment.Start).TotalMinutes,
+        });
+        if (result.Error is { } error)
+        {
+            _dragError = SchedulingErrors.Text(L, error);
+        }
+        else
+        {
+            _selected = result.Value;
+            _mode = PanelMode.Appointment;
+        }
+
+        await LoadAsync();
+    }
+}
