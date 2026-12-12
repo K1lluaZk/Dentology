@@ -464,6 +464,91 @@
               }
             }
           ]
+        },
+        {
+          "name": "Procedures without token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/procedures",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Clinical note without token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/appointments/00000000-0000-0000-0000-000000000001/clinical-note",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Close note without token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/00000000-0000-0000-0000-000000000001/clinical-note/close",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Patient notes without token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/00000000-0000-0000-0000-000000000001/clinical-notes",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1516,10 +1601,19 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"newman{{$timestamp}}@dentology.local\",\n  \"fullName\": \"Dra. Newman\",\n  \"role\": \"Dentist\",\n  \"password\": \"Clave1234\"\n}"
+              "raw": "{\n  \"email\": \"{{freeDentistEmail}}\",\n  \"fullName\": \"Dra. Newman\",\n  \"role\": \"Dentist\",\n  \"password\": \"Clave1234\"\n}"
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('freeDentistEmail', `newman${Date.now()}@dentology.local`);"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -1926,6 +2020,547 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Clinical notes (signed in)",
+      "item": [
+        {
+          "name": "Sign in as the walk-in's dentist",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{freeDentistEmail}}\",\n  \"password\": \"Clave1234\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('freeDentistToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Procedure catalog",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/procedures",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const catalog = pm.response.json();",
+                  "pm.test('demo catalog is seeded', () => pm.expect(catalog.length).to.be.above(0));",
+                  "pm.test('only active procedures', () => pm.expect(catalog.every(p => p.isActive)).to.be.true);",
+                  "pm.collectionVariables.set('procedureId', catalog[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Receptionist cannot add procedures",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/procedures",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"X-01\",\n  \"name\": \"X\",\n  \"price\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin adds a procedure",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/procedures",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{procedureCode}}\",\n  \"name\": \"Sellante de fosas y fisuras\",\n  \"price\": 1200.5\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('procedureCode', `nw-${Date.now() % 100000000}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "const p = pm.response.json();",
+                  "pm.test('code is normalized', () => pm.expect(p.code).to.eql(pm.collectionVariables.get('procedureCode').toUpperCase()));",
+                  "pm.test('price kept', () => pm.expect(p.price).to.eql(1200.5));",
+                  "pm.collectionVariables.set('newProcedureId', p.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Duplicate procedure code is a conflict",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/procedures",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{procedureCode}}\",\n  \"name\": \"Otro\",\n  \"price\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code is procedure_code_taken', () => pm.expect(pm.response.json().code).to.eql('procedure_code_taken'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Receptionist cannot read the note",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/appointments/{{walkInId}}/clinical-note",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Note starts as an empty draft",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/appointments/{{walkInId}}/clinical-note",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{freeDentistToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const n = pm.response.json();",
+                  "pm.test('empty draft', () => { pm.expect(n.id).to.be.null; pm.expect(n.version).to.eql(0); pm.expect(n.status).to.eql('Draft'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Another dentist cannot write the note",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/appointments/{{walkInId}}/clinical-note",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 0,\n  \"treatmentDone\": \"x\",\n  \"procedures\": []\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('code is not_your_appointment', () => pm.expect(pm.response.json().code).to.eql('not_your_appointment'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid tooth is refused",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/appointments/{{walkInId}}/clinical-note",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{freeDentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 0,\n  \"procedures\": [{ \"procedureId\": \"{{newProcedureId}}\", \"tooth\": 19, \"quantity\": 1 }]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code is invalid_tooth', () => pm.expect(pm.response.json().code).to.eql('invalid_tooth'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Save draft",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/appointments/{{walkInId}}/clinical-note",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{freeDentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 0,\n  \"reason\": \"Dolor al masticar\",\n  \"findings\": \"Caries oclusal en 46\",\n  \"treatmentDone\": \"Restauración con resina en 46\",\n  \"procedures\": [\n    { \"procedureId\": \"{{procedureId}}\", \"tooth\": 46, \"quantity\": 1 },\n    { \"procedureId\": \"{{newProcedureId}}\", \"quantity\": 2 }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const n = pm.response.json();",
+                  "pm.test('saved', () => { pm.expect(n.version).to.eql(1); pm.expect(n.procedures.length).to.eql(2); });",
+                  "pm.test('price snapshot', () => pm.expect(n.procedures[1].amount).to.eql(2401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Saving an old version is a conflict",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/appointments/{{walkInId}}/clinical-note",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{freeDentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 0,\n  \"treatmentDone\": \"x\",\n  \"procedures\": []\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code is clinical_note_outdated', () => pm.expect(pm.response.json().code).to.eql('clinical_note_outdated'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Addendum before closing is a conflict",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/{{walkInId}}/clinical-note/addenda",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{freeDentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"x\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code is clinical_note_not_closed', () => pm.expect(pm.response.json().code).to.eql('clinical_note_not_closed'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Close note",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/{{walkInId}}/clinical-note/close",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{freeDentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const n = pm.response.json();",
+                  "pm.test('closed', () => { pm.expect(n.status).to.eql('Closed'); pm.expect(n.closedAt).to.be.a('string'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Appointment is pending payment",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/appointments/{{walkInId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Por cobrar', () => pm.expect(pm.response.json().status).to.eql('PendingPayment'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Closed note cannot be edited",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/appointments/{{walkInId}}/clinical-note",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{freeDentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 2,\n  \"treatmentDone\": \"x\",\n  \"procedures\": []\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code is clinical_note_closed', () => pm.expect(pm.response.json().code).to.eql('clinical_note_closed'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add addendum",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/{{walkInId}}/clinical-note/addenda",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{freeDentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Control en 6 meses.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const n = pm.response.json();",
+                  "pm.test('addendum kept with author', () => { pm.expect(n.addenda.length).to.eql(1); pm.expect(n.addenda[0].addedBy).to.eql('Dra. Newman'); });",
+                  "pm.test('note unchanged', () => pm.expect(n.treatmentDone).to.eql('Restauración con resina en 46'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Patient's clinical evolution",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/clinical-notes",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('lists the note', () => pm.expect(pm.response.json().some(n => n.appointmentId === pm.collectionVariables.get('walkInId'))).to.be.true);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
@@ -1991,6 +2626,26 @@
     },
     {
       "key": "walkInId",
+      "value": ""
+    },
+    {
+      "key": "freeDentistEmail",
+      "value": ""
+    },
+    {
+      "key": "freeDentistToken",
+      "value": ""
+    },
+    {
+      "key": "procedureId",
+      "value": ""
+    },
+    {
+      "key": "procedureCode",
+      "value": ""
+    },
+    {
+      "key": "newProcedureId",
       "value": ""
     }
   ]

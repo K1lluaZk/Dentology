@@ -118,6 +118,11 @@ else
         <p class="panel-hint">@L["Agenda_NotYours"]</p>
     }
 
+    @if (CanViewNote && Appointment.Status is "InTreatment" or "PendingPayment" or "Completed")
+    {
+        <a class="btn note-link @(Appointment.Status == "InTreatment" ? "btn-primary" : null)" href="@($"atencion/{Appointment.Id}")">@L["Treatment_Link"]</a>
+    }
+
     <div class="history">
         <button type="button" class="link-button" aria-expanded="@(_history is null ? "false" : "true")" @onclick="ToggleHistoryAsync">
             @(_history is null ? L["Lifecycle_ShowHistory"] : L["Lifecycle_HideHistory"])
@@ -167,6 +172,10 @@ else
 
     [Parameter]
     public bool CanManage { get; set; }
+
+    /// <summary>Clinical roles open the appointment's note from here.</summary>
+    [Parameter]
+    public bool CanViewNote { get; set; }
 
     /// <summary>The signed-in dentist, who can only take appointments for themselves.</summary>
     [Parameter]

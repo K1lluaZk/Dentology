@@ -12,9 +12,12 @@ public class ScheduleSettingsPageTests : SpanishTestContext
 {
     private readonly FakeSchedulingApi _api = new();
 
+    private readonly Clinical.FakeClinicalApi _clinical = new();
+
     public ScheduleSettingsPageTests()
     {
         Services.AddSingleton<ISchedulingApi>(_api);
+        Services.AddSingleton<Dentology.Client.Features.Clinical.IClinicalApi>(_clinical);
         AddAuthorization().SetAuthorized("María").SetRoles(Roles.Admin);
     }
 

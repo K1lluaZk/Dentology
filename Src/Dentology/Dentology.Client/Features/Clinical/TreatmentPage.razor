@@ -1,0 +1,618 @@
+@page "/atencion/{AppointmentId:guid}"
+@attribute [Authorize(Roles = Roles.Dentist + "," + Roles.Assistant + "," + Roles.Admin)]
+@implements IDisposable
+@inject IStringLocalizer<SharedResource> L
+@inject ISchedulingApi Scheduling
+@inject IClinicalApi Clinical
+@inject IMedicalRecordsApi MedicalRecords
+@inject IPatientsApi Patients
+@inject NavigationManager Navigation
+@inject TimeProvider Clock
+
+<PageTitle>@L["Nav_Treatment"] · @L["AppName"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <PageHeader Eyebrow="@L["Treatment_Eyebrow"]" Title="@L["Nav_Treatment"]" />
+    <div class="alert alert-error" role="alert">@_loadError</div>
+    <p><a href="atencion">@L["Treatment_BackToList"]</a></p>
+}
+else if (_note is null || _draft is null || _appointment is null)
+{
+    <p class="muted" role="status">@L["Common_Loading"]</p>
+}
+else
+{
+    <PageHeader Eyebrow="@Eyebrow" Title="@L["Nav_Treatment"]" Subtitle="@L["Treatment_Subtitle"]">
+        <Actions>
+            @if (Editable)
+            {
+                <div class="exit">
+                    <button type="button" class="btn" disabled="@_busy" @onclick="ExitAsync">@L["Treatment_ExitWithoutClosing"]</button>
+                    <div class="muted">@L["Treatment_ExitHint"]</div>
+                </div>
+            }
+            else
+            {
+                <a class="btn" href="atencion">@L["Treatment_BackToList"]</a>
+            }
+        </Actions>
+    </PageHeader>
+
+    <MedicalAlertBanner Alerts="_alerts" />
+
+    @if (_error is not null)
+    {
+        <div class="alert alert-error" role="alert">
+            @_error
+            @if (_canReload)
+            {
+                <button type="button" class="link-button" @onclick="LoadAsync">@L["Treatment_Reload"]</button>
+            }
+        </div>
+    }
+    else if (_notice is not null)
+    {
+        <div class="alert alert-success" role="status">@_notice</div>
+    }
+
+    <div class="treatment-layout">
+        <div class="treatment-main">
+            <section class="card note-card" aria-labelledby="note-title">
+                <div class="card-head">
+                    <div>
+                        <h2 id="note-title">@L["Treatment_NoteTitle"]</h2>
+                        <p class="muted">@L["Treatment_NoteHint"]</p>
+                    </div>
+                    <span class="note-state @(_note.Status == "Closed" ? "closed" : null)">@NoteState</span>
+                </div>
+
+                @if (Editable)
+                {
+                    <label class="text-field">
+                        @L["Treatment_Reason"]
+                        <textarea rows="2" maxlength="4000" @bind="_draft.Reason" @bind:event="oninput"></textarea>
+                    </label>
+                    <label class="text-field">
+                        @L["Treatment_Findings"]
+                        <textarea rows="2" maxlength="4000" @bind="_draft.Findings" @bind:event="oninput"></textarea>
+                    </label>
+                    <label class="text-field">
+                        <span>@L["Treatment_TreatmentDone"] <span class="required" aria-hidden="true">*</span></span>
+                        <textarea rows="3" maxlength="4000" @bind="_draft.TreatmentDone" @bind:event="oninput"></textarea>
+                    </label>
+                }
+                else
+                {
+                    @if (_note.Status == "Draft" && !CanWrite)
+                    {
+                        <p class="panel-hint">@L["Treatment_ReadOnly"]</p>
+                    }
+                    <dl class="note-text">
+                        <dt>@L["Treatment_Reason"]</dt>
+                        <dd>@(_note.Reason ?? L["Treatment_NotRecorded"])</dd>
+                        <dt>@L["Treatment_Findings"]</dt>
+                        <dd>@(_note.Findings ?? L["Treatment_NotRecorded"])</dd>
+                        <dt>@L["Treatment_TreatmentDone"]</dt>
+                        <dd>@(_note.TreatmentDone ?? L["Treatment_NotRecorded"])</dd>
+                    </dl>
+                }
+            </section>
+
+            <section class="card" aria-labelledby="procedures-title">
+                <div class="card-head">
+                    <h2 id="procedures-title">@L["Treatment_Procedures"]</h2>
+                    @if (Editable && !_adding && !_draft.NoCharge && _draft.Lines.Count < NoteDraft.MaxProcedures)
+                    {
+                        <button type="button" class="btn" @onclick="StartAdding">@L["Treatment_AddProcedure"]</button>
+                    }
+                    @if (!Editable && _note.NoCharge)
+                    {
+                        <span class="status-badge status-scheduled">@L["Treatment_NoChargeBadge"]</span>
+                    }
+                </div>
+
+                @if (_adding)
+                {
+                    <form class="add-line" @onsubmit="AddLine" novalidate>
+                        @if (_catalog.Count == 0)
+                        {
+                            <p class="alert alert-error">@L["Treatment_Error_CatalogEmpty"]</p>
+                        }
+                        <FormField Label="@L["Treatment_Procedure"]" Required="true" Error="@_lineErrors.GetValueOrDefault("procedure")">
+                            <select @bind="_pickedId">
+                                <option value="">@L["Treatment_PickProcedure"]</option>
+                                @foreach (var procedure in _catalog)
+                                {
+                                    <option value="@procedure.Id">@procedure.Code · @procedure.Name</option>
+                                }
+                            </select>
+                        </FormField>
+                        <FormField Label="@L["Treatment_Tooth"]" Hint="@L["Treatment_ToothHint"]" Error="@_lineErrors.GetValueOrDefault("tooth")">
+                            <input class="short" inputmode="numeric" maxlength="2" @bind="_toothText" />
+                        </FormField>
+                        <FormField Label="@L["Treatment_Quantity"]" Error="@_lineErrors.GetValueOrDefault("quantity")">
+                            <input class="short" type="number" min="1" max="@NoteDraft.MaxQuantity" @bind="_quantity" />
+                        </FormField>
+                        <div class="form-buttons">
+                            <button type="button" class="btn" @onclick="() => _adding = false">@L["Common_Cancel"]</button>
+                            <button type="submit" class="btn btn-primary">@L["Treatment_Add"]</button>
+                        </div>
+                    </form>
+                }
+
+                @if (Lines.Count == 0)
+                {
+                    <p class="muted empty">@L["Treatment_NoProcedures"]</p>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table class="data-table lines">
+                            <thead>
+                                <tr>
+                                    <th scope="col">@L["Treatment_Procedure"]</th>
+                                    <th scope="col">@L["Treatment_Tooth"]</th>
+                                    <th scope="col">@L["Treatment_Quantity"]</th>
+                                    <th scope="col">@L["Treatment_LineStatus"]</th>
+                                    @if (Editable)
+                                    {
+                                        <th scope="col"><span class="visually-hidden">@L["Treatment_Remove"]</span></th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var line in Lines)
+                                {
+                                    <tr>
+                                        <th scope="row"><span class="code">@line.Code</span> @line.Name</th>
+                                        <td>@(line.Tooth?.ToString(LocalizationSetup.UiCulture) ?? "—")</td>
+                                        <td>@line.Quantity</td>
+                                        <td><span class="status-badge status-completed">@L["Treatment_Done"]</span></td>
+                                        @if (Editable)
+                                        {
+                                            <td class="row-action">
+                                                <button type="button" class="btn btn-small btn-danger-outline" aria-label="@L["Treatment_RemoveLabel", line.Name]"
+                                                        @onclick="() => _draft.Lines.Remove(line)">@L["Treatment_Remove"]</button>
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+
+                @if (Editable)
+                {
+                    <label class="no-charge">
+                        <input type="checkbox" @bind="_draft.NoCharge" disabled="@(_draft.Lines.Count > 0)" />
+                        <span><b>@L["Treatment_NoCharge"]</b> @L["Treatment_NoChargeHint"]</span>
+                    </label>
+                    @if (_draft.Lines.Count > 0)
+                    {
+                        <p class="muted small">@L["Treatment_NoChargeBlocked"]</p>
+                    }
+                }
+            </section>
+
+            @if (Editable)
+            {
+                <section class="card close-card" aria-labelledby="close-title">
+                    <div class="close-text">
+                        <h2 id="close-title">@L["Treatment_CloseTitle"]</h2>
+                        <p class="muted">@((MarkupString)L["Treatment_CloseHint", $"<b class=\"pending\">{L["Status_PendingPayment"]}</b>"].Value)</p>
+                    </div>
+                    @if (_confirmClose)
+                    {
+                        <div class="confirm" role="group" aria-label="@L["Treatment_CloseConfirm"]">
+                            <span>@L["Treatment_CloseConfirm"]</span>
+                            <button type="button" class="btn" @onclick="() => _confirmClose = false">@L["Common_Cancel"]</button>
+                            <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="CloseAsync">@L["Treatment_CloseYes"]</button>
+                        </div>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn" disabled="@_busy" @onclick="SaveDraftAsync">@L["Treatment_SaveDraft"]</button>
+                        <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="AskClose">@L["Treatment_Close"]</button>
+                    }
+                </section>
+            }
+        </div>
+
+        <aside class="treatment-side">
+            <section class="card">
+                <div class="panel-eyebrow">@L["Treatment_Patient", _appointment.PatientRecordNumber]</div>
+                <a class="panel-patient" href="@($"pacientes/{_appointment.PatientId}")">@_appointment.PatientName</a>
+                <span class="status-badge @AgendaLayout.StatusClass(_appointment.Status)">@L["Status_" + _appointment.Status]</span>
+                <dl class="panel-facts">
+                    <dt>@L["Treatment_Appointment"]</dt>
+                    <dd>@AgendaLayout.Range(_appointment.Start, _appointment.End)@(_appointment.ChairName is null ? null : " · " + _appointment.ChairName)</dd>
+                    <dt>@L["Treatment_Dentist"]</dt>
+                    <dd>@_note.DentistName</dd>
+                    <dt>@L["Treatment_Age"]</dt>
+                    <dd>@(_patient?.Age is { } age ? L["Patients_AgeYears", age] : "—")</dd>
+                    <dt>@L["Treatment_Insurance"]</dt>
+                    <dd>@(_patient?.Insurance?.InsuranceName ?? L["Treatment_NoInsurance"])</dd>
+                </dl>
+                <a class="record-link" href="@($"pacientes/{_appointment.PatientId}")">@L["Treatment_ViewRecord"]</a>
+            </section>
+
+            @if (_appointment.Status == "InTreatment" && _appointment.TreatmentStartedAt is { } started)
+            {
+                <section class="card chair-timer" aria-live="off">
+                    <div class="timer-label">@L["Treatment_ChairTime"]</div>
+                    <div class="timer-value">@ChairTime(started)</div>
+                    <div class="timer-hint">@L["Treatment_StartedAt", started.ToString("HH:mm", LocalizationSetup.UiCulture)]</div>
+                </section>
+            }
+
+            <section class="card" aria-labelledby="addenda-title">
+                <h2 id="addenda-title">@L["Treatment_Addenda"]</h2>
+                @if (_note.Status != "Closed")
+                {
+                    <p class="muted small">@L["Treatment_AddendaBeforeClose"]</p>
+                }
+                else
+                {
+                    <p class="muted small">@L["Treatment_AddendaHint"]</p>
+                    @if (_note.Addenda.Count == 0)
+                    {
+                        <p class="muted small">@L["Treatment_NoAddenda"]</p>
+                    }
+                    else
+                    {
+                        <ol class="addenda">
+                            @foreach (var addendum in _note.Addenda)
+                            {
+                                <li>
+                                    <p>@addendum.Text</p>
+                                    <span class="muted">@L["Treatment_AddendumBy", addendum.AddedBy ?? "—", addendum.AddedAt.ToString("d MMM, HH:mm", LocalizationSetup.UiCulture)]</span>
+                                </li>
+                            }
+                        </ol>
+                    }
+                    @if (CanWrite)
+                    {
+                        @if (_addendumOpen)
+                        {
+                            <form class="addendum-form" @onsubmit="AddAddendumAsync" novalidate>
+                                <FormField Label="@L["Treatment_AddendumText"]" Error="@_addendumError" Required="true">
+                                    <textarea rows="3" maxlength="2000" @bind="_addendumText"></textarea>
+                                </FormField>
+                                <div class="form-buttons">
+                                    <button type="button" class="btn" @onclick="() => _addendumOpen = false">@L["Common_Cancel"]</button>
+                                    <button type="submit" class="btn btn-primary" disabled="@_busy">@L["Treatment_SaveAddendum"]</button>
+                                </div>
+                            </form>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn" @onclick="OpenAddendum">@L["Treatment_AddAddendum"]</button>
+                        }
+                    }
+                }
+            </section>
+        </aside>
+    </div>
+}
+
+@code {
+    private const string OutdatedCode = "clinical_note_outdated";
+    private static readonly string[] ReloadCodes = [OutdatedCode, "clinical_note_closed", "appointment_not_in_treatment"];
+
+    private System.Security.Claims.ClaimsPrincipal _user = new();
+    private AppointmentDto? _appointment;
+    private ClinicalNoteDto? _note;
+    private NoteDraft? _draft;
+    private PatientDto? _patient;
+    private IReadOnlyList<MedicalAlertDto> _alerts = [];
+    private List<ProcedureDto> _catalog = [];
+    private DateTime _loadedAt;
+    private string? _loadError;
+    private string? _error;
+    private bool _canReload;
+    private string? _notice;
+    private bool _busy;
+    private bool _adding;
+    private Guid? _pickedId;
+    private string _toothText = string.Empty;
+    private int _quantity = 1;
+    private Dictionary<string, string> _lineErrors = [];
+    private bool _confirmClose;
+    private bool _addendumOpen;
+    private string _addendumText = string.Empty;
+    private string? _addendumError;
+    private ITimer? _ticker;
+
+    [Parameter]
+    public Guid AppointmentId { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private Guid? MyId => Guid.TryParse(_user.FindFirst("sub")?.Value, out var id) ? id : null;
+
+    /// <summary>Only the appointment's dentist writes its note.</summary>
+    private bool CanWrite => _note is not null && _user.Can(Permissions.ClinicalRecordsEdit) && MyId == _note.DentistId;
+
+    private bool Editable => CanWrite && _note!.Status == "Draft" && _appointment?.Status == "InTreatment";
+
+    private IReadOnlyList<NoteDraft.Line> Lines => Editable
+        ? _draft!.Lines
+        : [.. _note!.Procedures.Select(p => new NoteDraft.Line(p.ProcedureId, p.Code, p.Name, p.Tooth, p.Quantity))];
+
+    private string Eyebrow => _appointment?.ChairName is { } chair
+        ? L["Treatment_EyebrowChair", chair.ToUpper(LocalizationSetup.UiCulture)]
+        : L["Treatment_Eyebrow"];
+
+    private string NoteState
+    {
+        get
+        {
+            if (_note!.Status == "Closed")
+            {
+                return L["Treatment_ClosedAt", Time(_note.ClosedAt)];
+            }
+
+            if (Editable && _draft!.IsDirty)
+            {
+                return L["Treatment_Unsaved"];
+            }
+
+            return _note.SavedAt is { } saved ? L["Treatment_DraftSavedAt", Time(saved)] : L["Treatment_DraftNew"];
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _user = AuthenticationState is null ? new() : (await AuthenticationState).User;
+        await LoadAsync();
+        _ticker ??= Clock.CreateTimer(_ => InvokeAsync(StateHasChanged), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+    }
+
+    public void Dispose() => _ticker?.Dispose();
+
+    private async Task LoadAsync()
+    {
+        _loadError = null;
+        _error = null;
+        _canReload = false;
+        var appointment = await Scheduling.GetAppointmentAsync(AppointmentId);
+        if (appointment.Error is { } appointmentError)
+        {
+            _loadError = SchedulingErrors.Text(L, appointmentError);
+            return;
+        }
+
+        var note = await Clinical.GetNoteAsync(AppointmentId);
+        if (note.Error is { } noteError)
+        {
+            _loadError = noteError.Status == System.Net.HttpStatusCode.NotFound ? L["Treatment_NotAvailable"] : ClinicalErrors.Text(L, noteError);
+            return;
+        }
+
+        _appointment = appointment.Value!;
+        Apply(note.Value!);
+        var alerts = MedicalRecords.GetAlertsAsync(_appointment.PatientId);
+        var patient = Patients.GetAsync(_appointment.PatientId);
+        if (Editable)
+        {
+            _catalog = (await Clinical.GetProceduresAsync()).Value ?? [];
+        }
+
+        _alerts = (await alerts).Value ?? [];
+        _patient = (await patient).Value;
+    }
+
+    private void Apply(ClinicalNoteDto note)
+    {
+        _note = note;
+        _draft = new NoteDraft(note);
+        _loadedAt = Clock.GetUtcNow().UtcDateTime;
+    }
+
+    private static string Time(DateTime? time) => time?.ToString("HH:mm", LocalizationSetup.UiCulture) ?? "—";
+
+    /// <summary>Minutes and seconds since treatment started, on the branch's clock.</summary>
+    private string ChairTime(DateTime started)
+    {
+        var elapsed = _note!.Now + (Clock.GetUtcNow().UtcDateTime - _loadedAt) - started;
+        if (elapsed < TimeSpan.Zero)
+        {
+            elapsed = TimeSpan.Zero;
+        }
+
+        return elapsed.TotalHours >= 1
+            ? $"{(int)elapsed.TotalHours}:{elapsed:mm\\:ss}"
+            : $"{(int)elapsed.TotalMinutes:00}:{elapsed:ss}";
+    }
+
+    private void ShowError(ApiError error)
+    {
+        _notice = null;
+        _error = ClinicalErrors.Text(L, error);
+        _canReload = error.Code is { } code && ReloadCodes.Contains(code);
+    }
+
+    private void StartAdding()
+    {
+        _adding = true;
+        _pickedId = null;
+        _toothText = string.Empty;
+        _quantity = 1;
+        _lineErrors = [];
+    }
+
+    private void AddLine()
+    {
+        _lineErrors = [];
+        var procedure = _catalog.FirstOrDefault(p => p.Id == _pickedId);
+        if (procedure is null)
+        {
+            _lineErrors["procedure"] = L["Treatment_Error_PickProcedure"];
+        }
+
+        int? tooth = null;
+        if (!string.IsNullOrWhiteSpace(_toothText))
+        {
+            if (int.TryParse(_toothText.Trim(), System.Globalization.NumberStyles.None, LocalizationSetup.UiCulture, out var number) && NoteDraft.IsValidTooth(number))
+            {
+                tooth = number;
+            }
+            else
+            {
+                _lineErrors["tooth"] = L["Treatment_Error_Tooth"];
+            }
+        }
+
+        if (_quantity is < 1 or > NoteDraft.MaxQuantity)
+        {
+            _lineErrors["quantity"] = L["Treatment_Error_Quantity"];
+        }
+
+        if (_lineErrors.Count > 0 || procedure is null)
+        {
+            return;
+        }
+
+        _draft!.Lines.Add(new NoteDraft.Line(procedure.Id, procedure.Code, procedure.Name, tooth, _quantity));
+        _draft.NoCharge = false;
+        _adding = false;
+    }
+
+    private async Task<bool> SaveAsync()
+    {
+        var result = await Clinical.SaveNoteAsync(AppointmentId, _draft!.ToRequest());
+        if (result.Error is { } error)
+        {
+            ShowError(error);
+            return false;
+        }
+
+        Apply(result.Value!);
+        return true;
+    }
+
+    private async Task SaveDraftAsync()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        _notice = null;
+        try
+        {
+            if (await SaveAsync())
+            {
+                _notice = L["Treatment_Saved"];
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    /// <summary>"Exit without closing": the draft is saved and the appointment stays in treatment.</summary>
+    private async Task ExitAsync()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            if (!_draft!.IsDirty || await SaveAsync())
+            {
+                Navigation.NavigateTo("atencion");
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void AskClose()
+    {
+        _notice = null;
+        _canReload = false;
+        _error = !_draft!.HasTreatment ? L["Treatment_Error_TreatmentRequired"].Value
+            : !_draft.HasChargeDecision ? L["Treatment_Error_ProceduresRequired"].Value
+            : null;
+        _confirmClose = _error is null;
+    }
+
+    private async Task CloseAsync()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _confirmClose = false;
+        try
+        {
+            if ((_draft!.IsDirty || _note!.Id is null) && !await SaveAsync())
+            {
+                return;
+            }
+
+            var result = await Clinical.CloseNoteAsync(AppointmentId, new CloseClinicalNoteRequest { Version = _note!.Version });
+            if (result.Error is { } error)
+            {
+                ShowError(error);
+                return;
+            }
+
+            Apply(result.Value!);
+            _appointment = _appointment! with { Status = "PendingPayment" };
+            _notice = L["Treatment_ClosedNotice"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void OpenAddendum()
+    {
+        _addendumOpen = true;
+        _addendumText = string.Empty;
+        _addendumError = null;
+    }
+
+    private async Task AddAddendumAsync()
+    {
+        _addendumError = string.IsNullOrWhiteSpace(_addendumText) ? L["Treatment_Error_AddendumRequired"].Value : null;
+        if (_addendumError is not null || _busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = await Clinical.AddAddendumAsync(AppointmentId, new AddAddendumRequest { Text = _addendumText.Trim() });
+            if (result.Error is { } error)
+            {
+                _addendumError = ClinicalErrors.Text(L, error);
+                return;
+            }
+
+            Apply(result.Value!);
+            _addendumOpen = false;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

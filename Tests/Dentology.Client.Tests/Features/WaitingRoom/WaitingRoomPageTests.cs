@@ -97,6 +97,18 @@ public class WaitingRoomPageTests : SpanishTestContext
         Assert.Equal("En atención · 2", cut.Find(".tab[aria-selected=true]").TextContent.Trim());
     }
 
+    [Theory]
+    [InlineData(Roles.Assistant, 1)]
+    [InlineData(Roles.Receptionist, 0)]
+    public void TreatmentTab_LinksToTheClinicalNote_ForClinicalRoles(string role, int links)
+    {
+        var cut = RenderAs(role);
+
+        cut.InvokeAsync(() => cut.FindAll(".tab")[1].Click());
+
+        Assert.Equal(links, cut.FindAll($"a[href='atencion/{_camila.Id}']").Count);
+    }
+
     [Fact]
     public void AssignChair_ThenTheWalkInCanBeTreated()
     {

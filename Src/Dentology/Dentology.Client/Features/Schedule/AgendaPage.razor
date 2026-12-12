@@ -126,7 +126,7 @@ else
                     break;
                 case PanelMode.Appointment when _selected is not null:
                     <AppointmentPanel Appointment="_selected" Agenda="_agenda" Now="Now" BranchName="@BranchName" CanManage="CanManage(_selected)"
-                                      MyDentistId="MyDentistId" MoveRequested="StartMoving" Changed="OnChangedAsync" />
+                                      CanViewNote="@(_user?.Can(Permissions.ClinicalRecordsView) == true)" MyDentistId="MyDentistId" MoveRequested="StartMoving" Changed="OnChangedAsync" />
                     break;
                 case PanelMode.Block when _selectedBlock is not null:
                     <div class="panel-details">

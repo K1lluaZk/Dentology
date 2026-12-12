@@ -91,6 +91,11 @@ internal sealed class FakeSchedulingApi : ISchedulingApi
         return Task.FromResult(ApiResult.Ok(date is { } day ? Agenda with { Date = day } : Agenda));
     }
 
+    public Task<ApiResult<AppointmentDto>> GetAppointmentAsync(Guid id, CancellationToken cancellationToken = default)
+        => Task.FromResult(Agenda.Appointments.FirstOrDefault(a => a.Id == id) is { } appointment
+            ? ApiResult.Ok(appointment)
+            : ApiResult.Fail<AppointmentDto>(new ApiError(System.Net.HttpStatusCode.NotFound, "not_found", new Dictionary<string, System.Text.Json.JsonElement>())));
+
     public Task<ApiResult<AppointmentDto>> CreateAppointmentAsync(CreateAppointmentRequest request, CancellationToken cancellationToken = default)
         => Task.FromResult(ApiResult.Ok(Appointment("Nuevo", request.DentistId, request.ChairId, request.Start.Hour, request.DurationMinutes)));
 
