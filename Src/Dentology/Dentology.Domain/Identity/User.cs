@@ -89,6 +89,9 @@ public sealed class User : BaseEntity, IAuditedEntity
         return 0;
     }
 
+    /// <summary>An admin lifts a lockout (with a new password).</summary>
+    public void Unlock() => RegisterSuccessfulSignIn();
+
     public void RegisterSuccessfulSignIn()
     {
         AccessFailedCount = 0;

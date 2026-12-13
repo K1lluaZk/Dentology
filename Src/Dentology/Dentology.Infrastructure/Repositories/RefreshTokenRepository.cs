@@ -13,6 +13,11 @@ public sealed class RefreshTokenRepository(DentologyDbContext context) : IRefres
             .Include(t => t.User)
             .FirstOrDefaultAsync(t => t.TokenHash == tokenHash, cancellationToken);
 
+    public async Task<IReadOnlyList<RefreshToken>> GetActiveForUserAsync(Guid userId, DateTime utcNow, CancellationToken cancellationToken = default)
+        => await context.RefreshTokens
+            .Where(t => t.UserId == userId && t.RevokedAt == null && t.ExpiresAt > utcNow)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public async Task AddAsync(RefreshToken token, CancellationToken cancellationToken = default)
         => await context.RefreshTokens.AddAsync(token, cancellationToken).ConfigureAwait(false);
 }

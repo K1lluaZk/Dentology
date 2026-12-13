@@ -158,7 +158,7 @@ public sealed class OdontogramEndpointsTests : IAsyncLifetime, IDisposable
     }
 
     [Theory]
-    [InlineData(UserRole.Admin, HttpStatusCode.OK, HttpStatusCode.Forbidden)]
+    [InlineData(UserRole.Admin, HttpStatusCode.OK, HttpStatusCode.OK)]
     [InlineData(UserRole.Assistant, HttpStatusCode.OK, HttpStatusCode.Forbidden)]
     [InlineData(UserRole.Receptionist, HttpStatusCode.Forbidden, HttpStatusCode.Forbidden)]
     [InlineData(UserRole.Dentist, HttpStatusCode.OK, HttpStatusCode.OK)]

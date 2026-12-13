@@ -246,8 +246,17 @@ public sealed class TreatmentPlanEndpointsTests : IAsyncLifetime, IDisposable
         Assert.StartsWith("%PDF", System.Text.Encoding.ASCII.GetString(await response.Content.ReadAsByteArrayAsync())[..4], StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Admin_WritesPlans()
+    {
+        using var admin = await TestData.SignedInClientAsync(_factory, UserRole.Admin);
+
+        var response = await admin.PostAsJsonAsync(ListUrl, Request(0, Phase(null)));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
     [Theory]
-    [InlineData(UserRole.Admin)]
     [InlineData(UserRole.Receptionist)]
     [InlineData(UserRole.Assistant)]
     public async Task OnlyDentists_WritePlans(UserRole role)

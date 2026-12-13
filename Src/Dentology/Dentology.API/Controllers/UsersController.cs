@@ -26,4 +26,8 @@ public sealed class UsersController(IUserService userService) : ControllerBase
     [HttpPut("{id:guid}")]
     public Task<UserDto> Update(Guid id, UpdateUserRequest request, CancellationToken cancellationToken)
         => userService.UpdateAsync(id, request, cancellationToken);
+
+    [HttpPost("{id:guid}/password")]
+    public Task<UserDto> ResetPassword(Guid id, ResetPasswordRequest request, CancellationToken cancellationToken)
+        => userService.ResetPasswordAsync(id, request, cancellationToken);
 }

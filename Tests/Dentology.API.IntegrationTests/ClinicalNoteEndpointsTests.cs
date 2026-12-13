@@ -285,7 +285,6 @@ public sealed class ClinicalNoteEndpointsTests : IAsyncLifetime, IDisposable
     [Theory]
     [InlineData(UserRole.Receptionist, HttpStatusCode.Forbidden, HttpStatusCode.Forbidden)]
     [InlineData(UserRole.Assistant, HttpStatusCode.OK, HttpStatusCode.Forbidden)]
-    [InlineData(UserRole.Admin, HttpStatusCode.OK, HttpStatusCode.Forbidden)]
     public async Task OnlyClinicalRolesRead_OnlyTheDentistWrites(UserRole role, HttpStatusCode read, HttpStatusCode write)
     {
         using var client = await TestData.SignedInClientAsync(_factory, role);
@@ -294,6 +293,15 @@ public sealed class ClinicalNoteEndpointsTests : IAsyncLifetime, IDisposable
         Assert.Equal(read, (await client.GetAsync($"/api/patients/{_camila.Id}/clinical-notes")).StatusCode);
         Assert.Equal(write, (await client.PutAsJsonAsync(NoteUrl, Draft(0))).StatusCode);
         Assert.Equal(write, (await client.PostAsJsonAsync($"{NoteUrl}/close", new CloseClinicalNoteRequest { Version = 1 })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Admin_HoldsEveryPermission_ReadsAndWritesTheNote()
+    {
+        using var admin = await TestData.SignedInClientAsync(_factory, UserRole.Admin);
+
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync(NoteUrl)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync(NoteUrl, Draft(0))).StatusCode);
     }
 
     [Fact]
