@@ -68,6 +68,6 @@
     }
 
     private static string Describe(NoteProcedureDto line)
-        => line.Name + (line.Tooth is { } tooth ? $" ({tooth.ToString(System.Globalization.CultureInfo.InvariantCulture)})" : null)
-            + (line.Quantity > 1 ? $" ×{line.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)}" : null);
+        => line.Name + (line.Tooth is not null ? $" ({NoteDraft.Line.From(line).ToothText})" : null)
+            + (line.Quantity > 1 && line.Surfaces is null ? $" ×{line.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)}" : null);
 }

@@ -20,12 +20,33 @@ public sealed class NoteDraft
         Findings = note.Findings ?? string.Empty;
         TreatmentDone = note.TreatmentDone ?? string.Empty;
         NoCharge = note.NoCharge;
-        Lines = [.. note.Procedures.Select(p => new Line(p.ProcedureId, p.Code, p.Name, p.Tooth, p.Quantity))];
+        Lines = [.. note.Procedures.Select(Line.From)];
         Version = note.Version;
         _saved = Snapshot();
     }
 
-    public sealed record Line(Guid ProcedureId, string Code, string Name, int? Tooth, int Quantity);
+    /// <summary>A procedure line; <c>Surfaces</c> ("MOD") only on per-surface procedures, sent as the request asks.</summary>
+    public sealed record Line(Guid ProcedureId, string Code, string Name, int? Tooth, int Quantity, string? Surfaces = null)
+    {
+        public static Line From(NoteProcedureDto saved)
+        {
+            ArgumentNullException.ThrowIfNull(saved);
+
+            // A per-surface line is saved with one unit per surface; the request sends quantity 1 and the letters.
+            return new(saved.ProcedureId, saved.Code, saved.Name, saved.Tooth, saved.Surfaces is null ? saved.Quantity : 1, saved.Surfaces);
+        }
+
+        /// <summary>"46 · MOD", "46" or "—".</summary>
+        public string ToothText => Tooth is { } tooth
+            ? tooth.ToString(System.Globalization.CultureInfo.InvariantCulture) + (Surfaces is null ? null : " · " + Surfaces)
+            : "—";
+
+        /// <summary>Units charged: the surfaces of a per-surface line, else the quantity.</summary>
+        public int Units => Surfaces?.Length ?? Quantity;
+    }
+
+    /// <summary>Surface letters in the order the API writes them.</summary>
+    public const string SurfaceOrder = ToothSurfaceLetters.All;
 
     public string Reason { get; set; }
 
@@ -54,7 +75,7 @@ public sealed class NoteDraft
         Findings = Blank(Findings),
         TreatmentDone = Blank(TreatmentDone),
         NoCharge = NoCharge,
-        Procedures = [.. Lines.Select(l => new NoteProcedureRequest { ProcedureId = l.ProcedureId, Tooth = l.Tooth, Quantity = l.Quantity })],
+        Procedures = [.. Lines.Select(l => new NoteProcedureRequest { ProcedureId = l.ProcedureId, Tooth = l.Tooth, Surfaces = l.Surfaces, Quantity = l.Quantity })],
     };
 
     /// <summary>FDI notation: quadrants 1–4 hold teeth 1–8, quadrants 5–8 (primary teeth) hold 1–5.</summary>
@@ -75,5 +96,5 @@ public sealed class NoteDraft
     private string Snapshot()
         => string.Join(
             '\u001f',
-            [Reason.Trim(), Findings.Trim(), TreatmentDone.Trim(), NoCharge.ToString(), .. Lines.Select(l => $"{l.ProcedureId}/{l.Tooth}/{l.Quantity}")]);
+            [Reason.Trim(), Findings.Trim(), TreatmentDone.Trim(), NoCharge.ToString(), .. Lines.Select(l => $"{l.ProcedureId}/{l.Tooth}/{l.Surfaces}/{l.Quantity}")]);
 }

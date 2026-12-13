@@ -21,7 +21,11 @@ public class ClinicalEvolutionCardTests : SpanishTestContext
             Id = Guid.NewGuid(),
             Status = "Closed",
             TreatmentDone = "Resina en 46",
-            Procedures = [new NoteProcedureDto(FakeClinicalApi.Resin.Id, "RES-01", "Restauración con resina", 46, null, 2, 3500m, 7000m)],
+            Procedures =
+            [
+                new NoteProcedureDto(FakeClinicalApi.Resin.Id, "RES-01", "Restauración con resina", 46, null, 2, 3500m, 7000m),
+                new NoteProcedureDto(FakeClinicalApi.Filling.Id, "RES-02", "Resina por superficie", 36, "MOD", 3, 1800m, 5400m),
+            ],
             Addenda = [new ClinicalNoteAddendumDto(Guid.NewGuid(), "Corrección", DateTime.Today, "Dra. Ana Gómez")],
         });
 
@@ -30,7 +34,7 @@ public class ClinicalEvolutionCardTests : SpanishTestContext
         var visit = Assert.Single(cut.FindAll(".visits li"));
         Assert.Contains("14 dic 2026 · CT-0001", visit.TextContent, StringComparison.Ordinal);
         Assert.Contains("Cerrada", visit.TextContent, StringComparison.Ordinal);
-        Assert.Contains("Restauración con resina (46) ×2", visit.TextContent, StringComparison.Ordinal);
+        Assert.Contains("Restauración con resina (46) ×2 · Resina por superficie (36 · MOD)", visit.TextContent, StringComparison.Ordinal);
         Assert.Contains("1 adenda(s)", visit.TextContent, StringComparison.Ordinal);
         Assert.Single(cut.FindAll($"a[href='atencion/{appointmentId}']"));
     }

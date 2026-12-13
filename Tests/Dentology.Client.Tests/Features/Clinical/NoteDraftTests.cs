@@ -65,4 +65,19 @@ public class NoteDraftTests
     [InlineData(91, false)]
     [InlineData(5, false)]
     public void Teeth_UseFdiNotation(int number, bool valid) => Assert.Equal(valid, NoteDraft.IsValidTooth(number));
+
+    [Fact]
+    public void PerSurfaceLines_AreResentAsOneTooth_AndChangesToTheirSurfacesMakeTheDraftDirty()
+    {
+        var draft = new NoteDraft(Saved with
+        {
+            Procedures = [new NoteProcedureDto(FakeClinicalApi.Filling.Id, "RES-02", "Resina", 46, "MOD", 3, 1800m, 5400m)],
+        });
+
+        var line = Assert.Single(draft.Lines);
+        Assert.Equal(("46 · MOD", 3, 1), (line.ToothText, line.Units, line.Quantity));
+        Assert.Equal("MOD", Assert.Single(draft.ToRequest().Procedures).Surfaces);
+        draft.Lines[0] = line with { Surfaces = "MO" };
+        Assert.True(draft.IsDirty);
+    }
 }

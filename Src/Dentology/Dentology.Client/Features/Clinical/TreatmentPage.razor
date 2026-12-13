@@ -119,21 +119,46 @@ else
                         {
                             <p class="alert alert-error">@L["Treatment_Error_CatalogEmpty"]</p>
                         }
-                        <FormField Label="@L["Treatment_Procedure"]" Required="true" Error="@_lineErrors.GetValueOrDefault("procedure")">
-                            <select @bind="_pickedId">
+                        <FormField Label="@L["Treatment_Procedure"]" Required="true" Hint="@(Picked is { } picked ? L["ChargeUnitHint_" + picked.ChargeUnit].Value : null)" Error="@_lineErrors.GetValueOrDefault("procedure")">
+                            <select @bind="_pickedId" @bind:after="PickedChanged">
                                 <option value="">@L["Treatment_PickProcedure"]</option>
-                                @foreach (var procedure in _catalog)
+                                @foreach (var group in CatalogGroups)
                                 {
-                                    <option value="@procedure.Id">@procedure.Code · @procedure.Name</option>
+                                    <optgroup label="@L["Category_" + group.Key]">
+                                        @foreach (var procedure in group)
+                                        {
+                                            <option value="@procedure.Id">@procedure.Code · @procedure.Name</option>
+                                        }
+                                    </optgroup>
                                 }
                             </select>
                         </FormField>
-                        <FormField Label="@L["Treatment_Tooth"]" Hint="@L["Treatment_ToothHint"]" Error="@_lineErrors.GetValueOrDefault("tooth")">
+                        <FormField Label="@L["Treatment_Tooth"]" Required="@NeedsTooth" Hint="@(NeedsTooth ? L["Treatment_ToothRequiredHint"] : L["Treatment_ToothHint"])" Error="@_lineErrors.GetValueOrDefault("tooth")">
                             <input class="short" inputmode="numeric" maxlength="2" @bind="_toothText" />
                         </FormField>
-                        <FormField Label="@L["Treatment_Quantity"]" Error="@_lineErrors.GetValueOrDefault("quantity")">
-                            <input class="short" type="number" min="1" max="@NoteDraft.MaxQuantity" @bind="_quantity" />
-                        </FormField>
+                        @if (Picked?.ChargeUnit == ChargeUnits.PerSurface)
+                        {
+                            <fieldset class="surfaces @(_lineErrors.ContainsKey("surfaces") ? "has-error" : null)">
+                                <legend>@L["Treatment_Surfaces"] <span class="required" aria-hidden="true">*</span></legend>
+                                @foreach (var letter in NoteDraft.SurfaceOrder)
+                                {
+                                    <label class="surface" title="@L["Surface_" + letter]">
+                                        <input type="checkbox" checked="@_surfaces.Contains(letter)" @onchange="e => ToggleSurface(letter, e.Value is true)" />
+                                        <b>@letter</b> <span>@L["Surface_" + letter]</span>
+                                    </label>
+                                }
+                                @if (_lineErrors.GetValueOrDefault("surfaces") is { } surfaceError)
+                                {
+                                    <span class="surface-error" role="alert">@surfaceError</span>
+                                }
+                            </fieldset>
+                        }
+                        else if (Picked is null || Picked.ChargeUnit == ChargeUnits.General)
+                        {
+                            <FormField Label="@L["Treatment_Quantity"]" Error="@_lineErrors.GetValueOrDefault("quantity")">
+                                <input class="short" type="number" min="1" max="@NoteDraft.MaxQuantity" @bind="_quantity" />
+                            </FormField>
+                        }
                         <div class="form-buttons">
                             <button type="button" class="btn" @onclick="() => _adding = false">@L["Common_Cancel"]</button>
                             <button type="submit" class="btn btn-primary">@L["Treatment_Add"]</button>
@@ -166,8 +191,8 @@ else
                                 {
                                     <tr>
                                         <th scope="row"><span class="code">@line.Code</span> @line.Name</th>
-                                        <td>@(line.Tooth?.ToString(LocalizationSetup.UiCulture) ?? "—")</td>
-                                        <td>@line.Quantity</td>
+                                        <td>@line.ToothText</td>
+                                        <td>@line.Units</td>
                                         <td><span class="status-badge status-completed">@L["Treatment_Done"]</span></td>
                                         @if (Editable)
                                         {
@@ -318,6 +343,7 @@ else
     private Guid? _pickedId;
     private string _toothText = string.Empty;
     private int _quantity = 1;
+    private string _surfaces = string.Empty;
     private Dictionary<string, string> _lineErrors = [];
     private bool _confirmClose;
     private bool _addendumOpen;
@@ -340,7 +366,17 @@ else
 
     private IReadOnlyList<NoteDraft.Line> Lines => Editable
         ? _draft!.Lines
-        : [.. _note!.Procedures.Select(p => new NoteDraft.Line(p.ProcedureId, p.Code, p.Name, p.Tooth, p.Quantity))];
+        : [.. _note!.Procedures.Select(NoteDraft.Line.From)];
+
+    private ProcedureDto? Picked => _catalog.FirstOrDefault(p => p.Id == _pickedId);
+
+    private bool NeedsTooth => Picked is { ChargeUnit: ChargeUnits.PerTooth or ChargeUnits.PerSurface };
+
+    /// <summary>The catalog by category, in the catalog's category order.</summary>
+    private IEnumerable<IGrouping<string, ProcedureDto>> CatalogGroups => _catalog
+        .OrderBy(p => p.Code, StringComparer.Ordinal)
+        .GroupBy(p => p.Category)
+        .OrderBy(g => ProcedureCategories.All.Contains(g.Key) ? ProcedureCategories.All.ToList().IndexOf(g.Key) : int.MaxValue);
 
     private string Eyebrow => _appointment?.ChairName is { } chair
         ? L["Treatment_EyebrowChair", chair.ToUpper(LocalizationSetup.UiCulture)]
@@ -441,7 +477,23 @@ else
         _pickedId = null;
         _toothText = string.Empty;
         _quantity = 1;
+        _surfaces = string.Empty;
         _lineErrors = [];
+    }
+
+    private void PickedChanged()
+    {
+        _surfaces = string.Empty;
+        _quantity = 1;
+        _lineErrors.Remove("procedure");
+    }
+
+    /// <summary>Keeps the marked surfaces in the fixed order M, O, D, V, L.</summary>
+    private void ToggleSurface(char letter, bool on)
+    {
+        var marked = on ? _surfaces + letter : _surfaces.Replace(letter.ToString(), string.Empty, StringComparison.Ordinal);
+        _surfaces = new string([.. NoteDraft.SurfaceOrder.Where(marked.Contains)]);
+        _lineErrors.Remove("surfaces");
     }
 
     private void AddLine()
@@ -466,9 +518,21 @@ else
             }
         }
 
-        if (_quantity is < 1 or > NoteDraft.MaxQuantity)
+        var general = procedure is null || procedure.ChargeUnit == ChargeUnits.General;
+        if (general && _quantity is < 1 or > NoteDraft.MaxQuantity)
         {
             _lineErrors["quantity"] = L["Treatment_Error_Quantity"];
+        }
+
+        if (NeedsTooth && tooth is null && !_lineErrors.ContainsKey("tooth"))
+        {
+            _lineErrors["tooth"] = L["Treatment_Error_ToothRequired"];
+        }
+
+        var perSurface = procedure?.ChargeUnit == ChargeUnits.PerSurface;
+        if (perSurface && _surfaces.Length == 0)
+        {
+            _lineErrors["surfaces"] = L["Treatment_Error_Surfaces"];
         }
 
         if (_lineErrors.Count > 0 || procedure is null)
@@ -476,7 +540,7 @@ else
             return;
         }
 
-        _draft!.Lines.Add(new NoteDraft.Line(procedure.Id, procedure.Code, procedure.Name, tooth, _quantity));
+        _draft!.Lines.Add(new NoteDraft.Line(procedure.Id, procedure.Code, procedure.Name, tooth, general ? _quantity : 1, perSurface ? _surfaces : null));
         _draft.NoCharge = false;
         _adding = false;
     }
