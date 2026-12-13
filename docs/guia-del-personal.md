@@ -92,6 +92,20 @@ El punto verde **En vivo** indica que la pantalla está recibiendo cambios.
 4. **Confirmar cierre**. Después del cierre no se puede cobrar en ese turno; el cierre queda a tu nombre.
 5. **Imprimir resumen** imprime la pantalla del cierre.
 
+### 3.6 Presupuestos (planes de tratamiento)
+
+El dentista prepara el plan; recepción lo presenta al paciente y registra lo que aprueba.
+
+1. En la ficha del paciente, **Planes de tratamiento** muestra sus planes con el estado (*Por aprobar*,
+   *Aprobado*, *Aprobado en parte*, *No aprobado*, *Anulado*) y el total. Pulsa el plan.
+2. **Descargar presupuesto** descarga el PDF (PT-00001…) para imprimirlo o enviarlo. Incluye precios en RD$,
+   vigencia de 30 días y líneas de firma. **No incluye la cobertura de la ARS.**
+3. En **Presentar al paciente**, deja marcado lo que el paciente aprueba y desmarca lo que no. Abajo se ve el
+   total elegido. Escribe una nota si hace falta ("el resto en enero").
+4. **Aprueba todo** (o **Aprueba n de m** si desmarcaste algo) → confirma. Lo no marcado queda *No aprobado*.
+   **No lo aprueba** registra que el paciente no aceptó el plan.
+5. Después de decidir, el plan ya no cambia, ni sus precios aunque cambie el catálogo. El PDF muestra lo aprobado.
+
 ---
 
 ## 4. Dentista
@@ -137,12 +151,32 @@ nota, la versión queda ligada a esa cita y **Volver** regresa a la nota. Funcio
 - Si otra persona guardó antes que tú, sale un aviso: pulsa **Cargar la versión más reciente** y repite tus cambios.
 - **Descargar PDF** imprime la versión que estás viendo, con la lista de marcas.
 
+### 4.4 Plan de tratamiento
+
+Se crea desde la ficha del paciente (**Planes de tratamiento → Nuevo plan**) o desde el odontograma
+(**Crear plan de tratamiento**). Primero marca los hallazgos en el odontograma y guarda la versión.
+
+- **Hallazgos del odontograma** (a la derecha, o abajo en tableta vertical): cada hallazgo rojo muestra los
+  procedimientos que lo tratan. **Un toque** en **+ RES-01** (por ejemplo) lo agrega con su pieza y superficies a
+  la fase elegida en **Agregar a**. El hallazgo pasa a **✓ En el plan**. **Otro procedimiento…** abre el
+  formulario para elegir otro.
+- **+ Agregar procedimiento** en cada fase agrega cualquier procedimiento del catálogo (mismas reglas que en la
+  nota: pieza, superficies, cantidad).
+- **Fases:** **+ Agregar fase** y ponle nombre (Urgencia, Restauradora, Prótesis…). Cada procedimiento tiene un
+  selector para moverlo de fase y **Quitar**. Una fase vacía se puede borrar. Hasta 10 fases.
+- Los precios son los de la sede del plan y se actualizan cada vez que guardas mientras el plan está *Por aprobar*.
+- **Guardar plan.** Si otra persona lo guardó antes, sale un aviso para cargar la versión más reciente.
+- Cuando el paciente decide (lo registra recepción, o tú mismo en **Presentar al paciente**), el plan ya no se
+  edita. Si el plan cambia, **Anular plan…** (con el motivo) y crea uno nuevo.
+- Los procedimientos que trata cada hallazgo se configuran en el catálogo (§6.1).
+
 ---
 
 ## 5. Asistente
 
 - Ve la agenda, la sala de espera y las notas clínicas (sin poder editarlas). También ve el odontograma y su
   historial, y descarga el PDF, pero no lo cambia (igual que el administrador).
+- Ve los planes de tratamiento y descarga el presupuesto, pero no los crea ni registra la aprobación.
 - Puede registrar alertas médicas y pasar pacientes a atención.
 
 ---
@@ -155,7 +189,8 @@ nota, la versión queda ligada a esa cita y **Volver** regresa a la nota. Funcio
 - **Horarios de los dentistas:** franjas por día y sede. Sin horario, se puede agendar a cualquier hora.
 - **Catálogo de procedimientos:** código, nombre, categoría, cómo se cobra (por unidad, por pieza o por superficie)
   y precio base en RD$. Si la clínica tiene más de una sede, cada sede puede tener su propio precio (vacío = precio
-  base). Usa el buscador y el filtro de categoría para encontrar un procedimiento. **Revisa los precios de ejemplo**
+  base). En **Trata hallazgos del odontograma** marca las condiciones del odontograma que resuelve el procedimiento (caries
+  → resina, endodoncia → endodoncia…): así aparece como sugerencia de un toque en el plan de tratamiento. Usa el buscador y el filtro de categoría para encontrar un procedimiento. **Revisa los precios de ejemplo**
   antes de empezar a usar el sistema con pacientes reales. Un procedimiento se desactiva, nunca se borra.
 
 ### 6.2 Importar pacientes (una sola vez, al empezar)
