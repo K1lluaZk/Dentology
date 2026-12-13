@@ -22,7 +22,7 @@ Decisions from the work plan (§2) plus anything decided while building. Newest 
 - **Central package management and shared build settings at the repo root** (`Directory.Packages.props`, `Directory.Build.props`), not under `Src/Dentology/` as drawn in work plan §5.2. Reason: `Tests/` sits outside `Src/`, so props files there would not apply to the test projects.
 - **Syncfusion Blazor not added yet.** It needs a license key and the Community license terms are still unverified (kickoff checklist). Add it when the first Scheduler story starts, registering the key from configuration, never from code.
 - **`Dentology.Application.Tests`** exists but has no tests until Sprint 1 adds the first service.
-- **`Dentology.E2E` (Selenium)** not created yet. It arrives with the first end-to-end flow (Sprint 8), running nightly against QA.
+- **`Dentology.E2E.Tests` (Selenium)** created in Sprint 8; it runs nightly and on demand (`e2e.yml`), not on every PR.
 - **`deploy.yml` not created.** No hosting yet (D6).
 - **Analyzers:** `AnalysisLevel=latest-recommended`, warnings as errors in Domain and Application. `CA1707` (underscores in test names) is off for `Tests/`; `CA1716` is off because `Shared` is the folder name in the plan.
 
@@ -366,3 +366,44 @@ Decided while reviewing the first designs. Design canvas: https://claude.ai/arti
   for organisations under **USD 1M annual gross revenue** (consolidated, last fiscal year), self-certified.
   Public-sector entities and listed companies are excluded. If the clinic goes over the threshold it has 90 days to
   buy a paid license.
+
+## 2026-12-13 — Sprint 8: end-to-end tests, patient import, staff guide
+
+- **Patient import from Excel or CSV** (`/pacientes/importar`, Admin only through `settings`; other roles get 403,
+  another clinic never sees or matches its patients):
+  - Two steps: `POST /api/patients/import/preview` checks the file and saves nothing; `POST /api/patients/import`
+    checks it again and creates every **ready** row in **one commit**. Rows with errors or duplicates are skipped
+    and counted. Nothing is written when no row is ready.
+  - Files: `.xlsx`, `.xls` and `.csv` (separator `;`, `,` or tab detected; UTF-8, falling back to Windows-1252 for
+    files saved by Excel). Limits: **5,000 rows** and **5 MB**.
+  - Columns are found by header name, Spanish or English, ignoring case, accents and spaces (`Cédula`, `Cedula`,
+    `National ID`…). Required: a name (full name, or first + last name) and **phone**; the rest is optional.
+    The first column that matches a field fills it. The screen shows which columns were recognized.
+  - Rows go through the same rules as the patient form (`PatientValidation`, shared with `PatientService`), and the
+    preview shows **every** problem of a row, not only the first.
+  - A cédula of 9 or 10 digits gets its leading zeros back (Excel drops them). Dates take common formats and Excel
+    serial numbers. Sex: F/Femenino/Mujer, M/Masculino/Hombre. Insurer by name or code; `Privado`, `Ninguno`, `N/A`
+    or empty mean no insurance; an unknown insurer is an error, not a silent "no insurance".
+  - **Duplicates:** a row whose cédula, or whose name plus phone, matches an existing patient (deleted ones too) is
+    marked "Ya existe" with its record number and is not imported again, so re-importing the same file is safe.
+    A repeated row inside the file is an error.
+  - Record numbers are consecutive, continuing after the clinic's last one.
+- **New library: ExcelDataReader** (MIT), Infrastructure only, to read `.xlsx`/`.xls`. Reading only, no Excel
+  install, small and long maintained. Rejected: ClosedXML (bigger, built for writing), the OpenXML SDK (no `.xls`,
+  much more code), and asking the clinic to save as CSV (they get Excel files from their old systems).
+- **Selenium end-to-end test** (`Tests/Dentology.E2E.Tests`, work plan §15): one test walks a full visit in a real
+  browser: book → check in → start care → clinical note with a procedure → close → open the cash shift → collect →
+  PDF receipt → cash closing that balances, then checks balance 0, appointment Completed and difference 0 through
+  the API.
+  - The fixture starts the API (port 5114, temporary SQLite database, random seed password) and the client (5044)
+    with `dotnet run`, and removes both afterwards. Setting `E2E_API_URL` and `E2E_APP_URL` points it at running
+    servers instead (QA later).
+  - It does **not** run in the PR pipeline (too slow, needs a browser); `e2e.yml` runs it every night and on demand,
+    uploading screenshots. Locally it needs Chrome and a matching ChromeDriver (`E2E_CHROME_BINARY`,
+    `E2E_CHROMEDRIVER`, `E2E_HEADED=1` to watch it).
+  - Named `Dentology.E2E.Tests` instead of `Dentology.E2E` so the repo's test build settings apply to it.
+- **New library: Selenium.WebDriver** (Apache-2.0, tests only), as planned in work plan §4.2 and §15.
+- **Fix found by the E2E run:** the cash closing errors now clear while the cashier types.
+- **Staff guide** `docs/guia-del-personal.md` is written in **Spanish** on purpose: its readers are the clinic
+  staff. It is the one exception to "docs in English".
+- **Release branch:** `release/0.9.0` is left for the owner to cut from `dev` after merging Sprints 7 and 8.
