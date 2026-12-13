@@ -58,6 +58,9 @@ public sealed record ProcedureDto(
     bool IsActive,
     IReadOnlyList<ProcedureBranchPriceDto> BranchPrices)
 {
+    /// <summary>Odontogram conditions ("Caries"…) whose findings it treats: one click turns them into plan items.</summary>
+    public IReadOnlyList<string> SuggestedFor { get; init; } = [];
+
     /// <summary>The price at a branch: its own, else the base price.</summary>
     public decimal PriceAt(Guid branchId)
         => BranchPrices.FirstOrDefault(p => p.BranchId == branchId)?.Price ?? Price;
@@ -97,6 +100,10 @@ public sealed class SaveProcedureRequest
     /// <summary>Branch prices; a branch left out charges the base price.</summary>
     [MaxLength(50)]
     public List<ProcedureBranchPriceRequest> BranchPrices { get; set; } = [];
+
+    /// <summary>Odontogram conditions whose findings this procedure treats (e.g. "Caries").</summary>
+    [MaxLength(10)]
+    public List<string> SuggestedFor { get; set; } = [];
 }
 
 /// <summary>

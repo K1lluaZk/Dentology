@@ -43,6 +43,7 @@ public sealed class ProcedureCatalogService(
         }
 
         procedure.SetBranchPrices(branchPrices);
+        procedure.SetSuggestedFor(SuggestedFor(request));
         await clinical.AddProcedureAsync(procedure, cancellationToken).ConfigureAwait(false);
         await unitOfWork.CompleteAsync(cancellationToken).ConfigureAwait(false);
         return procedure.ToDto();
@@ -58,8 +59,26 @@ public sealed class ProcedureCatalogService(
         await EnsureCodeFreeAsync(request.Code, id, cancellationToken).ConfigureAwait(false);
         procedure.Update(request.Code, request.Name, Price(request.Price), request.IsActive, category, unit);
         procedure.SetBranchPrices(branchPrices);
+        procedure.SetSuggestedFor(SuggestedFor(request));
         await unitOfWork.CompleteAsync(cancellationToken).ConfigureAwait(false);
         return procedure.ToDto();
+    }
+
+    /// <summary>Odontogram condition names, as listed in Contracts.</summary>
+    private static List<ToothCondition> SuggestedFor(SaveProcedureRequest request)
+    {
+        var conditions = new List<ToothCondition>(request.SuggestedFor.Count);
+        foreach (var name in request.SuggestedFor)
+        {
+            if (!ToothConditionNames.All.Contains(name) || !Enum.TryParse<ToothCondition>(name, ignoreCase: false, out var condition))
+            {
+                throw new BusinessRuleException(OdontogramErrorCodes.InvalidCondition, $"'{name}' is not an odontogram condition.");
+            }
+
+            conditions.Add(condition);
+        }
+
+        return conditions;
     }
 
     private static (ProcedureCategory Category, ChargeUnit Unit) Kind(SaveProcedureRequest request)

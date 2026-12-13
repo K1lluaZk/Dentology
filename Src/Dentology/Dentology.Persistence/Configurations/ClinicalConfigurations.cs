@@ -3,6 +3,7 @@ using Dentology.Domain.Identity;
 using Dentology.Domain.Patients;
 using Dentology.Domain.Scheduling;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Dentology.Persistence.Configurations;
@@ -28,7 +29,21 @@ internal sealed class ProcedureConfiguration : IEntityTypeConfiguration<Procedur
             price.HasOne<Branch>().WithMany().HasForeignKey(p => p.BranchId).OnDelete(DeleteBehavior.Restrict);
         });
         builder.Navigation(p => p.BranchPrices).HasField("_branchPrices");
+
+        // A short list of condition names ("Caries,Filling"); empty when it suggests nothing.
+        builder.Property(p => p.SuggestedFor)
+            .HasConversion(
+                conditions => string.Join(',', conditions),
+                text => SuggestedFor(text),
+                new ValueComparer<IReadOnlyList<ToothCondition>>(
+                    (a, b) => a!.SequenceEqual(b!),
+                    list => list.Aggregate(0, (hash, c) => HashCode.Combine(hash, c)),
+                    list => list.ToList()))
+            .HasMaxLength(200);
     }
+
+    private static List<ToothCondition> SuggestedFor(string text)
+        => [.. text.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(Enum.Parse<ToothCondition>)];
 }
 
 internal sealed class ClinicalNoteConfiguration : IEntityTypeConfiguration<ClinicalNote>

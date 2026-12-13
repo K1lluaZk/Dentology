@@ -5,6 +5,7 @@ using Dentology.Application.Clinical;
 using Dentology.Application.Clinics;
 using Dentology.Application.Patients;
 using Dentology.Application.Scheduling;
+using Dentology.Application.Treatment;
 using Dentology.Application.Users;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -30,6 +31,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<IProcedureCatalogService, ProcedureCatalogService>();
         services.AddScoped<IClinicalNoteService, ClinicalNoteService>();
         services.AddScoped<IOdontogramService, OdontogramService>();
+        services.AddScoped<ITreatmentPlanService, TreatmentPlanService>();
         services.AddScoped<IBillingService, BillingService>();
         services.AddScoped<ICashRegisterService, CashRegisterService>();
         return services;

@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+    <data name="Title" xml:space="preserve">
+    <value>Presupuesto de tratamiento</value>
+  </data>
+  <data name="TaxId" xml:space="preserve">
+    <value>RNC {0}</value>
+  </data>
+  <data name="Date" xml:space="preserve">
+    <value>Fecha: {0}</value>
+  </data>
+  <data name="Patient" xml:space="preserve">
+    <value>Paciente:</value>
+  </data>
+  <data name="Dentist" xml:space="preserve">
+    <value>Odontólogo:</value>
+  </data>
+  <data name="Status_Draft" xml:space="preserve">
+    <value>Por aprobar</value>
+  </data>
+  <data name="Status_Approved" xml:space="preserve">
+    <value>Aprobado</value>
+  </data>
+  <data name="Status_PartiallyApproved" xml:space="preserve">
+    <value>Aprobado en parte</value>
+  </data>
+  <data name="Status_Rejected" xml:space="preserve">
+    <value>No aprobado por el paciente</value>
+  </data>
+  <data name="Status_Cancelled" xml:space="preserve">
+    <value>Anulado</value>
+  </data>
+  <data name="Phase" xml:space="preserve">
+    <value>Fase {0}</value>
+  </data>
+  <data name="PhaseNamed" xml:space="preserve">
+    <value>Fase {0} · {1}</value>
+  </data>
+  <data name="NoItems" xml:space="preserve">
+    <value>Sin procedimientos en esta fase.</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Código</value>
+  </data>
+  <data name="Procedure" xml:space="preserve">
+    <value>Procedimiento</value>
+  </data>
+  <data name="Tooth" xml:space="preserve">
+    <value>Pieza</value>
+  </data>
+  <data name="Quantity" xml:space="preserve">
+    <value>Cant.</value>
+  </data>
+  <data name="UnitPrice" xml:space="preserve">
+    <value>Precio</value>
+  </data>
+  <data name="Amount" xml:space="preserve">
+    <value>Importe</value>
+  </data>
+  <data name="Declined" xml:space="preserve">
+    <value>No aprobado</value>
+  </data>
+  <data name="Subtotal" xml:space="preserve">
+    <value>Subtotal</value>
+  </data>
+  <data name="Total" xml:space="preserve">
+    <value>Total del presupuesto</value>
+  </data>
+  <data name="ApprovedTotal" xml:space="preserve">
+    <value>Total aprobado</value>
+  </data>
+  <data name="Decided_Approved" xml:space="preserve">
+    <value>Aprobado por el paciente el {0}.</value>
+  </data>
+  <data name="Decided_PartiallyApproved" xml:space="preserve">
+    <value>Aprobado en parte por el paciente el {0}.</value>
+  </data>
+  <data name="Decided_Rejected" xml:space="preserve">
+    <value>El paciente no lo aprobó ({0}).</value>
+  </data>
+  <data name="Decided_Cancelled" xml:space="preserve">
+    <value>Anulado el {0}.</value>
+  </data>
+  <data name="DecisionNote" xml:space="preserve">
+    <value>Nota: {0}</value>
+  </data>
+  <data name="Terms" xml:space="preserve">
+    <value>Precios en pesos dominicanos (RD$). Presupuesto válido por {0} días desde su fecha. No incluye la cobertura de ARS ni tratamientos no listados; puede cambiar si el diagnóstico cambia durante el tratamiento.</value>
+  </data>
+  <data name="PatientSignature" xml:space="preserve">
+    <value>Firma del paciente o tutor</value>
+  </data>
+  <data name="DentistSignature" xml:space="preserve">
+    <value>Firma del odontólogo · {0}</value>
+  </data>
+  <data name="Printed" xml:space="preserve">
+    <value>Impreso el {0}</value>
+  </data>
+</root>

@@ -13,6 +13,7 @@ public static class Permissions
     public const string AppointmentStatusChange = "appointments.status";
     public const string ClinicalRecordsView = "clinical.view";
     public const string ClinicalRecordsEdit = "clinical.edit";
+    public const string TreatmentPlansView = "treatment-plans.view";
     public const string TreatmentPlansCreate = "treatment-plans.create";
     public const string QuotesPresent = "quotes.present";
     public const string ImagesUpload = "images.upload";
@@ -38,6 +39,8 @@ public static class Permissions
             [AppointmentStatusChange] = Roles.All,
             [ClinicalRecordsView] = [Roles.Admin, Roles.Dentist, Roles.Assistant],
             [ClinicalRecordsEdit] = [Roles.Dentist],
+            // Not in the §12 table: the front desk presents the quote, the assistant prepares the visit.
+            [TreatmentPlansView] = Roles.All,
             [TreatmentPlansCreate] = [Roles.Dentist],
             [QuotesPresent] = [Roles.Admin, Roles.Dentist, Roles.Receptionist],
             [ImagesUpload] = [Roles.Admin, Roles.Dentist, Roles.Assistant],

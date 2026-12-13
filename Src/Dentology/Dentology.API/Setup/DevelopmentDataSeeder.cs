@@ -85,7 +85,9 @@ public static partial class DevelopmentDataSeeder
 
         foreach (var (code, name, price, category, unit) in DemoProcedures)
         {
-            context.Add(new Procedure(code, name, price, category, unit) { ClinicId = clinic.Id });
+            var procedure = new Procedure(code, name, price, category, unit) { ClinicId = clinic.Id };
+            procedure.SetSuggestedFor(DemoSuggestions.Where(s => s.Code == code).Select(s => s.Condition));
+            context.Add(procedure);
         }
 
         await context.SaveChangesAsync();
@@ -352,6 +354,20 @@ public static partial class DevelopmentDataSeeder
         ("COR-01", "Corona de porcelana", 22000m, ProcedureCategory.Prosthodontics, ChargeUnit.PerTooth),
         ("ORT-01", "Control de ortodoncia", 2500m, ProcedureCategory.Orthodontics, ChargeUnit.General),
         ("EST-01", "Blanqueamiento dental", 12000m, ProcedureCategory.Cosmetic, ChargeUnit.General),
+    ];
+
+    /// <summary>Which demo procedure treats which odontogram finding (one click from the finding to the plan).</summary>
+    private static readonly (string Code, ToothCondition Condition)[] DemoSuggestions =
+    [
+        ("RES-01", ToothCondition.Caries),
+        ("RES-01", ToothCondition.Filling),
+        ("RES-01", ToothCondition.Fracture),
+        ("PRE-02", ToothCondition.Sealant),
+        ("END-01", ToothCondition.RootCanal),
+        ("END-02", ToothCondition.RootCanal),
+        ("EXO-01", ToothCondition.Extraction),
+        ("EXO-02", ToothCondition.Extraction),
+        ("COR-01", ToothCondition.Crown),
     ];
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Demo clinic: {Count} procedures in the catalog.")]
