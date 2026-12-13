@@ -143,11 +143,11 @@ else
                                                         <div class="muted item-note">@note</div>
                                                     }
                                                 </th>
-                                                <td>@row.ToothText</td>
+                                                <td class="tooth">@row.ToothText</td>
                                                 <td class="num">@row.Units</td>
                                                 <td class="num">@Money(row.UnitPrice)</td>
                                                 <td class="num">@Money(row.Amount)</td>
-                                                <td class="row-action">
+                                                <td class="row-action"><div class="row-buttons">
                                                     @if (Editable && row.Draft is { } item)
                                                     {
                                                         @if (_draft!.Phases.Count > 1)
@@ -167,7 +167,7 @@ else
                                                     {
                                                         <span class="item-status @(status.ToLowerInvariant())">@L["PlanItemStatus_" + status]</span>
                                                     }
-                                                </td>
+                                                </div></td>
                                             </tr>
                                         }
                                     </tbody>

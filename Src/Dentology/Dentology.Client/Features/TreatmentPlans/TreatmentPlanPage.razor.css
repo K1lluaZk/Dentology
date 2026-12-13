@@ -131,6 +131,15 @@ h3 {
 }
 
 .row-action {
+    width: 1%;
+    white-space: nowrap;
+}
+
+.tooth {
+    white-space: nowrap;
+}
+
+.row-buttons {
     display: flex;
     gap: 6px;
     justify-content: flex-end;
@@ -330,4 +339,15 @@ tr.declined td:not(.row-action) {
 .record-link {
     font-size: 13px;
     font-weight: 600;
+}
+
+.items tbody th {
+    white-space: normal;
+    min-width: 160px;
+}
+
+.items td,
+.items th {
+    padding-left: 8px;
+    padding-right: 8px;
 }
