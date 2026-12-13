@@ -1,0 +1,82 @@
+@* The odontogram drawn as SVG from the shared drawing (the PDF draws the same shapes). Tapping a surface or a
+   tooth number picks it; read-only charts ignore taps. *@
+@using System.Globalization
+@using Dentology.Contracts.Odontogram
+@inject IStringLocalizer<SharedResource> L
+
+<svg class="odontogram @(ReadOnly ? "read-only" : null)"
+     viewBox="0 0 @Number(OdontogramDrawing.Width) @Number(OdontogramDrawing.Height(Dentition))"
+     role="img" aria-label="@L["Odontogram_ChartLabel"]"
+     xmlns="http://www.w3.org/2000/svg">
+    @foreach (var shape in Shapes)
+    {
+        switch (shape)
+        {
+            case PolygonShape polygon when polygon.Tooth is { } tooth:
+                <polygon points="@polygon.Points" fill="@polygon.Fill" stroke="@polygon.Stroke"
+                         stroke-width="@Number(polygon.StrokeWidth)" fill-opacity="@Number(polygon.Opacity)"
+                         class="surface" data-tooth="@tooth" data-surface="@polygon.Surface"
+                         @onclick="() => PickAsync(tooth, polygon.Surface)" />
+                break;
+            case PolygonShape polygon:
+                <polygon points="@polygon.Points" fill="@polygon.Fill" stroke="@polygon.Stroke"
+                         stroke-width="@Number(polygon.StrokeWidth)" fill-opacity="@Number(polygon.Opacity)"
+                         class="overlay" />
+                break;
+            case LineShape line:
+                <line x1="@Number(line.X1)" y1="@Number(line.Y1)" x2="@Number(line.X2)" y2="@Number(line.Y2)"
+                      stroke="@line.Stroke" stroke-width="@Number(line.StrokeWidth)" stroke-linecap="round" class="overlay" />
+                break;
+            case CircleShape circle:
+                <circle cx="@Number(circle.Cx)" cy="@Number(circle.Cy)" r="@Number(circle.R)" fill="none"
+                        stroke="@circle.Stroke" stroke-width="@Number(circle.StrokeWidth)" class="overlay" />
+                break;
+            case TextShape text when IsLabel(text):
+                <g class="tooth-label" data-tooth="@text.Tooth" tabindex="@(ReadOnly ? null : "0")" role="@(ReadOnly ? null : "button")"
+                   aria-label="@L["Odontogram_Tooth", text.Text]"
+                   @onclick="() => PickAsync(text.Tooth!.Value, null)"
+                   @onkeydown="e => KeyAsync(e, text.Tooth!.Value)">
+                    <text x="@Number(text.X)" y="@Number(text.Y)" font-size="@Number(text.Size)" fill="@text.Fill"
+                          font-weight="@(text.Bold ? "700" : "400")" text-anchor="middle">@text.Text</text>
+                </g>
+                break;
+            case TextShape text:
+                <g class="overlay">
+                    <text x="@Number(text.X)" y="@Number(text.Y)" font-size="@Number(text.Size)" fill="@text.Fill"
+                          font-weight="@(text.Bold ? "700" : "400")" text-anchor="middle">@text.Text</text>
+                </g>
+                break;
+        }
+    }
+</svg>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Dentition { get; set; } = Dentitions.Permanent;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ToothMarkDto> Marks { get; set; } = [];
+
+    [Parameter]
+    public int? SelectedTooth { get; set; }
+
+    [Parameter]
+    public bool ReadOnly { get; set; }
+
+    /// <summary>A tooth was picked, with the surface tapped (null when its number was).</summary>
+    [Parameter]
+    public EventCallback<(int Tooth, char? Surface)> OnPick { get; set; }
+
+    private IReadOnlyList<OdontogramShape> Shapes => OdontogramDrawing.Draw(Dentition, Marks, SelectedTooth);
+
+    /// <summary>The tooth numbers (the other texts are mark symbols such as IMP or *).</summary>
+    private static bool IsLabel(TextShape text)
+        => text.Tooth is { } tooth && text.Text == tooth.ToString(CultureInfo.InvariantCulture);
+
+    private Task PickAsync(int tooth, char? surface) => ReadOnly ? Task.CompletedTask : OnPick.InvokeAsync((tooth, surface));
+
+    private Task KeyAsync(KeyboardEventArgs e, int tooth)
+        => e.Key is "Enter" or " " ? PickAsync(tooth, null) : Task.CompletedTask;
+
+    private static string Number(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+}

@@ -1,0 +1,533 @@
+@page "/pacientes/{PatientId:guid}/odontograma"
+@attribute [Authorize(Roles = Roles.Dentist + "," + Roles.Assistant + "," + Roles.Admin)]
+@using Dentology.Contracts.Odontogram
+@inject IStringLocalizer<SharedResource> L
+@inject IPatientsApi Patients
+@inject IOdontogramApi Api
+@inject IJSRuntime JS
+
+<PageTitle>@L["Odontogram_Title"] · @L["AppName"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <PageHeader Eyebrow="@L["Nav_Patients"]" Title="@L["Odontogram_Title"]" />
+    <div class="alert alert-error" role="alert">@_loadError</div>
+    <p><a href="@BackHref">@L["Odontogram_Back"]</a></p>
+}
+else if (_patient is null || _chart is null)
+{
+    <p class="muted" role="status">@L["Common_Loading"]</p>
+}
+else
+{
+    <PageHeader Eyebrow="@L["Patient_Eyebrow", _patient.RecordNumber]" Title="@L["Odontogram_Title"]"
+                Subtitle="@L["Odontogram_Subtitle", _patient.FullName].Value">
+        <Actions>
+            <a class="btn" href="@BackHref">@L["Odontogram_Back"]</a>
+            <button type="button" class="btn" disabled="@(_busy || _chart.Version == 0)" @onclick="DownloadAsync">@L["Odontogram_Pdf"]</button>
+            @if (Editable)
+            {
+                <button type="button" class="btn btn-primary save" disabled="@(_busy || !_draft!.IsDirty)" @onclick="SaveAsync">
+                    @(_busy ? L["Common_Saving"] : L["Odontogram_Save"])
+                </button>
+            }
+        </Actions>
+    </PageHeader>
+
+    @if (_error is not null)
+    {
+        <div class="alert alert-error" role="alert">
+            @_error
+            @if (_canReload)
+            {
+                <button type="button" class="link-button" @onclick="ReloadAsync">@L["Odontogram_Reload"]</button>
+            }
+        </div>
+    }
+    else if (_notice is not null)
+    {
+        <div class="alert alert-success" role="status">@_notice</div>
+    }
+
+    <section class="card odontogram-toolbar" aria-label="@L["Odontogram_Toolbar"]">
+        <div class="toolbar-field">
+            <span class="field-label">@L["Odontogram_Dentition"]</span>
+            <div class="dentitions" role="group" aria-label="@L["Odontogram_Dentition"]">
+                @foreach (var dentition in Dentitions.All)
+                {
+                    <button type="button" class="btn btn-small" aria-pressed="@(Dentition == dentition ? "true" : "false")"
+                            disabled="@(!Editable)" @onclick="() => SetDentition(dentition)">@L["Dentition_" + dentition]</button>
+                }
+            </div>
+        </div>
+        <label class="toolbar-field">
+            <span class="field-label">@L["Odontogram_VersionLabel"]</span>
+            <select class="versions" value="@_chart.Version" @onchange="PickVersionAsync" disabled="@(_versions.Count == 0)">
+                @if (_versions.Count == 0)
+                {
+                    <option value="0">@L["Odontogram_NoVersions"]</option>
+                }
+                @foreach (var version in _versions)
+                {
+                    <option value="@version.Version">@VersionText(version)</option>
+                }
+                @if (_chart.Version == 0 && _versions.Count > 0)
+                {
+                    <option value="0">@L["Odontogram_EmptyChart"]</option>
+                }
+            </select>
+        </label>
+        <label class="toolbar-field">
+            <span class="field-label">@L["Odontogram_AsOf"]</span>
+            <input type="date" class="as-of" value="@_asOf" @onchange="AsOfAsync" disabled="@(_versions.Count == 0)" />
+        </label>
+        <div class="toolbar-summary muted">
+            @L["Odontogram_Counts", Marks.Count(m => m.Status == MarkStatuses.Finding), Marks.Count(m => m.Status == MarkStatuses.Done)]
+        </div>
+    </section>
+
+    @if (!IsLatest)
+    {
+        <div class="alert alert-info old-version" role="status">
+            @(_chart.Version == 0 ? L["Odontogram_EmptyAsOf"] : L["Odontogram_OldVersion", _chart.Version, Stamp(_chart.RecordedAt)])
+            <button type="button" class="link-button" @onclick="() => LoadVersionAsync(null)">@L["Odontogram_ShowCurrent"]</button>
+        </div>
+    }
+    else if (!CanEdit)
+    {
+        <p class="muted read-only-hint">@L["Odontogram_ReadOnly"]</p>
+    }
+
+    <div class="odontogram-layout">
+        <section class="card chart-card" aria-labelledby="chart-title">
+            <h2 id="chart-title" class="visually-hidden">@L["Odontogram_Title"]</h2>
+            <OdontogramChart Dentition="@Dentition" Marks="@Marks" SelectedTooth="@_tooth" ReadOnly="false" OnPick="Pick" />
+            <ul class="legend" aria-label="@L["Odontogram_Legend"]">
+                <li><span class="swatch" style="background:@OdontogramDrawing.FindingColor"></span>@L["MarkStatus_Finding"]</li>
+                <li><span class="swatch" style="background:@OdontogramDrawing.DoneColor"></span>@L["MarkStatus_Done"]</li>
+                <li>@L["Odontogram_LegendSymbols"]</li>
+            </ul>
+            @if (HiddenMarks > 0)
+            {
+                <p class="muted hidden-marks">@L["Odontogram_HiddenMarks", HiddenMarks]</p>
+            }
+            @if (_chart.Version > 0 && IsLatest)
+            {
+                <p class="muted recorded">@L["Odontogram_Recorded", _chart.Version, Stamp(_chart.RecordedAt), _chart.RecordedBy ?? "—"]</p>
+            }
+        </section>
+
+        <aside class="card tooth-panel" aria-labelledby="tooth-title">
+            @if (_tooth is not { } tooth)
+            {
+                <h2 id="tooth-title">@L["Odontogram_PickTooth"]</h2>
+                <p class="muted">@(Editable ? L["Odontogram_PickHint"] : L["Odontogram_PickHintReadOnly"])</p>
+            }
+            else
+            {
+                <h2 id="tooth-title">@L["Odontogram_Tooth", tooth]</h2>
+                var toothMarks = Marks.Where(m => m.Tooth == tooth).ToList();
+                @if (toothMarks.Count == 0)
+                {
+                    <p class="muted">@L["Odontogram_ToothHealthy"]</p>
+                }
+                else
+                {
+                    <ul class="tooth-marks">
+                        @foreach (var mark in toothMarks)
+                        {
+                            <li class="mark @(mark.Status == MarkStatuses.Finding ? "finding" : "done")">
+                                <span>@Describe(mark)</span>
+                                @if (Editable)
+                                {
+                                    <button type="button" class="link-button remove" aria-label="@L["Odontogram_RemoveMark", Describe(mark)]"
+                                            @onclick="() => Remove(mark)">@L["Odontogram_Remove"]</button>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+
+                @if (Editable)
+                {
+                    <div class="add-mark">
+                        <h3>@L["Odontogram_AddMark"]</h3>
+                        <div class="conditions" role="group" aria-label="@L["Odontogram_Condition"]">
+                            @foreach (var condition in ToothConditionNames.All)
+                            {
+                                <button type="button" class="btn btn-small" aria-pressed="@(_condition == condition ? "true" : "false")"
+                                        @onclick="() => PickCondition(condition)">@L["Condition_" + condition]</button>
+                            }
+                        </div>
+                        <div class="statuses segmented" role="group" aria-label="@L["Odontogram_Status"]">
+                            @foreach (var status in MarkStatuses.All)
+                            {
+                                <button type="button" class="btn btn-small status-@status.ToLowerInvariant()" aria-pressed="@(_status == status ? "true" : "false")"
+                                        @onclick="() => _status = status">@L["MarkStatus_" + status]</button>
+                            }
+                        </div>
+                        @if (!ToothConditionNames.IsWholeTooth(_condition))
+                        {
+                            <div class="surfaces" role="group" aria-label="@L["Odontogram_Surfaces"]">
+                                @foreach (var letter in ToothSurfaceLetters.All)
+                                {
+                                    <button type="button" class="btn btn-small" title="@L["Surface_" + letter]"
+                                            aria-pressed="@(_surfaces.Contains(letter) ? "true" : "false")"
+                                            @onclick="() => ToggleSurface(letter)">@letter</button>
+                                }
+                            </div>
+                            <p class="muted hint">@(ToothConditionNames.NeedsSurfaces(_condition) ? L["Odontogram_SurfacesHint"] : L["Odontogram_SurfacesOptional"])</p>
+                        }
+                        <label class="mark-note">
+                            <span class="field-label">@L["Odontogram_MarkNote"]</span>
+                            <input type="text" maxlength="200" @bind="_markNote" />
+                        </label>
+                        @if (_formError is not null)
+                        {
+                            <div class="validation-message" role="alert">@_formError</div>
+                        }
+                        <button type="button" class="btn btn-primary add" @onclick="Add">@L["Odontogram_Add"]</button>
+                    </div>
+                }
+            }
+        </aside>
+    </div>
+
+    <section class="card marks-card" aria-labelledby="marks-title">
+        <h2 id="marks-title">@L["Odontogram_AllMarks"]</h2>
+        @if (Marks.Count == 0)
+        {
+            <p class="muted">@L["Odontogram_NoMarks"]</p>
+        }
+        else
+        {
+            <div class="table-wrap"><table class="data-table marks-table">
+                <thead>
+                    <tr>
+                        <th>@L["Odontogram_ColTooth"]</th>
+                        <th>@L["Odontogram_Condition"]</th>
+                        <th>@L["Odontogram_Surfaces"]</th>
+                        <th>@L["Odontogram_Status"]</th>
+                        <th>@L["Odontogram_MarkNote"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var mark in Marks.OrderBy(m => m.Tooth).ThenBy(m => m.Status).ThenBy(m => m.Condition, StringComparer.Ordinal))
+                    {
+                        <tr @onclick="() => Pick((mark.Tooth, null))">
+                            <td>@mark.Tooth</td>
+                            <td>@L["Condition_" + mark.Condition]</td>
+                            <td>@(mark.Surfaces ?? "—")</td>
+                            <td><span class="status-dot @(mark.Status == MarkStatuses.Finding ? "finding" : "done")"></span>@L["MarkStatus_" + mark.Status]</td>
+                            <td>@(mark.Note ?? "")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table></div>
+        }
+
+        @if (Editable)
+        {
+            <label class="version-note">
+                <span class="field-label">@L["Odontogram_VersionNote"]</span>
+                <textarea rows="2" maxlength="500" @bind="_draft!.Note" placeholder="@L["Odontogram_VersionNoteHint"]"></textarea>
+            </label>
+        }
+        else if (_chart.Note is { } note)
+        {
+            <p class="version-note-text"><strong>@L["Odontogram_VersionNote"]:</strong> @note</p>
+        }
+    </section>
+}
+
+@code {
+    private PatientDto? _patient;
+    private OdontogramDto? _chart;
+    private OdontogramDraft? _draft;
+    private List<OdontogramVersionDto> _versions = [];
+    private System.Security.Claims.ClaimsPrincipal _user = new();
+    private string? _loadError;
+    private string? _error;
+    private string? _notice;
+    private bool _canReload;
+    private bool _busy;
+    private int? _tooth;
+    private string _condition = ToothConditionNames.Caries;
+    private string _status = ToothConditionNames.DefaultStatus(ToothConditionNames.Caries);
+    private string _surfaces = string.Empty;
+    private string? _markNote;
+    private string? _formError;
+    private string? _asOf;
+
+    [Parameter]
+    public Guid PatientId { get; set; }
+
+    /// <summary>The visit the chart is updated in (from the treatment screen).</summary>
+    [SupplyParameterFromQuery(Name = "cita")]
+    public Guid? AppointmentId { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private bool CanEdit => _user.Can(Permissions.ClinicalRecordsEdit);
+
+    private bool IsLatest => _chart is not null && _chart.Version == _chart.LatestVersion;
+
+    /// <summary>Only the newest version is edited; older ones are history.</summary>
+    private bool Editable => CanEdit && IsLatest && _draft is not null;
+
+    private string Dentition => Editable ? _draft!.Dentition : _chart!.Dentition;
+
+    private IReadOnlyList<ToothMarkDto> Marks => Editable ? _draft!.Marks : _chart!.Marks;
+
+    /// <summary>Marks on teeth the chosen dentition does not show (kept, not lost).</summary>
+    private int HiddenMarks
+    {
+        get
+        {
+            var shown = OdontogramDrawing.Teeth(Dentition).ToHashSet();
+            return Marks.Count(m => !shown.Contains(m.Tooth));
+        }
+    }
+
+    private string BackHref => AppointmentId is { } appointment ? $"atencion/{appointment}" : $"pacientes/{PatientId}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _user = AuthenticationState is null ? new() : (await AuthenticationState).User;
+        _loadError = null;
+        var patient = await Patients.GetAsync(PatientId);
+        if (patient.Error is { } patientError)
+        {
+            _loadError = L[patientError.Status == System.Net.HttpStatusCode.NotFound ? "Patient_NotFound"
+                : patientError.IsNetwork ? "Common_NetworkError" : "Common_LoadError"];
+            return;
+        }
+
+        _patient = patient.Value;
+        await LoadVersionAsync(null);
+        await LoadVersionsAsync();
+    }
+
+    private async Task LoadVersionAsync(int? version)
+    {
+        _error = null;
+        _notice = null;
+        _canReload = false;
+        _formError = null;
+        var chart = await Api.GetAsync(PatientId, version);
+        if (chart.Error is { } error)
+        {
+            if (_chart is null)
+            {
+                _loadError = ClinicalErrors.Text(L, error);
+            }
+            else
+            {
+                _error = ClinicalErrors.Text(L, error);
+            }
+
+            return;
+        }
+
+        Apply(chart.Value!);
+    }
+
+    private async Task LoadVersionsAsync()
+    {
+        var versions = await Api.GetVersionsAsync(PatientId);
+        _versions = versions.Value ?? [];
+    }
+
+    private void Apply(OdontogramDto chart)
+    {
+        _chart = chart;
+        _draft = CanEdit && chart.Version == chart.LatestVersion ? new OdontogramDraft(chart) : null;
+        _asOf = chart.RecordedAt is { } at && chart.Version != chart.LatestVersion
+            ? DateOnly.FromDateTime(at.ToLocalTime()).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
+            : _asOf;
+    }
+
+    private async Task ReloadAsync()
+    {
+        await LoadVersionAsync(null);
+        await LoadVersionsAsync();
+    }
+
+    private async Task PickVersionAsync(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var version))
+        {
+            _asOf = null;
+            await LoadVersionAsync(version == _chart?.LatestVersion ? null : version);
+        }
+    }
+
+    /// <summary>The chart as it was at the end of a day: the newest version recorded on or before it.</summary>
+    private async Task AsOfAsync(ChangeEventArgs e)
+    {
+        _asOf = e.Value?.ToString();
+        if (!DateOnly.TryParse(_asOf, System.Globalization.CultureInfo.InvariantCulture, out var day))
+        {
+            await LoadVersionAsync(null);
+            return;
+        }
+
+        var version = AsOf(_versions, day);
+        await LoadVersionAsync(version == _chart?.LatestVersion ? null : version);
+    }
+
+    /// <summary>The newest version recorded (in local time) on or before the day; 0 when there is none.</summary>
+    public static int AsOf(IEnumerable<OdontogramVersionDto> versions, DateOnly day)
+        => versions
+            .Where(v => DateOnly.FromDateTime(v.RecordedAt.ToLocalTime()) <= day)
+            .Select(v => v.Version)
+            .DefaultIfEmpty(0)
+            .Max();
+
+    private void SetDentition(string dentition)
+    {
+        if (Editable)
+        {
+            _draft!.Dentition = dentition;
+        }
+    }
+
+    private void Pick((int Tooth, char? Surface) pick)
+    {
+        _formError = null;
+        if (_tooth != pick.Tooth)
+        {
+            _tooth = pick.Tooth;
+            _surfaces = string.Empty;
+            _markNote = null;
+        }
+
+        if (pick.Surface is { } surface && Editable && !ToothConditionNames.IsWholeTooth(_condition))
+        {
+            ToggleSurface(surface);
+        }
+    }
+
+    private void PickCondition(string condition)
+    {
+        _condition = condition;
+        _status = ToothConditionNames.DefaultStatus(condition);
+        _formError = null;
+    }
+
+    private void ToggleSurface(char letter)
+    {
+        _surfaces = _surfaces.Contains(letter) ? _surfaces.Replace(letter.ToString(), string.Empty, StringComparison.Ordinal) : _surfaces + letter;
+        _surfaces = OdontogramDraft.Sorted(_surfaces) ?? string.Empty;
+    }
+
+    private void Add()
+    {
+        if (_tooth is not { } tooth || !Editable)
+        {
+            return;
+        }
+
+        var problem = _draft!.Add(tooth, _condition, _status, ToothConditionNames.IsWholeTooth(_condition) ? null : _surfaces, _markNote);
+        _formError = problem is null ? null : L[problem].Value;
+        if (problem is null)
+        {
+            _surfaces = string.Empty;
+            _markNote = null;
+            _notice = null;
+        }
+    }
+
+    private void Remove(ToothMarkDto mark)
+    {
+        if (Editable)
+        {
+            _draft!.Remove(mark);
+            _notice = null;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!Editable || !_draft!.IsDirty)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        _notice = null;
+        try
+        {
+            var result = await Api.SaveAsync(PatientId, _draft.ToRequest(AppointmentId));
+            if (result.Error is { } error)
+            {
+                _error = ClinicalErrors.Text(L, error);
+                _canReload = error.Code == OdontogramErrorCodes.Outdated;
+                return;
+            }
+
+            Apply(result.Value!);
+            await LoadVersionsAsync();
+            _notice = L["Odontogram_Saved", result.Value!.Version];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DownloadAsync()
+    {
+        if (_chart is not { Version: > 0 } chart || _patient is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var pdf = await Api.GetPdfAsync(PatientId, chart.Version);
+            if (pdf.Error is { } error)
+            {
+                _error = ClinicalErrors.Text(L, error);
+                return;
+            }
+
+            await BrowserFiles.SaveAsync(JS, FileName(_patient.RecordNumber, chart.Version), "application/pdf", pdf.Value!);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public static string FileName(string recordNumber, int version) => $"odontograma-{recordNumber}-v{version}.pdf";
+
+    private string Describe(ToothMarkDto mark)
+    {
+        var text = L["Condition_" + mark.Condition].Value;
+        if (mark.Surfaces is { } surfaces)
+        {
+            text += " " + surfaces;
+        }
+
+        text += " · " + L["MarkStatus_" + mark.Status].Value;
+        return mark.Note is { } note ? $"{text} · {note}" : text;
+    }
+
+    private string VersionText(OdontogramVersionDto version)
+    {
+        var text = L["Odontogram_VersionOption", version.Version, Stamp(version.RecordedAt)].Value;
+        if (version.Version == _chart?.LatestVersion)
+        {
+            text += " " + L["Odontogram_Current"].Value;
+        }
+
+        return version.RecordedBy is { } by ? $"{text} · {by}" : text;
+    }
+
+    private static string Stamp(DateTime? utc)
+        => utc is { } at ? $"{Formatting.Date(at)} {at.ToLocalTime().ToString("HH:mm", LocalizationSetup.UiCulture)}" : "—";
+}

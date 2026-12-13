@@ -153,4 +153,18 @@ public class PatientDetailPageTests : SpanishTestContext
         Assert.Contains("Warfarina", cut.Find(".history-card").TextContent, StringComparison.Ordinal);
         Assert.Equal(canEdit, cut.FindAll($"a[href='pacientes/{_patient.Id}/anamnesis']").Count == 1);
     }
+
+    [Theory]
+    [InlineData(Roles.Admin, true)]
+    [InlineData(Roles.Assistant, true)]
+    [InlineData(Roles.Dentist, true)]
+    [InlineData(Roles.Receptionist, false)]
+    public void ClinicalRoles_SeeTheOdontogramLink(string role, bool sees)
+    {
+        AddAuthorization().SetAuthorized("Usuario").SetRoles(role);
+
+        var cut = Render<PatientDetailPage>(p => p.Add(x => x.Id, _patient.Id));
+
+        Assert.Equal(sees, cut.FindAll($"a[href='pacientes/{_patient.Id}/odontograma']").Count == 1);
+    }
 }

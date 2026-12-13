@@ -1,0 +1,28 @@
+.odontogram {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: 960px;
+    margin: 0 auto;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+.odontogram .overlay {
+    pointer-events: none;
+}
+
+.odontogram:not(.read-only) .surface,
+.odontogram:not(.read-only) .tooth-label {
+    cursor: pointer;
+}
+
+.odontogram:not(.read-only) .surface:hover {
+    stroke: var(--color-text, #101828);
+    stroke-width: 1.5;
+}
+
+.odontogram .tooth-label:focus-visible {
+    outline: 2px solid #f79009;
+}

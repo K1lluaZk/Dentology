@@ -1,0 +1,194 @@
+.odontogram-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.toolbar-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.field-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-muted);
+}
+
+.dentitions,
+.conditions,
+.surfaces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.versions,
+.as-of {
+    min-height: 40px;
+    font-size: 14px;
+}
+
+.toolbar-summary {
+    margin-left: auto;
+    font-size: 13px;
+}
+
+.alert-info {
+    background: #eff4ff;
+    color: #1d3a8a;
+    border: 1px solid #c7d7fe;
+    margin-bottom: 16px;
+}
+
+.read-only-hint {
+    margin: 0 0 12px;
+}
+
+.odontogram-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 16px;
+    align-items: start;
+    margin-bottom: 16px;
+}
+
+.legend {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 0;
+    margin: 12px 0 0;
+    font-size: 13px;
+    color: var(--color-text-muted);
+}
+
+.legend li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    display: inline-block;
+}
+
+.tooth-panel h2 {
+    margin-top: 0;
+}
+
+.tooth-marks {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mark {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    font-size: 14px;
+    border-left: 4px solid;
+}
+
+.mark.finding {
+    border-color: #d92d20;
+    background: #fef3f2;
+}
+
+.mark.done {
+    border-color: #1d4ed8;
+    background: #eff4ff;
+}
+
+.add-mark {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-top: 1px solid var(--color-border, #eaecf0);
+    padding-top: 12px;
+}
+
+.add-mark h3 {
+    margin: 0;
+    font-size: 14px;
+}
+
+/* Big enough to tap on a tablet. */
+.add-mark .btn-small {
+    min-height: 40px;
+    min-width: 40px;
+}
+
+.status-finding[aria-pressed=true] {
+    background: #d92d20;
+    border-color: #d92d20;
+    color: #fff;
+}
+
+.status-done[aria-pressed=true] {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #fff;
+}
+
+.mark-note,
+.version-note {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mark-note input,
+.version-note textarea {
+    min-height: 40px;
+    font: inherit;
+}
+
+.hint {
+    margin: 0;
+    font-size: 12px;
+}
+
+.marks-table tbody tr {
+    cursor: pointer;
+}
+
+.status-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+}
+
+.status-dot.finding {
+    background: #d92d20;
+}
+
+.status-dot.done {
+    background: #1d4ed8;
+}
+
+.version-note {
+    margin-top: 12px;
+}
+
+@media (max-width: 1100px) {
+    .odontogram-layout {
+        grid-template-columns: 1fr;
+    }
+}

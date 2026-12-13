@@ -92,6 +92,14 @@ public class TreatmentPageTests : SpanishTestContext
     }
 
     [Fact]
+    public void OdontogramLink_CarriesTheVisit()
+    {
+        var cut = RenderAsAna();
+
+        Assert.Equal($"pacientes/{_camila.PatientId}/odontograma?cita={_camila.Id}", cut.Find("a.odontogram-link").GetAttribute("href"));
+    }
+
+    [Fact]
     public void ChairTime_Runs_OnTheBranchClock()
     {
         var cut = RenderAsAna();

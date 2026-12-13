@@ -2079,4 +2079,223 @@
   <data name="ClinicalError_invalid_branch_price" xml:space="preserve">
     <value>Uno de los precios por sede no corresponde a una sede de la clínica.</value>
   </data>
+  <data name="Condition_Caries" xml:space="preserve">
+    <value>Caries</value>
+  </data>
+  <data name="Condition_Filling" xml:space="preserve">
+    <value>Obturación / resina</value>
+  </data>
+  <data name="Condition_Sealant" xml:space="preserve">
+    <value>Sellante</value>
+  </data>
+  <data name="Condition_Fracture" xml:space="preserve">
+    <value>Fractura</value>
+  </data>
+  <data name="Condition_Crown" xml:space="preserve">
+    <value>Corona</value>
+  </data>
+  <data name="Condition_RootCanal" xml:space="preserve">
+    <value>Endodoncia</value>
+  </data>
+  <data name="Condition_Implant" xml:space="preserve">
+    <value>Implante</value>
+  </data>
+  <data name="Condition_Missing" xml:space="preserve">
+    <value>Ausente</value>
+  </data>
+  <data name="Condition_Extraction" xml:space="preserve">
+    <value>Extracción</value>
+  </data>
+  <data name="Condition_Other" xml:space="preserve">
+    <value>Otro</value>
+  </data>
+  <data name="Dentition_Permanent" xml:space="preserve">
+    <value>Permanente</value>
+  </data>
+  <data name="Dentition_Primary" xml:space="preserve">
+    <value>Temporal</value>
+  </data>
+  <data name="Dentition_Mixed" xml:space="preserve">
+    <value>Mixta</value>
+  </data>
+  <data name="MarkStatus_Finding" xml:space="preserve">
+    <value>Hallazgo</value>
+  </data>
+  <data name="MarkStatus_Done" xml:space="preserve">
+    <value>Realizado</value>
+  </data>
+  <data name="Odontogram_Title" xml:space="preserve">
+    <value>Odontograma</value>
+  </data>
+  <data name="Odontogram_Subtitle" xml:space="preserve">
+    <value>Hallazgos en rojo, trabajos realizados en azul. Cada cambio se guarda como una versión nueva de {0}.</value>
+  </data>
+  <data name="Odontogram_Back" xml:space="preserve">
+    <value>Volver</value>
+  </data>
+  <data name="Odontogram_Pdf" xml:space="preserve">
+    <value>Descargar PDF</value>
+  </data>
+  <data name="Odontogram_Save" xml:space="preserve">
+    <value>Guardar versión</value>
+  </data>
+  <data name="Odontogram_Saved" xml:space="preserve">
+    <value>Se guardó la versión {0} del odontograma.</value>
+  </data>
+  <data name="Odontogram_Reload" xml:space="preserve">
+    <value>Cargar la versión más reciente</value>
+  </data>
+  <data name="Odontogram_Toolbar" xml:space="preserve">
+    <value>Opciones del odontograma</value>
+  </data>
+  <data name="Odontogram_Dentition" xml:space="preserve">
+    <value>Dentición</value>
+  </data>
+  <data name="Odontogram_VersionLabel" xml:space="preserve">
+    <value>Versión</value>
+  </data>
+  <data name="Odontogram_NoVersions" xml:space="preserve">
+    <value>Sin versiones guardadas</value>
+  </data>
+  <data name="Odontogram_EmptyChart" xml:space="preserve">
+    <value>Sin odontograma a esa fecha</value>
+  </data>
+  <data name="Odontogram_VersionOption" xml:space="preserve">
+    <value>v{0} · {1}</value>
+  </data>
+  <data name="Odontogram_Current" xml:space="preserve">
+    <value>(actual)</value>
+  </data>
+  <data name="Odontogram_AsOf" xml:space="preserve">
+    <value>Ver al día</value>
+  </data>
+  <data name="Odontogram_Counts" xml:space="preserve">
+    <value>{0} hallazgos · {1} realizados</value>
+  </data>
+  <data name="Odontogram_EmptyAsOf" xml:space="preserve">
+    <value>No había odontograma registrado a esa fecha.</value>
+  </data>
+  <data name="Odontogram_OldVersion" xml:space="preserve">
+    <value>Estás viendo la versión {0} del {1}. Es historial: solo lectura.</value>
+  </data>
+  <data name="Odontogram_ShowCurrent" xml:space="preserve">
+    <value>Ver la actual</value>
+  </data>
+  <data name="Odontogram_ReadOnly" xml:space="preserve">
+    <value>Solo lectura: el odontograma lo edita el dentista.</value>
+  </data>
+  <data name="Odontogram_ChartLabel" xml:space="preserve">
+    <value>Odontograma: toca una superficie o el número de un diente</value>
+  </data>
+  <data name="Odontogram_Legend" xml:space="preserve">
+    <value>Leyenda</value>
+  </data>
+  <data name="Odontogram_LegendSymbols" xml:space="preserve">
+    <value>X ausente o extracción · círculo corona · línea a la raíz endodoncia · IMP implante · zigzag fractura · * otro</value>
+  </data>
+  <data name="Odontogram_HiddenMarks" xml:space="preserve">
+    <value>{0} marcas están en dientes que esta dentición no muestra; se conservan.</value>
+  </data>
+  <data name="Odontogram_Recorded" xml:space="preserve">
+    <value>Versión {0} · {1} · {2}</value>
+  </data>
+  <data name="Odontogram_PickTooth" xml:space="preserve">
+    <value>Elige un diente</value>
+  </data>
+  <data name="Odontogram_PickHint" xml:space="preserve">
+    <value>Toca un diente o una de sus superficies para ver y agregar marcas.</value>
+  </data>
+  <data name="Odontogram_PickHintReadOnly" xml:space="preserve">
+    <value>Toca un diente para ver sus marcas.</value>
+  </data>
+  <data name="Odontogram_Tooth" xml:space="preserve">
+    <value>Diente {0}</value>
+  </data>
+  <data name="Odontogram_ToothHealthy" xml:space="preserve">
+    <value>Sin marcas en este diente.</value>
+  </data>
+  <data name="Odontogram_Remove" xml:space="preserve">
+    <value>Quitar</value>
+  </data>
+  <data name="Odontogram_RemoveMark" xml:space="preserve">
+    <value>Quitar {0}</value>
+  </data>
+  <data name="Odontogram_AddMark" xml:space="preserve">
+    <value>Agregar marca</value>
+  </data>
+  <data name="Odontogram_Condition" xml:space="preserve">
+    <value>Condición</value>
+  </data>
+  <data name="Odontogram_Status" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="Odontogram_Surfaces" xml:space="preserve">
+    <value>Superficies</value>
+  </data>
+  <data name="Odontogram_SurfacesHint" xml:space="preserve">
+    <value>Elige al menos una superficie (o tócala en el dibujo).</value>
+  </data>
+  <data name="Odontogram_SurfacesOptional" xml:space="preserve">
+    <value>Superficies opcionales; sin ninguna aplica al diente completo.</value>
+  </data>
+  <data name="Odontogram_MarkNote" xml:space="preserve">
+    <value>Nota</value>
+  </data>
+  <data name="Odontogram_Add" xml:space="preserve">
+    <value>Agregar</value>
+  </data>
+  <data name="Odontogram_AllMarks" xml:space="preserve">
+    <value>Todas las marcas</value>
+  </data>
+  <data name="Odontogram_NoMarks" xml:space="preserve">
+    <value>Sin marcas: todos los dientes sanos.</value>
+  </data>
+  <data name="Odontogram_ColTooth" xml:space="preserve">
+    <value>Diente</value>
+  </data>
+  <data name="Odontogram_VersionNote" xml:space="preserve">
+    <value>Nota de la versión</value>
+  </data>
+  <data name="Odontogram_VersionNoteHint" xml:space="preserve">
+    <value>Qué cambió (opcional)</value>
+  </data>
+  <data name="Odontogram_Error_Tooth" xml:space="preserve">
+    <value>Ese número de diente no es válido (FDI).</value>
+  </data>
+  <data name="Odontogram_Error_Surfaces" xml:space="preserve">
+    <value>Esta condición necesita al menos una superficie.</value>
+  </data>
+  <data name="Odontogram_Error_Missing" xml:space="preserve">
+    <value>El diente está marcado como ausente; quita esa marca primero.</value>
+  </data>
+  <data name="Odontogram_Card" xml:space="preserve">
+    <value>Odontograma</value>
+  </data>
+  <data name="Odontogram_CardHint" xml:space="preserve">
+    <value>Hallazgos y trabajos por diente, con historial de versiones.</value>
+  </data>
+  <data name="Odontogram_Open" xml:space="preserve">
+    <value>Abrir odontograma</value>
+  </data>
+  <data name="ClinicalError_odontogram_outdated" xml:space="preserve">
+    <value>Otra persona guardó una versión más reciente del odontograma. Carga la última y vuelve a hacer tus cambios.</value>
+  </data>
+  <data name="ClinicalError_invalid_dentition" xml:space="preserve">
+    <value>La dentición no es válida.</value>
+  </data>
+  <data name="ClinicalError_invalid_mark_condition" xml:space="preserve">
+    <value>Una de las condiciones no es válida.</value>
+  </data>
+  <data name="ClinicalError_invalid_mark_status" xml:space="preserve">
+    <value>Uno de los estados no es válido.</value>
+  </data>
+  <data name="ClinicalError_duplicate_mark" xml:space="preserve">
+    <value>Un diente tiene la misma condición y estado dos veces.</value>
+  </data>
+  <data name="ClinicalError_missing_tooth_marked" xml:space="preserve">
+    <value>Un diente ausente no puede tener otras marcas.</value>
+  </data>
+  <data name="ClinicalError_invalid_appointment" xml:space="preserve">
+    <value>La cita no es de este paciente.</value>
+  </data>
 </root>
