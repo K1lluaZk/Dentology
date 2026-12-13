@@ -22,8 +22,8 @@ public sealed class BillingController(IBillingService billing) : ControllerBase
         => billing.GetAccountAsync(patientId, cancellationToken);
 
     /// <summary>
-    /// Records a full or partial payment into the branch's open cash session (409 <c>no_open_cash_session</c>
-    /// otherwise). The appointments it pays move to Completed.
+    /// Records a full or partial payment into the user's open shift at the branch (409 <c>no_open_cash_session</c>
+    /// otherwise). The appointments it pays move to Completed. With <c>invoice</c> it also issues an NCF invoice.
     /// </summary>
     [HttpPost("api/payments")]
     public async Task<ActionResult<PaymentDto>> Record(RecordPaymentRequest request, CancellationToken cancellationToken)
@@ -31,6 +31,15 @@ public sealed class BillingController(IBillingService billing) : ControllerBase
         var payment = await billing.RecordPaymentAsync(request, cancellationToken).ConfigureAwait(false);
         return CreatedAtAction(nameof(Get), new { id = payment.Id }, payment);
     }
+
+    /// <summary>
+    /// Voids a payment while its shift is open (Admin, <c>payments.void</c>). 400 <c>void_reason_required</c>,
+    /// 409 <c>already_voided</c> or <c>cash_session_closed</c>.
+    /// </summary>
+    [HttpPost("api/payments/{id:guid}/void")]
+    [Authorize(Policy = Permissions.PaymentsVoid)]
+    public Task<PaymentDto> Void(Guid id, VoidRequest request, CancellationToken cancellationToken)
+        => billing.VoidPaymentAsync(id, request, cancellationToken);
 
     [HttpGet("api/payments/{id:guid}")]
     public Task<PaymentDto> Get(Guid id, CancellationToken cancellationToken)

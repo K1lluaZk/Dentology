@@ -29,7 +29,13 @@ public sealed record ChargeDto(
     decimal Amount,
     decimal PaidAmount,
     decimal Balance,
-    DateTime ChargedAt);
+    DateTime ChargedAt)
+{
+    /// <summary>The valid invoice that covers it, if any.</summary>
+    public Guid? InvoiceId { get; init; }
+
+    public string? InvoiceNcf { get; init; }
+}
 
 public sealed record PaymentAllocationDto(Guid ChargeId, string Code, string Name, int? Tooth, string? Surfaces, decimal Amount);
 
@@ -48,7 +54,22 @@ public sealed record PaymentDto(
     string? ReceivedBy,
     Guid CashSessionId,
     decimal BalanceAfter,
-    IReadOnlyList<PaymentAllocationDto> Allocations);
+    IReadOnlyList<PaymentAllocationDto> Allocations)
+{
+    /// <summary>Recorded or Voided.</summary>
+    public string Status { get; init; } = "Recorded";
+
+    public DateTime? VoidedAt { get; init; }
+
+    public string? VoidedBy { get; init; }
+
+    public string? VoidReason { get; init; }
+
+    /// <summary>The invoice issued with the payment, if any.</summary>
+    public Guid? InvoiceId { get; init; }
+
+    public string? InvoiceNcf { get; init; }
+}
 
 /// <summary>Everything the patient was charged and paid; <c>Balance</c> is what they still owe.</summary>
 public sealed record PatientAccountDto(
@@ -57,7 +78,11 @@ public sealed record PatientAccountDto(
     string RecordNumber,
     decimal Balance,
     IReadOnlyList<ChargeDto> Charges,
-    IReadOnlyList<PaymentDto> Payments);
+    IReadOnlyList<PaymentDto> Payments)
+{
+    /// <summary>The patient's invoices, newest first.</summary>
+    public IReadOnlyList<InvoiceDto> Invoices { get; init; } = [];
+}
 
 /// <summary>A patient with something to pay (the billing queue). <c>OldestChargeAt</c> is local.</summary>
 public sealed record PendingAccountDto(
@@ -71,7 +96,10 @@ public sealed record PendingAccountDto(
 
 public sealed record MethodTotalDto(string Method, int Count, decimal Amount);
 
-/// <summary>A cashier shift. Money fields after closing are what was counted and expected at that moment.</summary>
+/// <summary>
+/// A cashier's shift. Money fields after closing are what was counted and expected at that moment; counts and
+/// totals leave voided payments out.
+/// </summary>
 public sealed record CashSessionDto(
     Guid Id,
     Guid BranchId,
@@ -89,15 +117,37 @@ public sealed record CashSessionDto(
     string? ClosedBy,
     decimal? CountedCash,
     decimal? Difference,
-    string? Notes);
+    string? Notes)
+{
+    /// <summary>The cashier who opened it (the shift is theirs).</summary>
+    public Guid OpenedById { get; init; }
 
-/// <summary>The cash register of a branch: its open shift (if any) and the last one closed. <c>Now</c> is local.</summary>
+    public int VoidedCount { get; init; }
+
+    public decimal VoidedTotal { get; init; }
+
+    /// <summary>Valid invoices issued in the shift.</summary>
+    public int InvoiceCount { get; init; }
+
+    public decimal InvoiceTotal { get; init; }
+
+    /// <summary>Whether the current user may close it: its cashier or an admin.</summary>
+    public bool CanClose { get; init; }
+}
+
+/// <summary>
+/// The cash register of a branch for the current user: their open shift (if any) and their last closed one.
+/// <c>OtherOpen</c> lists the other cashiers' open shifts at the branch. <c>Now</c> is local.
+/// </summary>
 public sealed record CashRegisterDto(
     Guid BranchId,
     IReadOnlyList<BranchOptionDto> Branches,
     DateTime Now,
     CashSessionDto? Session,
-    CashSessionDto? LastClosed);
+    CashSessionDto? LastClosed)
+{
+    public IReadOnlyList<CashSessionDto> OtherOpen { get; init; } = [];
+}
 
 public sealed class OpenCashSessionRequest
 {
@@ -120,7 +170,7 @@ public sealed class RecordPaymentRequest
 {
     public Guid PatientId { get; set; }
 
-    /// <summary>The branch whose open cash session receives the money.</summary>
+    /// <summary>The branch where the current user's open shift receives the money.</summary>
     public Guid BranchId { get; set; }
 
     [MinLength(1)]
@@ -139,6 +189,9 @@ public sealed class RecordPaymentRequest
 
     [MaxLength(300)]
     public string? Note { get; set; }
+
+    /// <summary>Also issue a fiscal invoice (NCF) for the chosen charges, in the same transaction.</summary>
+    public InvoiceOptions? Invoice { get; set; }
 }
 
 public static class BillingErrorCodes

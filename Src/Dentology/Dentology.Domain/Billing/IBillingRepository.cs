@@ -25,12 +25,19 @@ public interface IBillingRepository
     /// <summary>The session's payments, oldest first.</summary>
     Task<IReadOnlyList<Payment>> GetPaymentsBySessionAsync(Guid cashSessionId, CancellationToken cancellationToken = default);
 
-    Task<CashSession?> GetOpenSessionAsync(Guid branchId, CancellationToken cancellationToken = default);
+    /// <summary>The cashier's open shift at the branch, if any.</summary>
+    Task<CashSession?> GetOpenSessionAsync(Guid branchId, Guid cashierId, CancellationToken cancellationToken = default);
+
+    /// <summary>Every open shift at the branch, oldest first.</summary>
+    Task<IReadOnlyList<CashSession>> GetOpenSessionsAsync(Guid branchId, CancellationToken cancellationToken = default);
+
+    /// <summary>The branch's shifts opened in [fromUtc, toUtc), oldest first.</summary>
+    Task<IReadOnlyList<CashSession>> GetSessionsAsync(Guid branchId, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default);
 
     Task<CashSession?> GetSessionAsync(Guid id, CancellationToken cancellationToken = default);
 
-    /// <summary>The branch's latest closed session, if any.</summary>
-    Task<CashSession?> GetLastClosedSessionAsync(Guid branchId, CancellationToken cancellationToken = default);
+    /// <summary>The cashier's latest closed shift at the branch, if any.</summary>
+    Task<CashSession?> GetLastClosedSessionAsync(Guid branchId, Guid cashierId, CancellationToken cancellationToken = default);
 
     Task AddSessionAsync(CashSession session, CancellationToken cancellationToken = default);
 }

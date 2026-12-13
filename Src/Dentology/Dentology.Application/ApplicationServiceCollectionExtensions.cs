@@ -33,6 +33,8 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<IOdontogramService, OdontogramService>();
         services.AddScoped<ITreatmentPlanService, TreatmentPlanService>();
         services.AddScoped<IBillingService, BillingService>();
+        services.AddScoped<IInvoiceIssuer, InvoiceIssuer>();
+        services.AddScoped<IFiscalService, FiscalService>();
         services.AddScoped<ICashRegisterService, CashRegisterService>();
         return services;
     }

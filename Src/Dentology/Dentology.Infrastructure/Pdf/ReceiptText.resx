@@ -72,4 +72,13 @@
   <data name="Footer" xml:space="preserve">
     <value>Este recibo no es un comprobante fiscal (NCF).</value>
   </data>
+  <data name="Voided" xml:space="preserve">
+    <value>ANULADO</value>
+  </data>
+  <data name="VoidReason" xml:space="preserve">
+    <value>Motivo de anulación</value>
+  </data>
+  <data name="InvoiceNcf" xml:space="preserve">
+    <value>Factura NCF {0}</value>
+  </data>
 </root>

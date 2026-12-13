@@ -90,6 +90,10 @@ public class DentologyDbContext : DbContext
 
     public DbSet<CashSession> CashSessions => Set<CashSession>();
 
+    public DbSet<FiscalSequence> FiscalSequences => Set<FiscalSequence>();
+
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         ArgumentNullException.ThrowIfNull(configurationBuilder);

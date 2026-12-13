@@ -52,15 +52,29 @@ public sealed class BillingRepository(DentologyDbContext context) : IBillingRepo
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-    public Task<CashSession?> GetOpenSessionAsync(Guid branchId, CancellationToken cancellationToken = default)
-        => context.CashSessions.FirstOrDefaultAsync(s => s.BranchId == branchId && s.Status == CashSessionStatus.Open, cancellationToken);
+    public Task<CashSession?> GetOpenSessionAsync(Guid branchId, Guid cashierId, CancellationToken cancellationToken = default)
+        => context.CashSessions.FirstOrDefaultAsync(s => s.BranchId == branchId && s.OpenedBy == cashierId && s.Status == CashSessionStatus.Open, cancellationToken);
+
+    public async Task<IReadOnlyList<CashSession>> GetOpenSessionsAsync(Guid branchId, CancellationToken cancellationToken = default)
+        => await context.CashSessions
+            .Where(s => s.BranchId == branchId && s.Status == CashSessionStatus.Open)
+            .OrderBy(s => s.OpenedAt)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<CashSession>> GetSessionsAsync(Guid branchId, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
+        => await context.CashSessions
+            .Where(s => s.BranchId == branchId && s.OpenedAt >= fromUtc && s.OpenedAt < toUtc)
+            .OrderBy(s => s.OpenedAt)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 
     public Task<CashSession?> GetSessionAsync(Guid id, CancellationToken cancellationToken = default)
         => context.CashSessions.FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
 
-    public Task<CashSession?> GetLastClosedSessionAsync(Guid branchId, CancellationToken cancellationToken = default)
+    public Task<CashSession?> GetLastClosedSessionAsync(Guid branchId, Guid cashierId, CancellationToken cancellationToken = default)
         => context.CashSessions
-            .Where(s => s.BranchId == branchId && s.Status == CashSessionStatus.Closed)
+            .Where(s => s.BranchId == branchId && s.OpenedBy == cashierId && s.Status == CashSessionStatus.Closed)
             .OrderByDescending(s => s.ClosedAt)
             .FirstOrDefaultAsync(cancellationToken);
 

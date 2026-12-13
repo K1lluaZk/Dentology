@@ -9,9 +9,9 @@ public enum CashSessionStatus
 }
 
 /// <summary>
-/// A cashier shift at one branch (simple daily closing). Expected cash = opening float + cash payments of the
-/// shift; at closing the counted cash is compared with it, and a difference needs a note. Once closed, the shift
-/// takes no more payments.
+/// A cashier's shift at one branch: each cashier opens their own, and their payments go into it. Expected cash =
+/// opening float + cash payments of the shift that were not voided; at closing the counted cash is compared with
+/// it, and a difference needs a note. Once closed, the shift takes no more payments or voids.
 /// </summary>
 public sealed class CashSession : BaseEntity, IAuditedEntity
 {
@@ -68,11 +68,11 @@ public sealed class CashSession : BaseEntity, IAuditedEntity
         };
     }
 
-    /// <summary>Opening float plus the cash payments of this shift.</summary>
+    /// <summary>Opening float plus the cash payments of this shift, voided ones left out.</summary>
     public decimal ExpectedCashFrom(IEnumerable<Payment> payments)
     {
         ArgumentNullException.ThrowIfNull(payments);
-        return OpeningFloat + payments.Where(p => p.CashSessionId == Id && p.Method == PaymentMethod.Cash).Sum(p => p.Amount);
+        return OpeningFloat + payments.Where(p => p.CashSessionId == Id && p.Method == PaymentMethod.Cash && !p.IsVoided).Sum(p => p.Amount);
     }
 
     public void Close(IReadOnlyCollection<Payment> payments, decimal countedCash, string? notes, Guid closedBy, DateTime utcNow)

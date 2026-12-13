@@ -50,6 +50,9 @@ public sealed class Charge : BaseEntity, IAuditedEntity
     /// <summary>When the note was closed (UTC).</summary>
     public DateTime ChargedAt { get; private set; }
 
+    /// <summary>The valid invoice (NCF) that covers it, if any.</summary>
+    public Guid? InvoiceId { get; private set; }
+
     public decimal Balance => Amount - PaidAmount;
 
     public bool IsPaid => Balance == 0;
@@ -90,6 +93,19 @@ public sealed class Charge : BaseEntity, IAuditedEntity
                 ChargedAt = closedAt,
             }),
         ];
+    }
+
+    internal void MarkInvoiced(Guid? invoiceId) => InvoiceId = invoiceId;
+
+    /// <summary>Gives back what a voided payment had covered.</summary>
+    internal void Unpay(decimal amount)
+    {
+        if (amount <= 0 || amount > PaidAmount)
+        {
+            throw new ArgumentOutOfRangeException(nameof(amount), "A void gives back at most what was paid.");
+        }
+
+        PaidAmount -= amount;
     }
 
     internal void Pay(decimal amount)
