@@ -540,3 +540,36 @@ Decided while reviewing the first designs. Design canvas: https://claude.ai/arti
   (`AppointmentStatus.HoldsTime`), so a second walk-in for the same patient right after the first is refused. This
   is the open Sprint 6 question; nothing changed here.
 - No new library.
+
+## 2026-12-13 — Sprints 14–15: NCF invoicing, voids and per-cashier cash closing
+
+- **Receipt types (DGII, paper NCF):** B01 crédito fiscal, B02 consumo, B14 régimen especial, B15 gubernamental.
+  An NCF is the prefix plus 8 digits (`B0200000001`). B01, B14 and B15 need the customer's RNC (9 digits) or cédula
+  (11 digits); B02 does not. The clinic's own RNC must be set (**Configuración → Comprobantes fiscales**) before any
+  invoice is issued: 409 `clinic_tax_id_required`. **The demo clinic has no RNC.** Credit notes (B04) and electronic
+  invoicing (e-CF) are deferred to Phase 2.
+- **Sequences (ranges):** the admin enters each range the DGII authorized (type, from, to, expiry). Ranges of the
+  same type never share numbers (400 `fiscal_range_overlap`). A range is never edited or deleted, only retired. The
+  oldest usable range (lowest `From`) is used first. A range warns when it has `max(20, size/10)` numbers or fewer
+  left, or expires within 30 days. No usable range is 409 `no_fiscal_sequence`.
+- **No gaps, no duplicates:** taking a number bumps the range's `Version` (EF concurrency token) in the same commit
+  as the invoice, and `(ClinicId, Ncf)` is unique. Two cashiers taking a number at once: one commits, the other gets
+  409 and retries; nothing is skipped. A payment or invoice that is refused for any reason takes no number (checks
+  run before the number is taken, all in one commit).
+- **Invoice:** issued with a payment (`RecordPaymentRequest.Invoice`, same commit) or afterwards from the account
+  (`POST /api/invoices`) for charges on no valid invoice (400 `charges_already_invoiced`). It copies the lines,
+  customer and NCF expiry. **ITBIS is 0 with the text "Servicios de salud exentos de ITBIS"** (health services
+  are generally exempt): **confirm with the clinic's accountant** before using real ranges.
+- **Voids** need `payments.void` (Admin) and a reason (400 `void_reason_required`, max 300 characters); voiding twice
+  is 409 `already_voided`. A voided record is kept and marked, never deleted.
+  - A **payment** can be voided only while its shift is open (409 `cash_session_closed`): the closing has already
+    counted it. Its allocations are reversed, so the charges are owed again. It leaves the expected cash and the
+    totals, and is listed apart in the closing.
+  - Voiding a payment **does not void its invoice**: the patient may still hold the paper. The admin voids the
+    invoice explicitly; its NCF stays used (reported as voided, never reused) and its charges can be invoiced again.
+- **Shifts are per cashier:** each user opens their own shift at a branch (one open per user and branch) and
+  records payments into it. `GET /api/cash-register` returns the user's shift plus `OtherOpen`. Only the shift's
+  cashier or an admin closes it (403 `not_your_cash_session`). New endpoints under `cash.closing` (Admin,
+  Receptionist): the day's shifts at a branch, one shift, its invoices and its report PDF (totals by method, cash
+  count, payments, voids, invoices with the NCF range used, signature lines).
+- No new library (PDFs use QuestPDF, already in place).

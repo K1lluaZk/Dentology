@@ -72,7 +72,8 @@ El punto verde **En vivo** indica que la pantalla está recibiendo cambios.
 
 ### 3.4 Caja: cobrar
 
-1. **Caja → Abrir turno** con el efectivo que hay en la caja (fondo inicial). Sin turno abierto no se puede cobrar.
+1. **Caja → Abrir turno** con el efectivo que hay en tu caja (fondo inicial). **Cada cajero abre su propio turno**:
+   los cobros van al turno de quien cobra. Sin turno abierto no se puede cobrar.
 2. En **Por cobrar** aparecen los pacientes con saldo. Pulsa **Cobrar →**.
 3. Marca los cargos que cubre el pago. El monto se llena con el total; bájalo para un **abono parcial**: la cita
    queda *Completada* y el resto queda como saldo del paciente.
@@ -80,8 +81,24 @@ El punto verde **En vivo** indica que la pantalla está recibiendo cambios.
 5. Con **Imprimir recibo al registrar** marcado se descarga el recibo PDF (RC-000001…). También se puede volver
    a descargar desde **Pagos del turno**.
 
-> El recibo **no es un comprobante fiscal (NCF)**. La facturación con NCF llega en la Fase 2.
-> Un pago registrado no se puede anular todavía: revisa monto y método antes de confirmar.
+6. **Con factura (NCF):** marca **Emitir factura con comprobante fiscal (NCF)** y elige el tipo de comprobante:
+   - **Consumo (B02):** para el paciente común. No pide RNC.
+   - **Crédito fiscal (B01), Régimen especial (B14) o Gubernamental (B15):** pide el nombre o razón social y el
+     **RNC (9 dígitos) o cédula (11 dígitos)** del cliente.
+
+   Al registrar se descargan el recibo y la factura. El NCF aparece en **Pagos del turno** y en la cuenta del
+   paciente.
+7. Si el paciente pide la factura después, en su cuenta (**Cobrar →**) usa **Emitir factura de cargos pagados**.
+   Un cargo solo puede estar en una factura válida.
+
+> El recibo (RC-…) **no es un comprobante fiscal**; la factura con NCF sí lo es.
+> Si sale "No hay una secuencia NCF vigente para ese comprobante", avisa al administrador: debe cargar un rango nuevo.
+
+**Anular un pago (solo administrador).** Si un pago se registró mal, el administrador pulsa **Anular** en
+**Pagos del turno**, escribe el motivo (obligatorio) y confirma. El pago queda marcado *Anulado*, no cuenta en el
+cierre y los cargos vuelven a quedar pendientes. Solo se puede anular mientras el turno está abierto. **Anular el
+pago no anula su factura:** si también hay que anularla, el administrador pulsa **Anular** en la factura (el NCF no
+se vuelve a usar).
 
 ### 3.5 Caja: cierre del turno
 
@@ -89,8 +106,13 @@ El punto verde **En vivo** indica que la pantalla está recibiendo cambios.
 2. Revisa los cobros por método. **Efectivo esperado** = fondo inicial + cobros en efectivo.
 3. Cuenta el efectivo y escríbelo en **Efectivo contado**. Si hay diferencia (sobra o falta), escribe la
    explicación en **Observaciones**: es obligatoria.
-4. **Confirmar cierre**. Después del cierre no se puede cobrar en ese turno; el cierre queda a tu nombre.
-5. **Imprimir resumen** imprime la pantalla del cierre.
+4. **Confirmar cierre**. Después del cierre no se puede cobrar ni anular en ese turno; el cierre queda a tu nombre.
+5. **Reporte de cierre (PDF)** descarga el reporte del turno: cobros por método, arqueo, pagos, anulados y facturas con el
+   rango de NCF usado, con líneas de firma. **Imprimir resumen** imprime la pantalla.
+
+Los pagos anulados aparecen aparte (**Cobros anulados**) y no cuentan en el efectivo esperado. Solo tú (o un administrador) puedes cerrar
+tu turno. En **Caja**, la tabla **Otros turnos abiertos** muestra los turnos de los demás cajeros; el administrador
+puede abrirlos con **Cerrar turno** (por ejemplo, si alguien se fue sin cerrar).
 
 ### 3.6 Presupuestos (planes de tratamiento)
 
@@ -206,6 +228,16 @@ Se crea desde la ficha del paciente (**Planes de tratamiento → Nuevo plan**) o
   → resina, endodoncia → endodoncia…): así aparece como sugerencia de un toque en el plan de tratamiento. Usa el buscador y el filtro de categoría para encontrar un procedimiento. **Revisa los precios de ejemplo**
   antes de empezar a usar el sistema con pacientes reales. Un procedimiento se desactiva, nunca se borra.
 
+- **Comprobantes fiscales** (enlace en el encabezado de **Configuración**):
+  1. Escribe el **RNC de la clínica**. Sin él no se puede emitir ninguna factura.
+  2. Carga cada rango de NCF autorizado por la DGII: tipo, desde, hasta y fecha de vencimiento. Dos rangos del
+     mismo tipo no pueden compartir números.
+  3. La tabla muestra cuántos quedan y el próximo NCF. Avisa cuando quedan pocos o el rango vence en 30 días o
+     menos: pide uno nuevo a tiempo. Un rango vencido o agotado se **retira**; nunca se borra.
+
+  > Confirma con el contador de la clínica que los servicios se facturan **exentos de ITBIS** antes de cargar
+  > rangos reales.
+
 ### 6.2 Importar pacientes (una sola vez, al empezar)
 
 1. **Pacientes → Importar pacientes**. Acepta Excel (.xlsx, .xls) o CSV, hasta 5,000 pacientes y 5 MB.
@@ -236,10 +268,13 @@ En esta versión los usuarios nuevos y las ARS se crean desde el equipo técnico
 |---|---|
 | Al agendar sale "El dentista ya tiene otra cita en ese horario", "El sillón ya está ocupado…", "Ese horario está bloqueado" o "…fuera del horario de trabajo del dentista" | Elige otra hora, otro sillón u otro dentista; los bloqueos y horarios los cambia el administrador en **Configuración**. |
 | No aparece **Registrar llegada** | La cita es de otro día, o ya llegó (mira la pestaña *En sala de espera*). |
-| "No hay un turno de caja abierto en esta sede" | Abre el turno en **Caja** antes de cobrar. |
+| "No tienes un turno de caja abierto en esta sede." | Abre el turno en **Caja** antes de cobrar. |
 | "El monto supera el saldo de los cargos seleccionados" | Marca más cargos o baja el monto. |
 | "Explica la diferencia en las observaciones antes de cerrar" | El efectivo contado no coincide: escribe el motivo. |
-| Un pago se registró mal | Anótalo en las observaciones del cierre y avisa al administrador (las anulaciones llegan en la Fase 2). |
+| Un pago se registró mal | Avisa al administrador **antes de cerrar el turno**: él lo anula con un motivo. |
+| "No hay una secuencia NCF vigente para ese comprobante" | El administrador debe cargar un rango nuevo en **Comprobantes fiscales**. |
+| "Falta el RNC de la clínica" | El administrador debe escribirlo en **Comprobantes fiscales**. |
+| "Solo el cajero del turno o un administrador puede cerrarlo" | Cada cajero cierra su propio turno. |
 | La pantalla no se actualiza sola | Si el punto **En vivo** no está verde, recarga la página (F5). |
 
 ---
