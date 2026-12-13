@@ -15,7 +15,10 @@ internal static class ClinicalMappings
         procedure.ChargeUnit.ToString(),
         procedure.Price,
         procedure.IsActive,
-        [.. procedure.BranchPrices.Select(p => new ProcedureBranchPriceDto(p.BranchId, p.Price))]);
+        [.. procedure.BranchPrices.Select(p => new ProcedureBranchPriceDto(p.BranchId, p.Price))])
+    {
+        SuggestedFor = [.. procedure.SuggestedFor.Select(c => c.ToString())],
+    };
 
     public static NoteProcedureDto ToDto(this NoteProcedure line) => new(
         line.ProcedureId,

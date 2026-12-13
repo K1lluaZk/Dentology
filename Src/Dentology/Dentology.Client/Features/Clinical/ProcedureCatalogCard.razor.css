@@ -173,3 +173,41 @@ h3 {
     color: var(--color-text-muted);
     font-weight: 400;
 }
+
+.suggested-for {
+    width: 100%;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: #fff;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    align-items: center;
+}
+
+.suggested-for legend {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0 4px;
+}
+
+.suggested-for .hint {
+    width: 100%;
+    margin: 0;
+    font-size: 12px;
+}
+
+.suggestion {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    min-height: 32px;
+}
+
+.suggests {
+    font-size: 12px;
+    color: var(--color-text-muted);
+}

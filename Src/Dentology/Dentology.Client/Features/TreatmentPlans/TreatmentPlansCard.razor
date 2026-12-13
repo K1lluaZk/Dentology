@@ -1,0 +1,65 @@
+@* Patient record: the patient's treatment plans, newest first, and "Nuevo plan" for dentists. *@
+@inject IStringLocalizer<SharedResource> L
+@inject ITreatmentPlansApi Api
+
+<section class="card plans" aria-labelledby="plans-title">
+    <div class="plans-head">
+        <h2 id="plans-title">@L["Plans_Title"]</h2>
+        @if (CanCreate)
+        {
+            <a class="btn new-plan" href="pacientes/@PatientId/planes/nuevo">@L["Plans_New"]</a>
+        }
+    </div>
+    @if (_error is not null)
+    {
+        <div class="alert alert-error" role="alert">@_error</div>
+    }
+    else if (_plans is null)
+    {
+        <p class="muted">@L["Common_Loading"]</p>
+    }
+    else if (_plans.Count == 0)
+    {
+        <p class="muted">@L["Plans_Empty"]</p>
+    }
+    else
+    {
+        <ul class="plan-list">
+            @foreach (var plan in _plans)
+            {
+                <li>
+                    <a href="pacientes/@PatientId/planes/@plan.Id">
+                        <span class="plan-number">@plan.Number</span>
+                        <span class="plan-name">@(plan.Title ?? L["Plans_Untitled"])</span>
+                        <span class="status-badge @TreatmentPlanPage.StatusClass(plan.Status)">@L["PlanStatus_" + plan.Status]</span>
+                    </a>
+                    <div class="muted plan-meta">
+                        @L["Plans_Meta", Formatting.Date(plan.CreatedAt), plan.DentistName, plan.Items, ProcedureCatalogCard.Money(plan.Total)]
+                        @if (plan.Status is TreatmentPlanStatuses.Approved or TreatmentPlanStatuses.PartiallyApproved)
+                        {
+                            <span> · @L["Plans_Approved", ProcedureCatalogCard.Money(plan.ApprovedTotal)]</span>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    private List<TreatmentPlanSummaryDto>? _plans;
+    private string? _error;
+
+    [Parameter, EditorRequired]
+    public Guid PatientId { get; set; }
+
+    [Parameter]
+    public bool CanCreate { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var result = await Api.GetByPatientAsync(PatientId);
+        _plans = result.Value;
+        _error = result.Error is null ? null : L["Plans_LoadError"].Value;
+    }
+}

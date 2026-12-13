@@ -58,6 +58,8 @@ else
                 <ClinicalEvolutionCard PatientId="_patient.Id" />
             }
 
+            <TreatmentPlansCard PatientId="_patient.Id" CanCreate="@_user.Can(Permissions.TreatmentPlansCreate)" />
+
             @if (_alertsError is null)
             {
                 <MedicalAlertsCard PatientId="_patient.Id"

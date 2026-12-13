@@ -6,6 +6,7 @@ using Dentology.Domain.Core;
 using Dentology.Domain.Identity;
 using Dentology.Domain.Patients;
 using Dentology.Domain.Scheduling;
+using Dentology.Domain.Treatment;
 using Dentology.Persistence.Conventions;
 using Microsoft.EntityFrameworkCore;
 
@@ -80,6 +81,8 @@ public class DentologyDbContext : DbContext
     public DbSet<ClinicalNoteAddendum> ClinicalNoteAddenda => Set<ClinicalNoteAddendum>();
 
     public DbSet<OdontogramVersion> OdontogramVersions => Set<OdontogramVersion>();
+
+    public DbSet<TreatmentPlan> TreatmentPlans => Set<TreatmentPlan>();
 
     public DbSet<Charge> Charges => Set<Charge>();
 

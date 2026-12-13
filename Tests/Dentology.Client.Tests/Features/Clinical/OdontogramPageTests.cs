@@ -252,4 +252,14 @@ public class OdontogramPageTests : SpanishTestContext
         Assert.NotEmpty(cut.Find(".alert-error").TextContent);
         Assert.Empty(cut.FindAll("svg"));
     }
+
+    [Theory]
+    [InlineData(Roles.Dentist, true)]
+    [InlineData(Roles.Assistant, false)]
+    public void Dentists_CanStartAPlanFromTheChart(string role, bool sees)
+    {
+        var cut = RenderAs(role);
+
+        Assert.Equal(sees, cut.FindAll($"a.new-plan[href='pacientes/{FakeOdontogramApi.PatientId}/planes/nuevo']").Count == 1);
+    }
 }

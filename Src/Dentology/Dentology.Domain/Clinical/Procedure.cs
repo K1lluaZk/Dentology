@@ -95,6 +95,25 @@ public sealed class Procedure : BaseEntity, IAuditedEntity
             .Select(p => new ProcedureBranchPrice(p.Key, p.Value)));
     }
 
+    /// <summary>
+    /// Odontogram findings this procedure usually treats (e.g. a resin for caries): a finding of one of these
+    /// conditions becomes a treatment-plan item of this procedure in one click.
+    /// </summary>
+    public IReadOnlyList<ToothCondition> SuggestedFor { get; private set; } = [];
+
+    /// <summary>Replaces the conditions it is suggested for (each once, in the conditions' order).</summary>
+    public void SetSuggestedFor(IEnumerable<ToothCondition> conditions)
+    {
+        ArgumentNullException.ThrowIfNull(conditions);
+        var list = conditions.Distinct().Order().ToList();
+        if (list.Any(c => !Enum.IsDefined(c)))
+        {
+            throw new ArgumentOutOfRangeException(nameof(conditions));
+        }
+
+        SuggestedFor = list;
+    }
+
     /// <summary>What the procedure costs at a branch: its own price, else the base price.</summary>
     public decimal PriceAt(Guid branchId)
         => _branchPrices.FirstOrDefault(p => p.BranchId == branchId)?.Price ?? Price;

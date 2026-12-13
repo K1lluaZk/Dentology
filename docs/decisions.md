@@ -472,3 +472,42 @@ Decided while reviewing the first designs. Design canvas: https://claude.ai/arti
   zone (the visit's branch, else the clinic's first). File name `odontograma-HC-XXXX-vN.pdf`.
 - Not in this sprint: periodontogram (later sprint), linking marks to treatment-plan items (Sprint 12).
 - No new library.
+
+## 2026-12-13 — Sprint 12: treatment plans and quotes
+
+- **Model:** a `TreatmentPlan` belongs to a patient, is numbered per clinic (`PT-00001`, unique per clinic,
+  numbering ignores soft delete) and holds a title, a branch, the dentist who created it, 1–10 **phases** (number +
+  optional name) and up to 100 **items**. An item is a catalog line (procedure, code, name, tooth, surfaces,
+  quantity, unit price) plus its phase, its position in the plan and an optional note.
+- **Statuses:** `Draft` → `Approved` (every item) / `PartiallyApproved` (a subset) / `Rejected`; any open plan
+  (draft, approved, partially approved) can be `Cancelled` with a reason. Items are `Proposed`, then `Approved` or
+  `Declined` on the decision. Decided plans are read-only; a change of mind is a new plan (the old one is cancelled).
+- **Versioning:** like the clinical note and the odontogram, every save sends the version it was loaded at; a stale
+  version is 409 `treatment_plan_outdated`. Editing a decided plan is 409 `treatment_plan_not_draft`, touching a
+  closed plan 409 `treatment_plan_closed`. Approving needs at least one item (400 `treatment_plan_empty`) and only
+  this plan's items (400 `invalid_plan_items`).
+- **Prices:** items are priced at the plan's branch (branch price, else base price) and **re-priced on every draft
+  save**, so a draft always shows today's price. Approval and rejection freeze the prices of the quote the patient
+  saw; later catalog changes don't alter a decided plan (Sprint 9 acceptance, integration test).
+- **Line rules are shared:** the validation and pricing of a procedure line (tooth required, surfaces, quantity,
+  per-surface units) moved from `ClinicalNoteService` to an internal `ProcedureLines` helper used by notes and plans,
+  so both return the same error codes. The clinical note behaves exactly as before (its tests are unchanged).
+- **One click from the odontogram** (acceptance): each catalog procedure lists the odontogram conditions it treats
+  (`SuggestedFor`, edited in the catalog card; the demo catalog fills it). On the plan screen every open finding of
+  the patient's latest odontogram shows a button per suggested procedure; one tap adds that procedure on the
+  finding's tooth (with its surfaces when it is charged per surface) to the chosen phase. A finding already covered
+  by an item shows "En el plan". When the procedure needs surfaces the finding doesn't have, the add form opens
+  prefilled instead. "Otro procedimiento…" opens the form for any catalog procedure.
+- **Branch:** the plan uses the branch chosen on the screen (shown only when the clinic has more than one), else
+  the plan's current branch, else the clinic's first. An unknown branch is 400 `invalid_branch`.
+- **Permissions:** creating, editing and cancelling is `TreatmentPlansCreate` (Dentist; any dentist of the clinic,
+  as with the odontogram). Recording approval or rejection is `QuotesPresent` (Admin, Dentist, Receptionist, work
+  plan §12). Reading plans and downloading the quote needs a new permission `TreatmentPlansView`, given to **every
+  role**: reception presents the quote and must see it. It is not in the §12 table; review it. Another clinic's plan
+  or patient is 404.
+- **Quote PDF:** A4 portrait, one table per phase with subtotals, total, approved total and decision once decided,
+  declined lines greyed out, terms (prices in RD$, valid 30 days, ARS coverage not included) and signature lines for
+  the patient and the dentist. File name `presupuesto-PT-XXXXX.pdf`. The terms text lives in `QuoteText.resx`.
+- **Not in this sprint:** signed informed consent (Sprint 19), linking plan items to appointments and marking them
+  done (Sprint 13), ARS coverage on the quote (Phase 2).
+- No new library.

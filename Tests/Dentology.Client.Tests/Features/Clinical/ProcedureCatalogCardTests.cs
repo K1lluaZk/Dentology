@@ -2,6 +2,7 @@ using System.Net;
 using Bunit;
 using Dentology.Client.Features.Clinical;
 using Dentology.Contracts.Dtos.Branches;
+using Dentology.Contracts.Dtos.Clinical;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Dentology.Client.Tests.Features.Clinical;
@@ -143,5 +144,22 @@ public class ProcedureCatalogCardTests : SpanishTestContext
 
         Assert.Equal(FakeClinicalApi.Resin.Id, Assert.Single(_api.SavedProcedures).Id);
         Assert.Equal("Ya existe un procedimiento con ese código.", cut.Find(".alert-error").TextContent);
+    }
+
+    [Fact]
+    public void AProcedure_NamesTheFindingsItTreats()
+    {
+        _api.Procedures[1] = FakeClinicalApi.Resin with { SuggestedFor = [ToothConditionNames.Caries] };
+        var cut = Render<ProcedureCatalogCard>();
+        Assert.Contains("Trata: caries", cut.FindAll("tbody tr")[1].TextContent, StringComparison.Ordinal);
+
+        cut.InvokeAsync(() => cut.Find("button[aria-label='Editar RES-01']").Click());
+        var boxes = cut.FindAll(".suggested-for input");
+        Assert.Equal(9, boxes.Count);
+        Assert.True(boxes[0].HasAttribute("checked"));
+        cut.InvokeAsync(() => cut.FindAll(".suggested-for input")[1].Change(true));
+        cut.InvokeAsync(() => cut.Find(".catalog-form").Submit());
+
+        Assert.Equal([ToothConditionNames.Caries, ToothConditionNames.Filling], Assert.Single(_api.SavedProcedures).Request.SuggestedFor);
     }
 }

@@ -1,0 +1,749 @@
+@page "/pacientes/{PatientId:guid}/planes/nuevo"
+@page "/pacientes/{PatientId:guid}/planes/{PlanId:guid}"
+@inject IStringLocalizer<SharedResource> L
+@inject IPatientsApi Patients
+@inject ITreatmentPlansApi Api
+@inject IClinicalApi Clinical
+@inject ISchedulingApi Scheduling
+@inject IOdontogramApi Odontogram
+@inject NavigationManager Navigation
+@using Dentology.Contracts.Dtos.Branches
+@inject IJSRuntime JS
+
+<PageTitle>@Heading · @L["AppName"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <PageHeader Eyebrow="@L["Nav_Patients"]" Title="@L["Plan_Title"]" />
+    <div class="alert alert-error" role="alert">@_loadError</div>
+    <p><a href="pacientes/@PatientId">@L["Plan_BackToRecord"]</a></p>
+}
+else if (_patient is null || (PlanId is not null && _plan is null) || (Editable && _draft is null))
+{
+    <p class="muted" role="status">@L["Common_Loading"]</p>
+}
+else
+{
+    <PageHeader Eyebrow="@L["Patient_Eyebrow", _patient.RecordNumber]" Title="@Heading" Subtitle="@_patient.FullName">
+        <Actions>
+            <a class="btn" href="pacientes/@PatientId">@L["Plan_BackToRecord"]</a>
+            @if (_plan is not null)
+            {
+                <button type="button" class="btn quote" disabled="@_busy" @onclick="DownloadAsync">@L["Plan_Quote"]</button>
+            }
+            @if (Editable)
+            {
+                <button type="button" class="btn btn-primary save" disabled="@(_busy || (_plan is not null && !_draft!.IsDirty))" @onclick="SaveAsync">
+                    @(_busy ? L["Common_Saving"] : L["Plan_Save"])
+                </button>
+            }
+        </Actions>
+    </PageHeader>
+
+    @if (_error is not null)
+    {
+        <div class="alert alert-error" role="alert">
+            @_error
+            @if (_canReload)
+            {
+                <button type="button" class="link-button" @onclick="ReloadAsync">@L["Plan_Reload"]</button>
+            }
+        </div>
+    }
+    else if (_notice is not null)
+    {
+        <div class="alert alert-success" role="status">@_notice</div>
+    }
+
+    @if (_plan is not null)
+    {
+        <div class="plan-status">
+            <span class="status-badge @StatusClass(_plan.Status)">@L["PlanStatus_" + _plan.Status]</span>
+            <span class="muted">@StatusText</span>
+        </div>
+    }
+
+    <div class="plan-layout">
+        <div class="plan-main">
+            <section class="card plan-card" aria-labelledby="plan-title">
+                <h2 id="plan-title" class="visually-hidden">@Heading</h2>
+                @if (Editable)
+                {
+                    <div class="plan-fields">
+                        <label class="plan-title-field">
+                            <span class="field-label">@L["Plan_TitleLabel"]</span>
+                            <input type="text" maxlength="120" placeholder="@L["Plan_TitleHint"]" @bind="_draft!.Title" />
+                        </label>
+                        @if (_branches.Count > 1)
+                        {
+                            <label>
+                                <span class="field-label">@L["Plan_Branch"]</span>
+                                <select class="branch" value="@_draft.BranchId" @onchange="BranchChanged">
+                                    @foreach (var branch in _branches)
+                                    {
+                                        <option value="@branch.Id">@branch.Name</option>
+                                    }
+                                </select>
+                            </label>
+                        }
+                    </div>
+                }
+                else if (_plan!.Title is { } title)
+                {
+                    <p class="plan-title-text">@title</p>
+                }
+
+                @for (var index = 0; index < PhaseCount; index++)
+                {
+                    var phaseIndex = index;
+                    <section class="phase" aria-label="@PhaseLabel(phaseIndex)">
+                        <div class="phase-head">
+                            @if (Editable)
+                            {
+                                <input class="phase-name" maxlength="80" placeholder="@L["Plan_Phase", phaseIndex + 1]"
+                                       aria-label="@L["Plan_PhaseName", phaseIndex + 1]" @bind="_draft!.Phases[phaseIndex].Name" />
+                                @if (_draft.Phases.Count > 1 && _draft.Phases[phaseIndex].Items.Count == 0)
+                                {
+                                    <button type="button" class="link-button remove-phase" @onclick="() => _draft.RemovePhase(phaseIndex)">@L["Plan_RemovePhase"]</button>
+                                }
+                            }
+                            else
+                            {
+                                <h3>@PhaseLabel(phaseIndex)</h3>
+                            }
+                            <span class="phase-total">@Money(PhaseTotal(phaseIndex))</span>
+                        </div>
+
+                        @if (PhaseRows(phaseIndex).Count == 0)
+                        {
+                            <p class="muted empty">@L["Plan_PhaseEmpty"]</p>
+                        }
+                        else
+                        {
+                            <div class="table-wrap">
+                                <table class="data-table items">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">@L["Plan_Procedure"]</th>
+                                            <th scope="col">@L["Plan_Tooth"]</th>
+                                            <th scope="col" class="num">@L["Plan_Units"]</th>
+                                            <th scope="col" class="num">@L["Plan_Price"]</th>
+                                            <th scope="col" class="num">@L["Plan_Amount"]</th>
+                                            <th scope="col"><span class="visually-hidden">@L["Plan_Actions"]</span></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var row in PhaseRows(phaseIndex))
+                                        {
+                                            <tr class="@(row.Status == PlanItemStatuses.Declined ? "declined" : null)">
+                                                <th scope="row">
+                                                    <span class="code">@row.Code</span> @row.Name
+                                                    @if (row.Note is { } note)
+                                                    {
+                                                        <div class="muted item-note">@note</div>
+                                                    }
+                                                </th>
+                                                <td class="tooth">@row.ToothText</td>
+                                                <td class="num">@row.Units</td>
+                                                <td class="num">@Money(row.UnitPrice)</td>
+                                                <td class="num">@Money(row.Amount)</td>
+                                                <td class="row-action"><div class="row-buttons">
+                                                    @if (Editable && row.Draft is { } item)
+                                                    {
+                                                        @if (_draft!.Phases.Count > 1)
+                                                        {
+                                                            <select class="move" aria-label="@L["Plan_MoveTo", row.Name]" value="@phaseIndex"
+                                                                    @onchange="e => _draft.Move(item, int.Parse(e.Value!.ToString()!, System.Globalization.CultureInfo.InvariantCulture))">
+                                                                @for (var p = 0; p < _draft.Phases.Count; p++)
+                                                                {
+                                                                    <option value="@p">@L["Plan_Phase", p + 1]</option>
+                                                                }
+                                                            </select>
+                                                        }
+                                                        <button type="button" class="btn btn-small btn-danger-outline" aria-label="@L["Plan_RemoveItem", row.Name]"
+                                                                @onclick="() => _draft.Remove(item)">@L["Plan_Remove"]</button>
+                                                    }
+                                                    else if (row.Status is { } status && status != PlanItemStatuses.Proposed)
+                                                    {
+                                                        <span class="item-status @(status.ToLowerInvariant())">@L["PlanItemStatus_" + status]</span>
+                                                    }
+                                                </div></td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+
+                        @if (Editable)
+                        {
+                            @if (_addingTo == phaseIndex)
+                            {
+                                <form class="add-item" @onsubmit="AddItem" novalidate>
+                                    <FormField Label="@L["Plan_Procedure"]" Required="true" Hint="@(Picked is { } picked ? L["ChargeUnitHint_" + picked.ChargeUnit].Value : null)">
+                                        <select class="pick" @bind="_pickedId">
+                                            <option value="">@L["Treatment_PickProcedure"]</option>
+                                            @foreach (var group in CatalogGroups)
+                                            {
+                                                <optgroup label="@L["Category_" + group.Key]">
+                                                    @foreach (var procedure in group)
+                                                    {
+                                                        <option value="@procedure.Id">@procedure.Code · @procedure.Name</option>
+                                                    }
+                                                </optgroup>
+                                            }
+                                        </select>
+                                    </FormField>
+                                    <FormField Label="@L["Plan_Tooth"]" Required="@(Picked is { ChargeUnit: ChargeUnits.PerTooth or ChargeUnits.PerSurface })">
+                                        <input class="short tooth" inputmode="numeric" maxlength="2" @bind="_toothText" />
+                                    </FormField>
+                                    @if (Picked?.ChargeUnit == ChargeUnits.PerSurface)
+                                    {
+                                        <fieldset class="surfaces">
+                                            <legend>@L["Treatment_Surfaces"]</legend>
+                                            @foreach (var letter in ToothSurfaceLetters.All)
+                                            {
+                                                <label class="surface" title="@L["Surface_" + letter]">
+                                                    <input type="checkbox" checked="@_surfaces.Contains(letter)" @onchange="e => ToggleSurface(letter, e.Value is true)" />
+                                                    <b>@letter</b>
+                                                </label>
+                                            }
+                                        </fieldset>
+                                    }
+                                    else if (Picked is null || Picked.ChargeUnit == ChargeUnits.General)
+                                    {
+                                        <FormField Label="@L["Treatment_Quantity"]">
+                                            <input class="short quantity" type="number" min="1" max="@NoteDraft.MaxQuantity" @bind="_quantity" />
+                                        </FormField>
+                                    }
+                                    <FormField Label="@L["Plan_ItemNote"]">
+                                        <input class="item-note-input" maxlength="200" @bind="_itemNote" />
+                                    </FormField>
+                                    @if (_formError is not null)
+                                    {
+                                        <div class="validation-message" role="alert">@_formError</div>
+                                    }
+                                    <div class="form-buttons">
+                                        <button type="button" class="btn" @onclick="() => _addingTo = null">@L["Common_Cancel"]</button>
+                                        <button type="submit" class="btn btn-primary">@L["Plan_AddItem"]</button>
+                                    </div>
+                                </form>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn-small add-to-phase" @onclick="() => StartAdding(phaseIndex)">@L["Plan_AddProcedure"]</button>
+                            }
+                        }
+                    </section>
+                }
+
+                @if (Editable && _draft!.Phases.Count < PlanDraft.MaxPhases)
+                {
+                    <button type="button" class="btn add-phase" @onclick="() => _draft.AddPhase()">@L["Plan_AddPhase"]</button>
+                }
+
+                <div class="plan-totals">
+                    <div><span>@L["Plan_Total"]</span> <strong class="total">@Money(Editable ? _draft!.Total : _plan!.Total)</strong></div>
+                    @if (_plan is { Status: TreatmentPlanStatuses.Approved or TreatmentPlanStatuses.PartiallyApproved } decided)
+                    {
+                        <div class="approved"><span>@L["Plan_ApprovedTotal"]</span> <strong>@Money(decided.ApprovedTotal)</strong></div>
+                    }
+                </div>
+            </section>
+
+            @if (CanPresent)
+            {
+                <section class="card present-card" aria-labelledby="present-title">
+                    <h2 id="present-title">@L["Plan_Present"]</h2>
+                    @if (_draft?.IsDirty == true)
+                    {
+                        <p class="muted">@L["Plan_SaveFirst"]</p>
+                    }
+                    else if (_plan!.Items.Count == 0)
+                    {
+                        <p class="muted">@L["Plan_NothingToPresent"]</p>
+                    }
+                    else
+                    {
+                        <p class="muted">@L["Plan_PresentHint"]</p>
+                        <ul class="approve-items">
+                            @foreach (var item in _plan.Items)
+                            {
+                                <li>
+                                    <label>
+                                        <input type="checkbox" checked="@_chosen.Contains(item.Id)" @onchange="e => Choose(item.Id, e.Value is true)" />
+                                        <span><span class="code">@item.Code</span> @item.Name @(item.Tooth is null ? null : $"· {item.Tooth}{(item.Surfaces is null ? null : " " + item.Surfaces)}")</span>
+                                        <span class="num">@Money(item.Amount)</span>
+                                    </label>
+                                </li>
+                            }
+                        </ul>
+                        <p class="chosen-total">@L["Plan_ChosenTotal", _chosen.Count, _plan.Items.Count, Money(_plan.Items.Where(i => _chosen.Contains(i.Id)).Sum(i => i.Amount))]</p>
+                        <label class="decision-note">
+                            <span class="field-label">@L["Plan_DecisionNote"]</span>
+                            <textarea rows="2" maxlength="300" @bind="_decisionNote"></textarea>
+                        </label>
+                        @if (_confirm is "approve" or "reject")
+                        {
+                            <div class="confirm" role="alertdialog" aria-label="@L["Plan_ConfirmTitle"]">
+                                <p>@(_confirm == "approve" ? L["Plan_ConfirmApprove", _chosen.Count, _plan.Items.Count] : L["Plan_ConfirmReject"])</p>
+                                <div class="form-buttons">
+                                    <button type="button" class="btn" @onclick="() => _confirm = null">@L["Common_Cancel"]</button>
+                                    <button type="button" class="btn btn-primary confirm-yes" disabled="@_busy" @onclick="ConfirmAsync">@L["Plan_ConfirmYes"]</button>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="form-buttons">
+                                <button type="button" class="btn btn-danger-outline reject" @onclick='() => _confirm = "reject"'>@L["Plan_Reject"]</button>
+                                <button type="button" class="btn btn-primary approve" disabled="@(_chosen.Count == 0)" @onclick='() => _confirm = "approve"'>
+                                    @(_chosen.Count == _plan.Items.Count ? L["Plan_ApproveAll"] : L["Plan_ApproveSome", _chosen.Count, _plan.Items.Count])
+                                </button>
+                            </div>
+                        }
+                    }
+                </section>
+            }
+
+            @if (CanCancel)
+            {
+                <section class="card cancel-card" aria-labelledby="cancel-title">
+                    <h2 id="cancel-title">@L["Plan_CancelTitle"]</h2>
+                    <p class="muted">@L["Plan_CancelHint"]</p>
+                    @if (_confirm == "cancel")
+                    {
+                        <label class="decision-note">
+                            <span class="field-label">@L["Plan_CancelReason"] <span class="required" aria-hidden="true">*</span></span>
+                            <textarea class="cancel-reason" rows="2" maxlength="300" @bind="_cancelReason" @bind:event="oninput"></textarea>
+                        </label>
+                        <div class="form-buttons">
+                            <button type="button" class="btn" @onclick="() => _confirm = null">@L["Common_Cancel"]</button>
+                            <button type="button" class="btn btn-danger confirm-cancel" disabled="@(_busy || string.IsNullOrWhiteSpace(_cancelReason))" @onclick="ConfirmAsync">@L["Plan_CancelConfirm"]</button>
+                        </div>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn btn-danger-outline cancel-plan" @onclick='() => _confirm = "cancel"'>@L["Plan_CancelButton"]</button>
+                    }
+                </section>
+            }
+        </div>
+
+        @if (Editable && _canSeeOdontogram)
+        {
+            <aside class="plan-side">
+                <section class="card findings" aria-labelledby="findings-title">
+                    <h2 id="findings-title">@L["Plan_Findings"]</h2>
+                    @if (_findings.Count == 0)
+                    {
+                        <p class="muted">@L["Plan_NoFindings"]</p>
+                    }
+                    else
+                    {
+                        <p class="muted">@L["Plan_FindingsHint"]</p>
+                        @if (_draft!.Phases.Count > 1)
+                        {
+                            <label class="target">
+                                <span class="field-label">@L["Plan_AddTo"]</span>
+                                <select class="target-phase" @bind="_targetPhase">
+                                    @for (var p = 0; p < _draft.Phases.Count; p++)
+                                    {
+                                        <option value="@p">@PhaseLabel(p)</option>
+                                    }
+                                </select>
+                            </label>
+                        }
+                        <ul class="finding-list">
+                            @foreach (var finding in _findings)
+                            {
+                                var suggested = Suggested(finding);
+                                <li class="finding @(_draft.Covers(finding, _catalog) ? "covered" : null)" data-tooth="@finding.Tooth">
+                                    <div class="finding-text">
+                                        <strong>@finding.Tooth</strong> @L["Condition_" + finding.Condition]@(finding.Surfaces is null ? null : " " + finding.Surfaces)
+                                        @if (finding.Note is { } note)
+                                        {
+                                            <span class="muted"> · @note</span>
+                                        }
+                                    </div>
+                                    @if (_draft.Covers(finding, _catalog))
+                                    {
+                                        <span class="in-plan">@L["Plan_InPlan"]</span>
+                                    }
+                                    <div class="finding-actions">
+                                        @foreach (var procedure in suggested)
+                                        {
+                                            <button type="button" class="btn btn-small suggest" title="@procedure.Name"
+                                                    @onclick="() => AddFinding(finding, procedure)">+ @procedure.Code</button>
+                                        }
+                                        <button type="button" class="link-button other" @onclick="() => PickForFinding(finding)">@L["Plan_OtherProcedure"]</button>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    <a class="record-link" href="pacientes/@PatientId/odontograma">@L["Odontogram_Open"]</a>
+                </section>
+            </aside>
+        }
+    </div>
+}
+
+@code {
+    private PatientDto? _patient;
+    private TreatmentPlanDto? _plan;
+    private PlanDraft? _draft;
+    private List<ProcedureDto> _catalog = [];
+    private List<BranchDto> _branches = [];
+    private List<ToothMarkDto> _findings = [];
+    private HashSet<Guid> _chosen = [];
+    private System.Security.Claims.ClaimsPrincipal _user = new();
+    private bool _canSeeOdontogram;
+    private string? _loadError;
+    private string? _error;
+    private string? _notice;
+    private bool _canReload;
+    private bool _busy;
+    private int? _addingTo;
+    private int _targetPhase;
+    private Guid? _pickedId;
+    private string _toothText = string.Empty;
+    private string _surfaces = string.Empty;
+    private int _quantity = 1;
+    private string? _itemNote;
+    private string? _formError;
+    private string? _decisionNote;
+    private string? _cancelReason;
+    private string? _confirm;
+
+    [Parameter]
+    public Guid PatientId { get; set; }
+
+    [Parameter]
+    public Guid? PlanId { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private bool CanWrite => _user.Can(Permissions.TreatmentPlansCreate);
+
+    /// <summary>A dentist edits a new plan or a draft.</summary>
+    private bool Editable => CanWrite && (_plan is null || _plan.Status == TreatmentPlanStatuses.Draft);
+
+    private bool CanPresent => _plan is { Status: TreatmentPlanStatuses.Draft } && _user.Can(Permissions.QuotesPresent);
+
+    private bool CanCancel => _plan is not null && CanWrite && TreatmentPlanStatuses.IsOpen(_plan.Status);
+
+    private string Heading => _plan is null ? L["Plan_NewTitle"] : L["Plan_NumberTitle", _plan.Number];
+
+    private int PhaseCount => Editable ? _draft!.Phases.Count : _plan!.Phases.Count;
+
+    private ProcedureDto? Picked => _catalog.FirstOrDefault(p => p.Id == _pickedId);
+
+    private IEnumerable<IGrouping<string, ProcedureDto>> CatalogGroups => _catalog
+        .Where(p => p.IsActive)
+        .OrderBy(p => p.Code, StringComparer.Ordinal)
+        .GroupBy(p => p.Category)
+        .OrderBy(g => ProcedureCategories.All.Contains(g.Key) ? ProcedureCategories.All.ToList().IndexOf(g.Key) : int.MaxValue);
+
+    private string StatusText
+    {
+        get
+        {
+            var plan = _plan!;
+            return plan.Status switch
+            {
+                TreatmentPlanStatuses.Draft => L["Plan_DraftSince", Formatting.Date(plan.CreatedAt), plan.DentistName, plan.BranchName],
+                TreatmentPlanStatuses.Cancelled => L["Plan_CancelledOn", Formatting.Date(plan.CancelledAt ?? plan.CreatedAt), plan.DecisionNote ?? "—"],
+                _ => L["Plan_DecidedOn", Formatting.Date(plan.DecidedAt ?? plan.CreatedAt), plan.DecidedBy ?? "—"]
+                    + (plan.DecisionNote is { } note ? " · " + note : string.Empty),
+            };
+        }
+    }
+
+    /// <summary>A row of the table: a draft item (editable) or a saved one (with its status).</summary>
+    private sealed record Row(string Code, string Name, string ToothText, int Units, decimal UnitPrice, decimal Amount, string? Note, string? Status, PlanDraft.Item? Draft);
+
+    private List<Row> PhaseRows(int index)
+    {
+        if (Editable)
+        {
+            return [.. _draft!.Phases[index].Items.Select(i => new Row(i.Code, i.Name, i.ToothText, i.Units, i.UnitPrice, i.Amount, i.Note, null, i))];
+        }
+
+        var number = _plan!.Phases[index].Number;
+        return
+        [
+            .. _plan.Items.Where(i => i.Phase == number).Select(i => new Row(
+                i.Code, i.Name, PlanDraft.Item.From(i).ToothText, i.Quantity, i.UnitPrice, i.Amount, i.Note, i.Status, null)),
+        ];
+    }
+
+    private decimal PhaseTotal(int index) => PhaseRows(index).Sum(r => r.Amount);
+
+    private string PhaseLabel(int index)
+    {
+        var name = Editable ? _draft!.Phases[index].Name : _plan!.Phases[index].Name;
+        return string.IsNullOrWhiteSpace(name) ? L["Plan_Phase", index + 1] : L["Plan_PhaseNamed", index + 1, name.Trim()];
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_plan is not null && _plan.Id == PlanId)
+        {
+            return;
+        }
+
+        _user = AuthenticationState is null ? new() : (await AuthenticationState).User;
+        _loadError = null;
+        var patient = await Patients.GetAsync(PatientId);
+        if (patient.Error is { } patientError)
+        {
+            _loadError = L[patientError.Status == System.Net.HttpStatusCode.NotFound ? "Patient_NotFound"
+                : patientError.IsNetwork ? "Common_NetworkError" : "Common_LoadError"];
+            return;
+        }
+
+        _patient = patient.Value;
+        if (CanWrite)
+        {
+            _catalog = (await Clinical.GetProceduresAsync()).Value ?? [];
+            _branches = (await Scheduling.GetBranchesAsync()).Value ?? [];
+            _canSeeOdontogram = _user.Can(Permissions.ClinicalRecordsView);
+            if (_canSeeOdontogram && (await Odontogram.GetAsync(PatientId)).Value is { } chart)
+            {
+                _findings = [.. chart.Marks.Where(m => m.Status == MarkStatuses.Finding).OrderBy(m => m.Tooth)];
+            }
+        }
+
+        if (PlanId is { } id)
+        {
+            var plan = await Api.GetAsync(id);
+            if (plan.Error is { } error)
+            {
+                _loadError = error.Status == System.Net.HttpStatusCode.NotFound ? L["Plan_NotFound"] : ClinicalErrors.Text(L, error);
+                return;
+            }
+
+            Apply(plan.Value!);
+        }
+        else
+        {
+            _draft = new PlanDraft(null, _branches.FirstOrDefault()?.Id ?? Guid.Empty);
+        }
+    }
+
+    private void Apply(TreatmentPlanDto plan)
+    {
+        _plan = plan;
+        _draft = CanWrite && plan.Status == TreatmentPlanStatuses.Draft ? new PlanDraft(plan, plan.BranchId) : null;
+        _chosen = [.. plan.Items.Select(i => i.Id)];
+        _confirm = null;
+        _addingTo = null;
+        _targetPhase = Math.Min(_targetPhase, Math.Max(0, plan.Phases.Count - 1));
+    }
+
+    private async Task ReloadAsync()
+    {
+        _error = null;
+        _canReload = false;
+        if (_plan is not null && (await Api.GetAsync(_plan.Id)).Value is { } plan)
+        {
+            Apply(plan);
+        }
+    }
+
+    private void BranchChanged(ChangeEventArgs e)
+    {
+        if (Guid.TryParse(e.Value?.ToString(), out var branchId))
+        {
+            _draft!.SetBranch(branchId, _catalog);
+        }
+    }
+
+    private void StartAdding(int phase)
+    {
+        _addingTo = phase;
+        _pickedId = null;
+        _toothText = string.Empty;
+        _surfaces = string.Empty;
+        _quantity = 1;
+        _itemNote = null;
+        _formError = null;
+    }
+
+    private void ToggleSurface(char letter, bool on)
+        => _surfaces = OdontogramDraft.Sorted(on ? _surfaces + letter : _surfaces.Replace(letter.ToString(), string.Empty, StringComparison.Ordinal)) ?? string.Empty;
+
+    private void AddItem()
+    {
+        _formError = null;
+        if (Picked is not { } procedure)
+        {
+            _formError = L["Treatment_Error_PickProcedure"];
+            return;
+        }
+
+        int? tooth = null;
+        if (!string.IsNullOrWhiteSpace(_toothText))
+        {
+            if (!int.TryParse(_toothText.Trim(), System.Globalization.NumberStyles.None, LocalizationSetup.UiCulture, out var number))
+            {
+                _formError = L["Plan_Error_Tooth"];
+                return;
+            }
+
+            tooth = number;
+        }
+
+        if (_draft!.Add(_addingTo!.Value, procedure, tooth, _surfaces, _quantity, _itemNote) is { } problem)
+        {
+            _formError = L[problem];
+            return;
+        }
+
+        _addingTo = null;
+        _notice = null;
+    }
+
+    private IReadOnlyList<ProcedureDto> Suggested(ToothMarkDto finding)
+        => [.. _catalog.Where(p => p.IsActive && p.SuggestedFor.Contains(finding.Condition)).OrderBy(p => p.Code, StringComparer.Ordinal)];
+
+    private int TargetPhase => Math.Clamp(_targetPhase, 0, _draft!.Phases.Count - 1);
+
+    /// <summary>One click: the finding becomes an item; when something is missing the form opens prefilled.</summary>
+    private void AddFinding(ToothMarkDto finding, ProcedureDto procedure)
+    {
+        _notice = null;
+        if (_draft!.AddFinding(TargetPhase, procedure, finding) is null)
+        {
+            return;
+        }
+
+        PickForFinding(finding);
+        _pickedId = procedure.Id;
+    }
+
+    private void PickForFinding(ToothMarkDto finding)
+    {
+        StartAdding(TargetPhase);
+        _toothText = finding.Tooth.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        _surfaces = finding.Surfaces ?? string.Empty;
+        _itemNote = finding.Note;
+    }
+
+    private void Choose(Guid id, bool chosen)
+    {
+        if (chosen)
+        {
+            _chosen.Add(id);
+        }
+        else
+        {
+            _chosen.Remove(id);
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!Editable)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        _notice = null;
+        try
+        {
+            var result = _plan is null
+                ? await Api.CreateAsync(PatientId, _draft!.ToRequest())
+                : await Api.SaveAsync(_plan.Id, _draft!.ToRequest());
+            if (result.Error is { } error)
+            {
+                ShowError(error);
+                return;
+            }
+
+            var created = _plan is null;
+            Apply(result.Value!);
+            _notice = L["Plan_Saved", result.Value!.Number];
+            if (created)
+            {
+                Navigation.NavigateTo($"pacientes/{PatientId}/planes/{result.Value.Id}", replace: true);
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task ConfirmAsync()
+    {
+        var plan = _plan!;
+        _busy = true;
+        _error = null;
+        _notice = null;
+        try
+        {
+            var result = _confirm switch
+            {
+                "approve" => await Api.ApproveAsync(plan.Id, new ApproveTreatmentPlanRequest { Version = plan.Version, ItemIds = [.. _chosen], Note = _decisionNote }),
+                "reject" => await Api.RejectAsync(plan.Id, new RejectTreatmentPlanRequest { Version = plan.Version, Note = _decisionNote }),
+                _ => await Api.CancelAsync(plan.Id, new CancelTreatmentPlanRequest { Version = plan.Version, Reason = _cancelReason?.Trim() ?? string.Empty }),
+            };
+            if (result.Error is { } error)
+            {
+                ShowError(error);
+                return;
+            }
+
+            Apply(result.Value!);
+            _notice = L["PlanNotice_" + result.Value!.Status];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void ShowError(ApiError error)
+    {
+        _error = ClinicalErrors.Text(L, error);
+        _canReload = error.Code is TreatmentPlanErrorCodes.Outdated or TreatmentPlanErrorCodes.NotDraft or TreatmentPlanErrorCodes.Closed;
+        _confirm = null;
+    }
+
+    private async Task DownloadAsync()
+    {
+        _busy = true;
+        try
+        {
+            var pdf = await Api.GetQuoteAsync(_plan!.Id);
+            if (pdf.Error is { } error)
+            {
+                _error = ClinicalErrors.Text(L, error);
+                return;
+            }
+
+            await BrowserFiles.SaveAsync(JS, FileName(_plan.Number), "application/pdf", pdf.Value!);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public static string FileName(string planNumber) => $"presupuesto-{planNumber}.pdf";
+
+    public static string StatusClass(string status) => status switch
+    {
+        TreatmentPlanStatuses.Approved => "status-completed",
+        TreatmentPlanStatuses.PartiallyApproved => "status-confirmed",
+        TreatmentPlanStatuses.Rejected or TreatmentPlanStatuses.Cancelled => "status-cancelled",
+        _ => "status-scheduled",
+    };
+
+    private static string Money(decimal amount) => ProcedureCatalogCard.Money(amount);
+}

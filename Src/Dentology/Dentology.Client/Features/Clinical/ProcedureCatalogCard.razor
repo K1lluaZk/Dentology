@@ -70,6 +70,17 @@
                     }
                 </fieldset>
             }
+            <fieldset class="suggested-for">
+                <legend>@L["Catalog_SuggestedFor"]</legend>
+                <p class="muted hint">@L["Catalog_SuggestedForHint"]</p>
+                @foreach (var condition in ToothConditionNames.All.Where(c => c != ToothConditionNames.Missing))
+                {
+                    <label class="suggestion">
+                        <input type="checkbox" checked="@_form.SuggestedFor.Contains(condition)" @onchange="e => Suggest(condition, e.Value is true)" />
+                        <span>@L["Condition_" + condition]</span>
+                    </label>
+                }
+            </fieldset>
             <label class="active-check">
                 <input type="checkbox" @bind="_form.IsActive" />
                 @L["Catalog_Active"]
@@ -125,7 +136,13 @@
                     {
                         <tr class="@(procedure.IsActive ? null : "inactive")">
                             <td class="code">@procedure.Code</td>
-                            <td>@procedure.Name</td>
+                            <td>
+                                @procedure.Name
+                                @if (procedure.SuggestedFor.Count > 0)
+                                {
+                                    <div class="suggests">@L["Catalog_Treats", string.Join(", ", procedure.SuggestedFor.Select(c => L["Condition_" + c].Value.ToLower(LocalizationSetup.UiCulture)))]</div>
+                                }
+                            </td>
                             <td>@L["Category_" + procedure.Category]</td>
                             <td>@L["ChargeUnit_" + procedure.ChargeUnit]</td>
                             <td class="number">
@@ -225,6 +242,15 @@
         _procedures = result.Value!;
     }
 
+    private void Suggest(string condition, bool on)
+    {
+        _form!.SuggestedFor.Remove(condition);
+        if (on)
+        {
+            _form.SuggestedFor.Add(condition);
+        }
+    }
+
     private void Edit(ProcedureDto? procedure)
     {
         _editingId = procedure?.Id;
@@ -236,6 +262,7 @@
             ChargeUnit = procedure?.ChargeUnit ?? ChargeUnits.General,
             Price = procedure?.Price ?? 0,
             IsActive = procedure?.IsActive ?? true,
+            SuggestedFor = [.. procedure?.SuggestedFor ?? []],
         };
         _branchRows = HasBranchPrices
             ? [.. Branches!.Select(b => new BranchPriceRow(b, procedure?.BranchPrices.FirstOrDefault(p => p.BranchId == b.Id)?.Price))]

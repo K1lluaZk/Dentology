@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Dentology.Contracts.Dtos.Auth;
+using Dentology.Contracts.Dtos.Clinical;
 using Dentology.Contracts.Dtos.Common;
 using Dentology.Contracts.Dtos.Patients;
 using Dentology.Contracts.Dtos.Scheduling;
@@ -58,6 +59,22 @@ public sealed class DemoDataTests : IDisposable
             Assert.Single(agenda.Appointments, a => a.Status == "Cancelled");
             Assert.Single(agenda.Blocks);
         }
+    }
+
+    [Fact]
+    public async Task DemoCatalog_SuggestsTreatmentsForFindings()
+    {
+        using var client = _factory.CreateClient();
+        var login = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest { Email = "dentista@dentology.local", Password = DemoPassword });
+        login.EnsureSuccessStatusCode();
+        var session = await login.Content.ReadFromJsonAsync<SessionResponse>();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session!.AccessToken);
+
+        var catalog = (await client.GetFromJsonAsync<List<ProcedureDto>>("/api/procedures"))!;
+
+        Assert.Equal([ToothConditionNames.Caries, ToothConditionNames.Filling, ToothConditionNames.Fracture], catalog.Single(p => p.Code == "RES-01").SuggestedFor);
+        Assert.Equal(["END-01", "END-02"], catalog.Where(p => p.SuggestedFor.Contains(ToothConditionNames.RootCanal)).Select(p => p.Code));
+        Assert.Empty(catalog.Single(p => p.Code == "CON-01").SuggestedFor);
     }
 
     private sealed class SeededApiFactory : DentologyApiFactory
