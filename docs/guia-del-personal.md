@@ -97,7 +97,8 @@ El punto verde **En vivo** indica que la pantalla está recibiendo cambios.
 El dentista prepara el plan; recepción lo presenta al paciente y registra lo que aprueba.
 
 1. En la ficha del paciente, **Planes de tratamiento** muestra sus planes con el estado (*Por aprobar*,
-   *Aprobado*, *Aprobado en parte*, *No aprobado*, *Anulado*) y el total. Pulsa el plan.
+   *Aprobado*, *Aprobado en parte*, *Completado*, *No aprobado*, *Anulado*), el total y el **avance** ("2 de 4
+   realizados · 50%"). Pulsa el plan.
 2. **Descargar presupuesto** descarga el PDF (PT-00001…) para imprimirlo o enviarlo. Incluye precios en RD$,
    vigencia de 30 días y líneas de firma. **No incluye la cobertura de la ARS.**
 3. En **Presentar al paciente**, deja marcado lo que el paciente aprueba y desmarca lo que no. Abajo se ve el
@@ -105,6 +106,9 @@ El dentista prepara el plan; recepción lo presenta al paciente y registra lo qu
 4. **Aprueba todo** (o **Aprueba n de m** si desmarcaste algo) → confirma. Lo no marcado queda *No aprobado*.
    **No lo aprueba** registra que el paciente no aceptó el plan.
 5. Después de decidir, el plan ya no cambia, ni sus precios aunque cambie el catálogo. El PDF muestra lo aprobado.
+6. A medida que el dentista hace los procedimientos, el plan los marca **Realizado** con la fecha y el avance sube.
+   Cuando todo lo aprobado está hecho, el plan pasa a *Completado*. Lo hecho del plan se cobra al **precio
+   aprobado**, no al precio actual del catálogo.
 
 ---
 
@@ -124,7 +128,14 @@ El dentista prepara el plan; recepción lo presenta al paciente y registra lo qu
   - El precio es el de la sede de la cita y queda fijo en la nota: un cambio de precio posterior no la cambia.
 - **Sin cargo:** para revisiones de cortesía. La cita pasa directo a *Completada* y no va a Caja.
 - **Guardar borrador** en cualquier momento. **Salir sin cerrar** guarda y vuelve a la lista.
+- **Plan de tratamiento:** si el paciente tiene un plan aprobado, la nota muestra lo que falta por hacer, con el
+  avance. Pulsa **Hecho hoy** en lo que hiciste: entra a los procedimientos con la marca del plan (PT-00001) y al
+  **precio aprobado**. Para deshacerlo, **Quitar** en la tabla. Lo que hagas fuera del plan se agrega con
+  **+ Agregar procedimiento** como siempre.
 - **Cerrar nota → Sí, cerrar nota:** la nota queda firmada, se crean los cargos y la cita pasa a *Por cobrar*.
+  Los procedimientos del plan quedan *Realizados* y el avance del plan se actualiza en ese momento. Si mientras
+  tanto el plan se anuló o ese procedimiento se hizo en otra cita, sale un aviso: quítalo de la nota y vuelve a
+  cerrar.
 
 ### 4.2 Correcciones
 
@@ -169,6 +180,8 @@ Se crea desde la ficha del paciente (**Planes de tratamiento → Nuevo plan**) o
 - Cuando el paciente decide (lo registra recepción, o tú mismo en **Presentar al paciente**), el plan ya no se
   edita. Si el plan cambia, **Anular plan…** (con el motivo) y crea uno nuevo.
 - Los procedimientos que trata cada hallazgo se configuran en el catálogo (§6.1).
+- El plan aprobado se va cumpliendo desde la nota clínica de cada cita (**Hecho hoy**, §4.1). El plan muestra el
+  avance, qué se hizo y cuándo, y el total realizado.
 
 ---
 
