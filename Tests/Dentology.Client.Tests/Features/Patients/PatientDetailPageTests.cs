@@ -141,7 +141,7 @@ public class PatientDetailPageTests : SpanishTestContext
     }
 
     [Theory]
-    [InlineData(Roles.Admin, false)]
+    [InlineData(Roles.Admin, true)]
     [InlineData(Roles.Assistant, false)]
     [InlineData(Roles.Dentist, true)]
     public void ClinicalRoles_SeeTheAnamnesis_OnlyTheDentistEdits(string role, bool canEdit)

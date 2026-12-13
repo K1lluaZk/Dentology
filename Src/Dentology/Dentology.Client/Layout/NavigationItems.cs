@@ -22,10 +22,11 @@ public static class NavigationItems
         new("Nav_Home", "", "home", []),
         new("Nav_Schedule", "agenda", "calendar", Everyone),
         new("Nav_WaitingRoom", "sala-de-espera", "clock", Everyone),
-        new("Nav_Treatment", "atencion", "stethoscope", [Roles.Dentist, Roles.Assistant]),
+        new("Nav_Treatment", "atencion", "stethoscope", [Roles.Admin, Roles.Dentist, Roles.Assistant]),
         new("Nav_Patients", "pacientes", "users", Everyone),
         new("Nav_CashRegister", "caja", "wallet", [Roles.Admin, Roles.Receptionist]),
         new("Nav_Settings", "configuracion", "settings", [Roles.Admin]),
+        new("Nav_Admin", "administracion", "shield", [Roles.Admin]),
     ];
 
     public static IReadOnlyList<NavItem> For(ClaimsPrincipal user)

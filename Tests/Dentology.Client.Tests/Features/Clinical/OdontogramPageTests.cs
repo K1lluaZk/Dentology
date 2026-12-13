@@ -126,9 +126,18 @@ public class OdontogramPageTests : SpanishTestContext
         Assert.False(cut.Find("button.save").HasAttribute("disabled"));
     }
 
+    [Fact]
+    public void TheAdmin_CanChart()
+    {
+        SeedTwoVersions();
+        var cut = RenderAs(Roles.Admin);
+
+        Assert.NotEmpty(cut.FindAll("button.save"));
+        Assert.Empty(cut.FindAll(".read-only-hint"));
+    }
+
     [Theory]
     [InlineData(Roles.Assistant)]
-    [InlineData(Roles.Admin)]
     public void OtherClinicalRoles_OnlyRead(string role)
     {
         SeedTwoVersions();
