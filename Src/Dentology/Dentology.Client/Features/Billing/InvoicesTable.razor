@@ -1,0 +1,84 @@
+@* Invoices (NCF) with their PDF; an admin may void a valid one with a reason. *@
+@inject IStringLocalizer<SharedResource> L
+
+<div class="table-wrap">
+    <table class="data-table invoices-table">
+        <thead>
+            <tr>
+                <th>@L["Fiscal_Ncf"]</th>
+                <th>@L["Payment_Date"]</th>
+                <th>@L["Fiscal_Customer"]</th>
+                <th class="amount">@L["Billing_Amount"]</th>
+                <th><span class="visually-hidden">@L["Treatment_Action"]</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var invoice in Invoices)
+            {
+                var voided = invoice.Status == "Voided";
+                <tr class="@(voided ? "voided" : null)">
+                    <td>
+                        <strong class="ncf">@invoice.Ncf</strong>
+                        <span class="muted type">@L["FiscalType_" + invoice.Type]</span>
+                    </td>
+                    <td>@Formatting.Date(DateOnly.FromDateTime(invoice.IssuedAt))</td>
+                    <td>
+                        @invoice.CustomerName
+                        @if (invoice.CustomerTaxId is not null)
+                        {
+                            <span class="muted"> · @invoice.CustomerTaxId</span>
+                        }
+                        @if (voided)
+                        {
+                            <span class="badge badge-caution voided-badge">@L["Void_Voided"]</span>
+                            <span class="muted void-reason">@L["Void_ReasonShown", invoice.VoidReason ?? "—", invoice.VoidedBy ?? "—"]</span>
+                        }
+                    </td>
+                    <td class="amount">@Money.Format(invoice.Total)</td>
+                    <td class="row-action">
+                        <div class="row-buttons">
+                            <button type="button" class="btn btn-small invoice-pdf" @onclick="() => OnPdf.InvokeAsync(invoice)">@L["Fiscal_InvoicePdf"]</button>
+                            @if (CanVoid && !voided && _voidingId != invoice.Id)
+                            {
+                                <button type="button" class="btn btn-small btn-danger-outline void-invoice" @onclick="() => _voidingId = invoice.Id">@L["Void_Action"]</button>
+                            }
+                        </div>
+                    </td>
+                </tr>
+                @if (_voidingId == invoice.Id)
+                {
+                    <tr class="void-row">
+                        <td colspan="5">
+                            <VoidForm Warning="@L["Void_InvoiceWarning", invoice.Ncf]" OnVoid="reason => VoidAsync(invoice, reason)" OnCancel="() => _voidingId = null" />
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private Guid? _voidingId;
+
+    [Parameter, EditorRequired] public IReadOnlyList<InvoiceDto> Invoices { get; set; } = [];
+
+    [Parameter] public EventCallback<InvoiceDto> OnPdf { get; set; }
+
+    /// <summary>Admin only (<c>payments.void</c>).</summary>
+    [Parameter] public bool CanVoid { get; set; }
+
+    /// <summary>Voids the invoice with the reason; returns the error text, or null when done.</summary>
+    [Parameter] public Func<InvoiceDto, string, Task<string?>>? OnVoid { get; set; }
+
+    private async Task<string?> VoidAsync(InvoiceDto invoice, string reason)
+    {
+        var error = OnVoid is null ? null : await OnVoid(invoice, reason);
+        if (error is null)
+        {
+            _voidingId = null;
+        }
+
+        return error;
+    }
+}

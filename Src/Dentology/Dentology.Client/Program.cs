@@ -40,6 +40,7 @@ builder.Services.AddScoped<IClinicalApi, ClinicalApi>();
 builder.Services.AddScoped<IOdontogramApi, OdontogramApi>();
 builder.Services.AddScoped<ITreatmentPlansApi, TreatmentPlansApi>();
 builder.Services.AddScoped<IBillingApi, BillingApi>();
+builder.Services.AddScoped<IFiscalSettingsApi, FiscalSettingsApi>();
 builder.Services.AddScoped<IScheduleLiveUpdates>(sp => new ScheduleLiveUpdates(
     sp.GetRequiredService<ISessionService>(),
     new Uri(new Uri(apiBaseUrl), ScheduleHubContract.Path.TrimStart('/'))));

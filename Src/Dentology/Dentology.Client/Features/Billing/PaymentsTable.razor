@@ -1,4 +1,5 @@
-@* The payments of a cash shift, newest first, with their PDF receipts. *@
+@* The payments of a cash shift, newest first, with their PDF receipts. Voided ones stay listed, marked; an admin
+   may void a payment while its shift is open. *@
 @inject IStringLocalizer<SharedResource> L
 
 <div class="table-wrap">
@@ -16,10 +17,24 @@
         <tbody>
             @foreach (var payment in Payments)
             {
-                <tr>
-                    <td><strong>@payment.Number</strong></td>
+                var voided = payment.Status == "Voided";
+                <tr class="@(voided ? "voided" : null)">
+                    <td>
+                        <strong class="receipt-number">@payment.Number</strong>
+                        @if (payment.InvoiceNcf is not null)
+                        {
+                            <span class="muted ncf-line">@L["Fiscal_NcfShort", payment.InvoiceNcf]</span>
+                        }
+                    </td>
                     <td>@payment.PaidAt.ToString("HH:mm", LocalizationSetup.UiCulture)</td>
-                    <td>@payment.PatientName <span class="muted">· @payment.PatientRecordNumber</span></td>
+                    <td>
+                        @payment.PatientName <span class="muted">· @payment.PatientRecordNumber</span>
+                        @if (voided)
+                        {
+                            <span class="badge badge-caution voided-badge">@L["Void_Voided"]</span>
+                            <span class="muted void-reason">@L["Void_ReasonShown", payment.VoidReason ?? "—", payment.VoidedBy ?? "—"]</span>
+                        }
+                    </td>
                     <td>
                         @L["PaymentMethod_" + payment.Method]
                         @if (payment.Reference is not null)
@@ -29,16 +44,49 @@
                     </td>
                     <td class="amount">@Money.Format(payment.Amount)</td>
                     <td class="row-action">
-                        <button type="button" class="btn btn-small" @onclick="() => OnReceipt.InvokeAsync(payment)">@L["Billing_ReceiptPdf"]</button>
+                        <div class="row-buttons">
+                            <button type="button" class="btn btn-small" @onclick="() => OnReceipt.InvokeAsync(payment)">@L["Billing_ReceiptPdf"]</button>
+                            @if (CanVoid && !voided && _voidingId != payment.Id)
+                            {
+                                <button type="button" class="btn btn-small btn-danger-outline void-payment" @onclick="() => _voidingId = payment.Id">@L["Void_Action"]</button>
+                            }
+                        </div>
                     </td>
                 </tr>
+                @if (_voidingId == payment.Id)
+                {
+                    <tr class="void-row">
+                        <td colspan="6">
+                            <VoidForm Warning="@L["Void_PaymentWarning", payment.Number, Money.Format(payment.Amount)]" OnVoid="reason => VoidAsync(payment, reason)" OnCancel="() => _voidingId = null" />
+                        </td>
+                    </tr>
+                }
             }
         </tbody>
     </table>
 </div>
 
 @code {
+    private Guid? _voidingId;
+
     [Parameter, EditorRequired] public IReadOnlyList<PaymentDto> Payments { get; set; } = [];
 
     [Parameter] public EventCallback<PaymentDto> OnReceipt { get; set; }
+
+    /// <summary>Admin only (<c>payments.void</c>), and only while the shift is open.</summary>
+    [Parameter] public bool CanVoid { get; set; }
+
+    /// <summary>Voids the payment with the reason; returns the error text, or null when done.</summary>
+    [Parameter] public Func<PaymentDto, string, Task<string?>>? OnVoid { get; set; }
+
+    private async Task<string?> VoidAsync(PaymentDto payment, string reason)
+    {
+        var error = OnVoid is null ? null : await OnVoid(payment, reason);
+        if (error is null)
+        {
+            _voidingId = null;
+        }
+
+        return error;
+    }
 }

@@ -5,7 +5,11 @@
 
 <PageTitle>@L["Nav_Settings"] · @L["AppName"]</PageTitle>
 
-<PageHeader Eyebrow="@L["Settings_Eyebrow"]" Title="@L["Nav_Settings"]" Subtitle="@L["Settings_Subtitle"]" />
+<PageHeader Eyebrow="@L["Settings_Eyebrow"]" Title="@L["Nav_Settings"]" Subtitle="@L["Settings_Subtitle"]">
+    <Actions>
+        <a class="btn fiscal-settings-link" href="configuracion/comprobantes">@L["FiscalSettings_Title"]</a>
+    </Actions>
+</PageHeader>
 
 @if (_loadError is not null)
 {

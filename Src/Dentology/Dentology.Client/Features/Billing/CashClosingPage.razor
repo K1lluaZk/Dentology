@@ -3,6 +3,7 @@
 @inject IStringLocalizer<SharedResource> L
 @inject IBillingApi Api
 @inject IJSRuntime JS
+@inject AuthenticationStateProvider Auth
 
 <PageTitle>@L["Closing_Title"] · @L["AppName"]</PageTitle>
 
@@ -94,13 +95,13 @@ else
             </div>
             @if (session.PaymentCount > 0)
             {
-                <button type="button" class="link-button show-payments no-print" @onclick="TogglePaymentsAsync">
-                    @(_payments is null ? L["Closing_ShowPayments", session.PaymentCount] : L["Closing_HidePayments"])
+                <button type="button" class="link-button show-payments no-print" @onclick="() => _showPayments = !_showPayments">
+                    @(_showPayments ? L["Closing_HidePayments"] : L["Closing_ShowPayments", session.PaymentCount])
                 </button>
             }
-            @if (_payments is not null)
+            @if (_showPayments && Valid.Count > 0)
             {
-                <PaymentsTable Payments="_payments" OnReceipt="DownloadAsync" />
+                <PaymentsTable Payments="Valid" OnReceipt="DownloadAsync" CanVoid="@(_canVoid && session.Status == "Open")" OnVoid="VoidAsync" />
             }
         </section>
 
@@ -115,7 +116,11 @@ else
                 <dt class="total">@L["Cash_ExpectedCash"]</dt>
                 <dd class="total">@Money.Format(session.ExpectedCash)</dd>
             </dl>
-            @if (session.Status == "Open")
+            @if (session.Status == "Open" && !session.CanClose)
+            {
+                <p class="card-hint not-yours" role="note">@L["Closing_NotYours", session.OpenedBy ?? "—"]</p>
+            }
+            else if (session.Status == "Open")
             {
                 <div class="form-grid">
                     <FormField Label="@L["Closing_Counted"]" Required Error="@_countedError">
@@ -141,6 +146,28 @@ else
         </section>
     </div>
 
+    @if (Voided.Count > 0)
+    {
+        <section class="card billing-list voided-card" aria-label="@L["Closing_Voided"]">
+            <h2>@L["Closing_Voided"] <span class="count">@Voided.Count</span></h2>
+            <p class="card-hint">@L["Closing_VoidedHint", Money.Format(session.VoidedTotal)]</p>
+            <PaymentsTable Payments="Voided" OnReceipt="DownloadAsync" />
+        </section>
+    }
+
+    <section class="card billing-list shift-invoices" aria-label="@L["Closing_Invoices"]">
+        <h2>@L["Closing_Invoices"] <span class="count">@_invoices.Count</span></h2>
+        @if (_invoices.Count == 0)
+        {
+            <p class="muted empty-invoices">@L["Closing_NoInvoices"]</p>
+        }
+        else
+        {
+            <p class="card-hint">@L["Closing_InvoicesHint", _invoices.Min(i => i.Ncf)!, _invoices.Max(i => i.Ncf)!, Money.Format(session.InvoiceTotal)]</p>
+            <InvoicesTable Invoices="_invoices" OnPdf="i => DownloadInvoiceAsync(i)" />
+        }
+    </section>
+
     @if (_error is not null)
     {
         <div class="alert alert-error" role="alert">@_error</div>
@@ -156,7 +183,8 @@ else
         </div>
         <div class="form-buttons">
             <button type="button" class="btn" @onclick="PrintAsync">@L["Closing_Print"]</button>
-            @if (session.Status == "Open")
+            <button type="button" class="btn report-pdf" @onclick="() => DownloadReportAsync(session)">@L["Closing_ReportPdf"]</button>
+            @if (session.Status == "Open" && session.CanClose)
             {
                 <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="CloseAsync">@L["Closing_Confirm"]</button>
             }
@@ -166,8 +194,12 @@ else
 
 @code {
     private CashRegisterDto? _register;
+    private CashSessionDto? _session;
     private CashSessionDto? _closed;
-    private List<PaymentDto>? _payments;
+    private List<PaymentDto> _payments = [];
+    private List<InvoiceDto> _invoices = [];
+    private bool _showPayments;
+    private bool _canVoid;
     private string? _counted;
     private string? _notes;
     private bool _busy;
@@ -178,8 +210,15 @@ else
 
     [SupplyParameterFromQuery(Name = "sede")] public Guid? BranchId { get; set; }
 
-    /// <summary>The open shift, or the one just closed on this page.</summary>
-    private CashSessionDto? Shown => _closed ?? _register?.Session;
+    /// <summary>A given shift (e.g. another cashier's, from the cash register); the user's own when absent.</summary>
+    [SupplyParameterFromQuery(Name = "turno")] public Guid? SessionId { get; set; }
+
+    /// <summary>The shift, or the one just closed on this page.</summary>
+    private CashSessionDto? Shown => _closed ?? _session;
+
+    private List<PaymentDto> Valid => [.. _payments.Where(p => p.Status != "Voided")];
+
+    private List<PaymentDto> Voided => [.. _payments.Where(p => p.Status == "Voided")];
 
     private string CashHref => _register is null ? "caja" : $"caja?sede={_register.BranchId}";
 
@@ -211,32 +250,56 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        var register = await Api.GetCashRegisterAsync(BranchId);
-        if (register.Error is { } error)
+        _canVoid = (await Auth.GetAuthenticationStateAsync()).User.Can(Permissions.PaymentsVoid);
+        var target = SessionId is { } id ? await Api.GetSessionAsync(id) : null;
+        var register = await Api.GetCashRegisterAsync(target?.Value?.BranchId ?? BranchId);
+        if ((target?.Error ?? register.Error) is { } error)
         {
             _loadError = error.IsNetwork ? L["Common_NetworkError"] : L["Common_LoadError"];
             return;
         }
 
         _register = register.Value!;
+        _session = target is null ? _register.Session : target.Value;
+        await LoadDetailsAsync();
     }
 
-    private async Task TogglePaymentsAsync()
+    /// <summary>The shift's payments (newest first) and invoices.</summary>
+    private async Task LoadDetailsAsync()
     {
-        if (_payments is not null)
+        if (Shown is not { } session)
         {
-            _payments = null;
             return;
         }
 
-        var result = await Api.GetSessionPaymentsAsync(Shown!.Id);
-        if (result.Error is { } error)
+        var payments = await Api.GetSessionPaymentsAsync(session.Id);
+        var invoices = await Api.GetSessionInvoicesAsync(session.Id);
+        if ((payments.Error ?? invoices.Error) is { } error)
         {
             _error = BillingErrors.Text(L, error);
             return;
         }
 
-        _payments = [.. result.Value!.AsEnumerable().Reverse()];
+        _payments = [.. payments.Value!.AsEnumerable().Reverse()];
+        _invoices = invoices.Value!;
+    }
+
+    private async Task<string?> VoidAsync(PaymentDto payment, string reason)
+    {
+        var result = await Api.VoidPaymentAsync(payment.Id, new VoidRequest { Reason = reason });
+        if (result.Error is { } error)
+        {
+            return BillingErrors.Text(L, error);
+        }
+
+        if (await Api.GetSessionAsync(Shown!.Id) is { Value: { } refreshed })
+        {
+            _session = refreshed;
+        }
+
+        await LoadDetailsAsync();
+        StateHasChanged();
+        return null;
     }
 
     private async Task CloseAsync()
@@ -273,6 +336,22 @@ else
     }
 
     private async Task PrintAsync() => await JS.InvokeVoidAsync("print");
+
+    private async Task DownloadInvoiceAsync(InvoiceDto invoice)
+    {
+        if (await InvoiceFiles.DownloadAsync(Api, JS, invoice.Id, invoice.Ncf) is { } error)
+        {
+            _error = BillingErrors.Text(L, error);
+        }
+    }
+
+    private async Task DownloadReportAsync(CashSessionDto session)
+    {
+        if (await InvoiceFiles.DownloadReportAsync(Api, JS, session) is { } error)
+        {
+            _error = BillingErrors.Text(L, error);
+        }
+    }
 
     private async Task DownloadAsync(PaymentDto payment)
     {

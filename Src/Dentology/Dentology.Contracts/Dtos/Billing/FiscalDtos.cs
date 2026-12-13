@@ -12,6 +12,16 @@ public static class FiscalReceiptTypeNames
 
     public static readonly IReadOnlyList<string> All = [Consumo, CreditoFiscal, RegimenEspecial, Gubernamental];
 
+    /// <summary>"B01", "B02", "B14", "B15"; empty for an unknown type.</summary>
+    public static string Prefix(string type) => type switch
+    {
+        CreditoFiscal => "B01",
+        Consumo => "B02",
+        RegimenEspecial => "B14",
+        Gubernamental => "B15",
+        _ => string.Empty,
+    };
+
     /// <summary>Every type but Consumo names the customer's RNC or cédula.</summary>
     public static bool NeedsTaxId(string type) => type != Consumo;
 }

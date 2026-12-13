@@ -39,6 +39,32 @@ internal sealed class FakeBillingApi : IBillingApi
 
     public List<Guid?> RegisterRequests { get; } = [];
 
+    /// <summary>Other cashiers' open shifts at the branch.</summary>
+    public List<CashSessionDto> OtherOpen { get; } = [];
+
+    /// <summary>Shifts by id, for the closing page's <c>?turno=</c>.</summary>
+    public Dictionary<Guid, CashSessionDto> Sessions { get; } = [];
+
+    public List<InvoiceDto> SessionInvoices { get; } = [];
+
+    public List<ReceiptTypeOptionDto> ReceiptTypes { get; } =
+    [
+        new(FiscalReceiptTypeNames.Consumo, "B02", true, false),
+        new(FiscalReceiptTypeNames.CreditoFiscal, "B01", true, true),
+        new(FiscalReceiptTypeNames.RegimenEspecial, "B14", false, true),
+        new(FiscalReceiptTypeNames.Gubernamental, "B15", false, true),
+    ];
+
+    public List<(Guid Id, string Reason)> PaymentVoids { get; } = [];
+
+    public List<(Guid Id, string Reason)> InvoiceVoids { get; } = [];
+
+    public List<IssueInvoiceRequest> Issued { get; } = [];
+
+    public List<Guid> InvoicePdfRequests { get; } = [];
+
+    public List<Guid> ReportRequests { get; } = [];
+
     /// <summary>Answer for the next record, open or close, when set.</summary>
     public ApiError? Error { get; set; }
 
@@ -58,8 +84,15 @@ internal sealed class FakeBillingApi : IBillingApi
         return new(
             Guid.NewGuid(), BranchId, "Piantini", "Open", Now.Date.AddHours(7.75), "Laura Peña", openingFloat,
             byMethod.Sum(m => m.Count), byMethod.Sum(m => m.Amount), byMethod, cash, openingFloat + cash,
-            null, null, null, null, null);
+            null, null, null, null, null)
+        {
+            CanClose = true,
+        };
     }
+
+    public static InvoiceDto Invoice(string ncf, decimal total, string status = "Issued", string type = FiscalReceiptTypeNames.Consumo) => new(
+        Guid.NewGuid(), ncf, type, PatientId, "Camila Vargas", "HC-0001", "Camila Vargas", null, Now, "Laura Peña", new DateOnly(2027, 12, 31),
+        null, null, [], total, status, status == "Voided" ? Now : null, status == "Voided" ? "Ana Admin" : null, status == "Voided" ? "Error" : null);
 
     public static PaymentDto Payment(string number, decimal amount, string method, string? reference = null) => new(
         Guid.NewGuid(), number, PatientId, "Camila Vargas", "HC-0001", amount, method, reference, null, Now, "Laura Peña",
@@ -93,6 +126,17 @@ internal sealed class FakeBillingApi : IBillingApi
         })];
         Account = Account with { Charges = charges, Balance = charges.Sum(c => c.Balance) };
         var payment = Payment($"RC-{Payments.Count + 1:000000}", request.Amount, request.Method, request.Reference) with { BalanceAfter = Account.Balance };
+        if (request.Invoice is not null)
+        {
+            var invoice = Invoice($"B02{Account.Invoices.Count + 1:00000000}", request.ChargeIds.Sum(id => Account.Charges.Single(c => c.Id == id).Amount));
+            Account = Account with
+            {
+                Charges = [.. Account.Charges.Select(c => request.ChargeIds.Contains(c.Id) ? c with { InvoiceId = invoice.Id, InvoiceNcf = invoice.Ncf } : c)],
+                Invoices = [invoice, .. Account.Invoices],
+            };
+            payment = payment with { InvoiceId = invoice.Id, InvoiceNcf = invoice.Ncf };
+        }
+
         Payments.Add(payment);
         return Ok(payment);
     }
@@ -106,7 +150,7 @@ internal sealed class FakeBillingApi : IBillingApi
     public Task<ApiResult<CashRegisterDto>> GetCashRegisterAsync(Guid? branchId = null, CancellationToken cancellationToken = default)
     {
         RegisterRequests.Add(branchId);
-        return Ok(new CashRegisterDto(BranchId, [new BranchOptionDto(BranchId, "Piantini")], Now, Session, LastClosed));
+        return Ok(new CashRegisterDto(BranchId, [new BranchOptionDto(BranchId, "Piantini")], Now, Session, LastClosed) { OtherOpen = [.. OtherOpen] });
     }
 
     public Task<ApiResult<CashSessionDto>> OpenSessionAsync(OpenCashSessionRequest request, CancellationToken cancellationToken = default)
@@ -145,6 +189,76 @@ internal sealed class FakeBillingApi : IBillingApi
 
     public Task<ApiResult<List<PaymentDto>>> GetSessionPaymentsAsync(Guid sessionId, CancellationToken cancellationToken = default)
         => Ok(Payments.ToList());
+
+    public Task<ApiResult<CashSessionDto>> GetSessionAsync(Guid sessionId, CancellationToken cancellationToken = default)
+        => Sessions.TryGetValue(sessionId, out var session) ? Ok(session)
+            : Session?.Id == sessionId ? Ok(Session)
+            : Fail<CashSessionDto>(Problem(HttpStatusCode.NotFound, "not_found"));
+
+    public Task<ApiResult<List<InvoiceDto>>> GetSessionInvoicesAsync(Guid sessionId, CancellationToken cancellationToken = default)
+        => Ok(SessionInvoices.ToList());
+
+    public Task<ApiResult<byte[]>> GetSessionReportAsync(Guid sessionId, CancellationToken cancellationToken = default)
+    {
+        ReportRequests.Add(sessionId);
+        return Ok("%PDF-1.4"u8.ToArray());
+    }
+
+    public Task<ApiResult<PaymentDto>> VoidPaymentAsync(Guid paymentId, VoidRequest request, CancellationToken cancellationToken = default)
+    {
+        PaymentVoids.Add((paymentId, request.Reason));
+        if (TakeError() is { } error)
+        {
+            return Fail<PaymentDto>(error);
+        }
+
+        var index = Payments.FindIndex(p => p.Id == paymentId);
+        Payments[index] = Payments[index] with { Status = "Voided", VoidReason = request.Reason, VoidedBy = "Ana Admin" };
+        return Ok(Payments[index]);
+    }
+
+    public Task<ApiResult<List<ReceiptTypeOptionDto>>> GetReceiptTypesAsync(CancellationToken cancellationToken = default)
+        => Ok(ReceiptTypes.ToList());
+
+    public Task<ApiResult<InvoiceDto>> IssueInvoiceAsync(IssueInvoiceRequest request, CancellationToken cancellationToken = default)
+    {
+        Issued.Add(request);
+        if (TakeError() is { } error)
+        {
+            return Fail<InvoiceDto>(error);
+        }
+
+        var invoice = Invoice($"B02{Account.Invoices.Count + 1:00000000}", request.ChargeIds.Sum(id => Account.Charges.Single(c => c.Id == id).Amount));
+        Account = Account with
+        {
+            Charges = [.. Account.Charges.Select(c => request.ChargeIds.Contains(c.Id) ? c with { InvoiceId = invoice.Id, InvoiceNcf = invoice.Ncf } : c)],
+            Invoices = [invoice, .. Account.Invoices],
+        };
+        return Ok(invoice);
+    }
+
+    public Task<ApiResult<byte[]>> GetInvoicePdfAsync(Guid invoiceId, CancellationToken cancellationToken = default)
+    {
+        InvoicePdfRequests.Add(invoiceId);
+        return Ok("%PDF-1.4"u8.ToArray());
+    }
+
+    public Task<ApiResult<InvoiceDto>> VoidInvoiceAsync(Guid invoiceId, VoidRequest request, CancellationToken cancellationToken = default)
+    {
+        InvoiceVoids.Add((invoiceId, request.Reason));
+        if (TakeError() is { } error)
+        {
+            return Fail<InvoiceDto>(error);
+        }
+
+        var voided = Account.Invoices.Single(i => i.Id == invoiceId) with { Status = "Voided", VoidReason = request.Reason, VoidedBy = "Ana Admin" };
+        Account = Account with
+        {
+            Invoices = [.. Account.Invoices.Select(i => i.Id == invoiceId ? voided : i)],
+            Charges = [.. Account.Charges.Select(c => c.InvoiceId == invoiceId ? c with { InvoiceId = null, InvoiceNcf = null } : c)],
+        };
+        return Ok(voided);
+    }
 
     private ApiError? TakeError()
     {

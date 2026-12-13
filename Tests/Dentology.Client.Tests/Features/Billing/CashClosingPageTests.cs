@@ -114,7 +114,7 @@ public class CashClosingPageTests : SpanishTestContext
 
         var cut = Render<CashClosingPage>();
 
-        Assert.Contains("No hay un turno de caja abierto", cut.Markup, StringComparison.Ordinal);
+        Assert.Contains("No tienes un turno de caja abierto", cut.Markup, StringComparison.Ordinal);
         Assert.Empty(cut.FindAll(".kpi"));
     }
 }

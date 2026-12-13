@@ -1,0 +1,41 @@
+@* Asks the reason of a void (required) and confirms it. The caller does the void and returns its error, if any. *@
+@inject IStringLocalizer<SharedResource> L
+
+<form class="void-form" @onsubmit="SubmitAsync" novalidate>
+    <p class="void-warning">@Warning</p>
+    <FormField Label="@L["Void_Reason"]" Required Error="@_error" Wide>
+        <textarea maxlength="300" placeholder="@L["Void_ReasonPlaceholder"]" @bind="_reason" @bind:event="oninput"></textarea>
+    </FormField>
+    <div class="form-buttons">
+        <button type="button" class="btn" @onclick="OnCancel">@L["Common_Cancel"]</button>
+        <button type="submit" class="btn btn-danger" disabled="@_busy">@L["Void_Confirm"]</button>
+    </div>
+</form>
+
+@code {
+    private string _reason = string.Empty;
+    private string? _error;
+    private bool _busy;
+
+    [Parameter, EditorRequired] public string Warning { get; set; } = string.Empty;
+
+    /// <summary>Voids with the trimmed reason; returns the error text, or null when done.</summary>
+    [Parameter, EditorRequired] public Func<string, Task<string?>> OnVoid { get; set; } = _ => Task.FromResult<string?>(null);
+
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private async Task SubmitAsync()
+    {
+        _error = null;
+        var reason = _reason.Trim();
+        if (reason.Length == 0)
+        {
+            _error = L["BillingError_void_reason_required"];
+            return;
+        }
+
+        _busy = true;
+        _error = await OnVoid(reason);
+        _busy = false;
+    }
+}

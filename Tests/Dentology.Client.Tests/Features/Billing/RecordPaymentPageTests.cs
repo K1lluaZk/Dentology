@@ -141,7 +141,7 @@ public class RecordPaymentPageTests : SpanishTestContext
 
         var cut = RenderPage();
 
-        Assert.Contains("No hay un turno de caja abierto", cut.Find(".alert-error").TextContent, StringComparison.Ordinal);
+        Assert.Contains("No tienes un turno de caja abierto", cut.Find(".alert-error").TextContent, StringComparison.Ordinal);
         Assert.True(cut.FindAll("button.btn-primary").Single(b => b.TextContent.Trim() == "Registrar pago").HasAttribute("disabled"));
     }
 

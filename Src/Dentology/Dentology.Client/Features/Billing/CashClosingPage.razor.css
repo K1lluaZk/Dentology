@@ -101,3 +101,19 @@ dd {
 .alert {
     margin-bottom: 16px;
 }
+
+.voided-card,
+.shift-invoices {
+    margin-bottom: 20px;
+}
+
+.empty-invoices {
+    padding: 0 16px 16px;
+}
+
+.not-yours {
+    margin: 0;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--color-bg);
+}
