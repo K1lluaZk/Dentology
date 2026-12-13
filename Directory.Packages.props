@@ -15,6 +15,8 @@
   <ItemGroup Label="Documents">
     <!-- PDF receipts (Sprint 7). Community license: free below USD 1M annual revenue; see docs/decisions.md. -->
     <PackageVersion Include="QuestPDF" Version="2026.9.2" />
+    <!-- Patient import from Excel (Sprint 8): read-only .xlsx/.xls reader, MIT, no dependencies. -->
+    <PackageVersion Include="ExcelDataReader" Version="3.9.0" />
   </ItemGroup>
 
   <ItemGroup Label="Persistence">

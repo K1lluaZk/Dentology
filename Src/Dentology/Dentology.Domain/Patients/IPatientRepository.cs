@@ -14,6 +14,9 @@ public sealed record PatientSearch(
     int PageSize,
     bool WithMedicalAlerts = false);
 
+/// <summary>What identifies an existing patient when importing: cédula, or name and phone.</summary>
+public sealed record PatientKey(int RecordNumber, string? NationalId, string SearchName, string? Phone);
+
 public interface IPatientRepository : IRepository<Patient>
 {
     /// <summary>The patient with its insurances (and their providers).</summary>
@@ -27,6 +30,9 @@ public interface IPatientRepository : IRepository<Patient>
 
     /// <summary>The clinic's patients with these ids (unknown ids are left out).</summary>
     Task<IReadOnlyList<Patient>> GetManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
+
+    /// <summary>The keys of every patient of the clinic, deactivated ones included (patient import).</summary>
+    Task<IReadOnlyList<PatientKey>> GetKeysAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Next clinical record number of the current clinic.</summary>
     Task<int> NextRecordNumberAsync(CancellationToken cancellationToken = default);

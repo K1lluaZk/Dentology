@@ -19,6 +19,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<IBranchService, BranchService>();
         services.AddScoped<IClinicService, ClinicService>();
         services.AddScoped<IPatientService, PatientService>();
+        services.AddScoped<IPatientImportService, PatientImportService>();
         services.AddScoped<IMedicalRecordService, MedicalRecordService>();
         services.AddScoped<IInsuranceProviderService, InsuranceProviderService>();
         services.AddScoped<ISchedulingLookup, SchedulingLookup>();

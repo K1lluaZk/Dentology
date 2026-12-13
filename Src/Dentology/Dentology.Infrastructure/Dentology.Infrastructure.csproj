@@ -9,6 +9,7 @@
     <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <!-- PDF receipts. -->
     <PackageReference Include="QuestPDF" />
+    <PackageReference Include="ExcelDataReader" />
   </ItemGroup>
 
   <ItemGroup>

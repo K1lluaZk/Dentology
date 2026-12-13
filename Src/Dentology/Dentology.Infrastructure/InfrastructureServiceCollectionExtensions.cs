@@ -3,6 +3,7 @@ using Dentology.Domain.Clinical;
 using Dentology.Domain.Patients;
 using Dentology.Domain.Repository;
 using Dentology.Domain.Scheduling;
+using Dentology.Infrastructure.Import;
 using Dentology.Infrastructure.Pdf;
 using Dentology.Infrastructure.Repositories;
 using Dentology.Infrastructure.Security;
@@ -24,6 +25,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IClinicalRepository, ClinicalRepository>();
         services.AddScoped<IBillingRepository, BillingRepository>();
         services.AddSingleton<IReceiptRenderer, ReceiptRenderer>();
+        services.AddSingleton<ITabularFileReader, TabularFileReader>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
