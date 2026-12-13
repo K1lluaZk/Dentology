@@ -80,6 +80,7 @@ public class CashClosingPageTests : SpanishTestContext
         Assert.Contains("Explica la diferencia", cut.Find(".form-error").TextContent, StringComparison.Ordinal);
 
         cut.InvokeAsync(() => cut.Find(".count-card textarea").Input("Cambio entregado de más"));
+        Assert.Empty(cut.FindAll(".count-card .form-error"));
         Confirm(cut);
 
         Assert.Equal("Cambio entregado de más", Assert.Single(_api.Closed).Request.Notes);
