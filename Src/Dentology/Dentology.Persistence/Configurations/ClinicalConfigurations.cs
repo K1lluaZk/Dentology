@@ -2,6 +2,7 @@ using Dentology.Domain.Clinical;
 using Dentology.Domain.Identity;
 using Dentology.Domain.Patients;
 using Dentology.Domain.Scheduling;
+using Dentology.Domain.Treatment;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -75,6 +76,8 @@ internal sealed class ClinicalNoteConfiguration : IEntityTypeConfiguration<Clini
             line.Property(p => p.UnitPrice).HasPrecision(12, 2);
             line.Ignore(p => p.Amount);
             line.HasOne<Procedure>().WithMany().HasForeignKey(p => p.ProcedureId).OnDelete(DeleteBehavior.Restrict);
+            line.HasOne<TreatmentPlan>().WithMany().HasForeignKey(p => p.PlanId).OnDelete(DeleteBehavior.Restrict);
+            line.HasIndex(p => p.PlanItemId);
         });
         builder.Navigation(n => n.Procedures).HasField("_procedures");
 

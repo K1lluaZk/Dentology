@@ -5,7 +5,8 @@ namespace Dentology.Domain.Treatment;
 
 /// <summary>
 /// Draft while the dentist builds it; the patient then approves all of it, part of it, or none (rejected).
-/// Any open plan can be cancelled. Rejected and cancelled plans are final.
+/// An approved plan is completed once every approved item is done. Any open plan can be cancelled.
+/// Rejected, completed and cancelled plans are final.
 /// </summary>
 public enum TreatmentPlanStatus
 {
@@ -14,14 +15,16 @@ public enum TreatmentPlanStatus
     PartiallyApproved,
     Rejected,
     Cancelled,
+    Completed,
 }
 
-/// <summary>Proposed in the draft; approved or declined when the patient decides.</summary>
+/// <summary>Proposed in the draft; approved or declined when the patient decides; done when a closed note did it.</summary>
 public enum PlanItemStatus
 {
     Proposed,
     Approved,
     Declined,
+    Done,
 }
 
 /// <summary>A named group of items done in order (e.g. "Urgencia", "Restauradora").</summary>
@@ -105,9 +108,25 @@ public sealed class TreatmentPlanItem
 
     public PlanItemStatus Status { get; private set; }
 
+    /// <summary>UTC time the note that did the item was closed.</summary>
+    public DateTime? DoneAt { get; private set; }
+
+    /// <summary>The appointment whose clinical note did the item.</summary>
+    public Guid? DoneInAppointmentId { get; private set; }
+
     public decimal Amount => UnitPrice * Quantity;
 
+    /// <summary>Approved or done: what the patient accepted.</summary>
+    public bool IsAccepted => Status is PlanItemStatus.Approved or PlanItemStatus.Done;
+
     internal void PlaceAt(int position) => Position = position;
+
+    internal void MarkDone(Guid appointmentId, DateTime utcNow)
+    {
+        Status = PlanItemStatus.Done;
+        DoneAt = utcNow;
+        DoneInAppointmentId = appointmentId;
+    }
 
     internal void Decide(bool approved) => Status = approved ? PlanItemStatus.Approved : PlanItemStatus.Declined;
 }
@@ -176,13 +195,32 @@ public sealed class TreatmentPlan : BaseEntity, IAuditedEntity
 
     public DateTime? CancelledAt { get; private set; }
 
+    /// <summary>UTC time the last approved item was done.</summary>
+    public DateTime? CompletedAt { get; private set; }
+
     public bool IsDraft => Status == TreatmentPlanStatus.Draft;
 
     public bool IsOpen => Status is TreatmentPlanStatus.Draft or TreatmentPlanStatus.Approved or TreatmentPlanStatus.PartiallyApproved;
 
     public decimal Total => _items.Sum(i => i.Amount);
 
-    public decimal ApprovedTotal => _items.Where(i => i.Status == PlanItemStatus.Approved).Sum(i => i.Amount);
+    public decimal ApprovedTotal => _items.Where(i => i.IsAccepted).Sum(i => i.Amount);
+
+    /// <summary>Approved by the patient and with work still to do: its pending items can be done in a visit.</summary>
+    public bool IsActive => Status is TreatmentPlanStatus.Approved or TreatmentPlanStatus.PartiallyApproved;
+
+    /// <summary>Items the patient accepted (approved or already done).</summary>
+    public int AcceptedCount => _items.Count(i => i.IsAccepted);
+
+    public int DoneCount => _items.Count(i => i.Status == PlanItemStatus.Done);
+
+    public decimal DoneTotal => _items.Where(i => i.Status == PlanItemStatus.Done).Sum(i => i.Amount);
+
+    /// <summary>
+    /// Done items over accepted items, as a whole percentage rounded down (100 only when everything is done).
+    /// 0 for a plan nobody accepted.
+    /// </summary>
+    public int Progress => AcceptedCount == 0 ? 0 : DoneCount * 100 / AcceptedCount;
 
     public static string FormatNumber(int number) => $"PT-{number:00000}";
 
@@ -284,6 +322,44 @@ public sealed class TreatmentPlan : BaseEntity, IAuditedEntity
         Status = TreatmentPlanStatus.Cancelled;
         CancelledAt = utcNow;
         DecisionNote = clean;
+        Version++;
+    }
+
+    /// <summary>
+    /// Marks approved items as done in the appointment whose note was closed, and completes the plan when no
+    /// approved item is left. Only an active plan's approved items can be done.
+    /// </summary>
+    public void CompleteItems(IReadOnlyCollection<Guid> itemIds, Guid appointmentId, DateTime utcNow)
+    {
+        ArgumentNullException.ThrowIfNull(itemIds);
+        if (!IsActive)
+        {
+            throw new InvalidOperationException($"A {Status} plan has no items to do.");
+        }
+
+        CheckUtc(utcNow);
+        if (itemIds.Count == 0 || appointmentId == Guid.Empty)
+        {
+            throw new ArgumentException("Name the items done and the appointment.", nameof(itemIds));
+        }
+
+        var items = itemIds.Distinct().Select(id => _items.FirstOrDefault(i => i.Id == id)).ToList();
+        if (items.Any(i => i is not { Status: PlanItemStatus.Approved }))
+        {
+            throw new InvalidOperationException("Only approved items that are not done yet can be done.");
+        }
+
+        foreach (var item in items)
+        {
+            item!.MarkDone(appointmentId, utcNow);
+        }
+
+        if (_items.All(i => i.Status != PlanItemStatus.Approved))
+        {
+            Status = TreatmentPlanStatus.Completed;
+            CompletedAt = utcNow;
+        }
+
         Version++;
     }
 

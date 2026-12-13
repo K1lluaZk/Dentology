@@ -1397,6 +1397,9 @@ namespace Dentology.Persistence.Migrations
                     b.Property<Guid>("ClinicId")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
@@ -1609,6 +1612,15 @@ namespace Dentology.Persistence.Migrations
                                 .HasMaxLength(120)
                                 .HasColumnType("TEXT");
 
+                            b1.Property<Guid?>("PlanId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid?>("PlanItemId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int?>("PlanNumber")
+                                .HasColumnType("INTEGER");
+
                             b1.Property<Guid>("ProcedureId")
                                 .HasColumnType("TEXT");
 
@@ -1629,12 +1641,21 @@ namespace Dentology.Persistence.Migrations
 
                             b1.HasIndex("ClinicalNoteId");
 
+                            b1.HasIndex("PlanId");
+
+                            b1.HasIndex("PlanItemId");
+
                             b1.HasIndex("ProcedureId");
 
                             b1.ToTable("ClinicalNoteProcedures", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("ClinicalNoteId");
+
+                            b1.HasOne("Dentology.Domain.Treatment.TreatmentPlan", null)
+                                .WithMany()
+                                .HasForeignKey("PlanId")
+                                .OnDelete(DeleteBehavior.Restrict);
 
                             b1.HasOne("Dentology.Domain.Clinical.Procedure", null)
                                 .WithMany()
@@ -1974,6 +1995,12 @@ namespace Dentology.Persistence.Migrations
                                 .HasMaxLength(20)
                                 .HasColumnType("TEXT");
 
+                            b1.Property<DateTime?>("DoneAt")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid?>("DoneInAppointmentId")
+                                .HasColumnType("TEXT");
+
                             b1.Property<string>("Name")
                                 .IsRequired()
                                 .HasMaxLength(120)
@@ -2015,11 +2042,18 @@ namespace Dentology.Persistence.Migrations
 
                             b1.HasKey("Id");
 
+                            b1.HasIndex("DoneInAppointmentId");
+
                             b1.HasIndex("ProcedureId");
 
                             b1.HasIndex("TreatmentPlanId");
 
                             b1.ToTable("TreatmentPlanItems", (string)null);
+
+                            b1.HasOne("Dentology.Domain.Scheduling.Appointment", null)
+                                .WithMany()
+                                .HasForeignKey("DoneInAppointmentId")
+                                .OnDelete(DeleteBehavior.Restrict);
 
                             b1.HasOne("Dentology.Domain.Clinical.Procedure", null)
                                 .WithMany()

@@ -7,6 +7,7 @@ using Dentology.Domain.Core;
 using Dentology.Domain.Patients;
 using Dentology.Domain.Repository;
 using Dentology.Domain.Scheduling;
+using Dentology.Domain.Treatment;
 using Dentology.Infrastructure.Exceptions;
 
 namespace Dentology.Application.Clinical;
@@ -21,7 +22,8 @@ public interface IClinicalNoteService
 
     /// <summary>
     /// Closes the note: it is frozen, its procedures become charges and the appointment goes to PendingPayment
-    /// (straight on to Completed when the note is "no charge": there is nothing to collect).
+    /// (straight on to Completed when the note is "no charge": there is nothing to collect). Plan items done in the
+    /// visit are marked done, which recalculates their plans' progress.
     /// </summary>
     Task<ClinicalNoteDto> CloseAsync(Guid appointmentId, CloseClinicalNoteRequest request, CancellationToken cancellationToken = default);
 
@@ -37,6 +39,7 @@ public interface IClinicalNoteService
 /// </summary>
 public sealed class ClinicalNoteService(
     IClinicalRepository clinical,
+    ITreatmentPlanRepository plans,
     IBillingRepository billing,
     ISchedulingRepository scheduling,
     IPatientRepository patients,
@@ -71,7 +74,7 @@ public sealed class ClinicalNoteService(
             throw new BusinessRuleException(ClinicalErrorCodes.NoChargeWithProcedures, "A no-charge note has no procedures.");
         }
 
-        var lines = await LinesAsync(request.Procedures, appointment.BranchId, cancellationToken).ConfigureAwait(false);
+        var lines = await LinesAsync(request.Procedures, appointment, cancellationToken).ConfigureAwait(false);
         if (note is null)
         {
             note = ClinicalNote.Start(appointment);
@@ -101,8 +104,14 @@ public sealed class ClinicalNoteService(
             throw new BusinessRuleException(ClinicalErrorCodes.ProceduresRequired, "Add at least one procedure or mark \"no charge\".");
         }
 
+        var done = await PlanItemsDoneAsync(note, appointment, cancellationToken).ConfigureAwait(false);
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var history = note.Close(appointment, currentUser.RequireUserId(), now);
+        foreach (var (plan, itemIds) in done)
+        {
+            plan.CompleteItems(itemIds, appointment.Id, now);
+        }
+
         await scheduling.AddStatusHistoryAsync(history, cancellationToken).ConfigureAwait(false);
         await billing.AddChargesAsync(Charge.ForClosedNote(note, appointment), cancellationToken).ConfigureAwait(false);
         if (note.NoCharge)
@@ -174,19 +183,90 @@ public sealed class ClinicalNoteService(
         }
     }
 
-    private async Task<IReadOnlyList<NoteProcedure>> LinesAsync(List<NoteProcedureRequest> requests, Guid branchId, CancellationToken cancellationToken)
+    /// <summary>
+    /// The note's lines in the order given: catalog lines priced at the appointment's branch, and plan lines copied
+    /// from a pending item of one of the patient's approved plans (at the approved price).
+    /// </summary>
+    private async Task<IReadOnlyList<NoteProcedure>> LinesAsync(List<NoteProcedureRequest> requests, Appointment appointment, CancellationToken cancellationToken)
     {
         if (requests.Count > ClinicalNote.MaxProcedures)
         {
             throw new BusinessRuleException(ClinicalErrorCodes.InvalidProcedure, $"A note has at most {ClinicalNote.MaxProcedures} procedures.");
         }
 
-        return await ProcedureLines.BuildAsync(
+        var catalog = requests.Where(r => r.PlanItemId is null).ToList();
+        var catalogLines = await ProcedureLines.BuildAsync(
             clinical,
-            [.. requests.Select(r => new ProcedureLines.Request(r.ProcedureId, r.Tooth, r.Surfaces, r.Quantity))],
-            branchId,
+            [.. catalog.Select(r => new ProcedureLines.Request(r.ProcedureId, r.Tooth, r.Surfaces, r.Quantity))],
+            appointment.BranchId,
             cancellationToken).ConfigureAwait(false);
+
+        var planItemIds = requests.Where(r => r.PlanItemId is not null).Select(r => r.PlanItemId!.Value).ToList();
+        if (planItemIds.Count != planItemIds.Distinct().Count())
+        {
+            throw new BusinessRuleException(ClinicalErrorCodes.InvalidPlanItem, "A plan item is done once per note.");
+        }
+
+        var active = planItemIds.Count == 0
+            ? []
+            : await ActivePlansAsync(appointment.PatientId, cancellationToken).ConfigureAwait(false);
+        var lines = new List<NoteProcedure>(requests.Count);
+        var nextCatalogLine = 0;
+        foreach (var request in requests)
+        {
+            if (request.PlanItemId is not { } itemId)
+            {
+                lines.Add(catalogLines[nextCatalogLine++]);
+                continue;
+            }
+
+            var plan = PendingPlanOf(active, itemId)
+                ?? throw new BusinessRuleException(ClinicalErrorCodes.InvalidPlanItem, "The item is not pending in an approved plan of this patient.");
+            lines.Add(NoteProcedure.FromPlanItem(plan, itemId));
+        }
+
+        return lines;
     }
+
+    /// <summary>The plans whose items the note does, checked again on closing (a plan may change meanwhile).</summary>
+    private async Task<List<(TreatmentPlan Plan, List<Guid> ItemIds)>> PlanItemsDoneAsync(
+        ClinicalNote note,
+        Appointment appointment,
+        CancellationToken cancellationToken)
+    {
+        var itemIds = note.Procedures.Where(p => p.PlanItemId is not null).Select(p => p.PlanItemId!.Value).ToList();
+        if (itemIds.Count == 0)
+        {
+            return [];
+        }
+
+        var active = await ActivePlansAsync(appointment.PatientId, cancellationToken).ConfigureAwait(false);
+        var done = new List<(TreatmentPlan Plan, List<Guid> ItemIds)>();
+        foreach (var itemId in itemIds)
+        {
+            var plan = PendingPlanOf(active, itemId)
+                ?? throw new ConflictException(
+                    ClinicalErrorCodes.PlanItemUnavailable,
+                    "A plan item of the note was done in another visit or its plan was cancelled: remove it and add the procedure again.");
+            var entry = done.FindIndex(d => d.Plan.Id == plan.Id);
+            if (entry < 0)
+            {
+                done.Add((plan, [itemId]));
+            }
+            else
+            {
+                done[entry].ItemIds.Add(itemId);
+            }
+        }
+
+        return done;
+    }
+
+    private async Task<List<TreatmentPlan>> ActivePlansAsync(Guid patientId, CancellationToken cancellationToken)
+        => [.. (await plans.GetByPatientAsync(patientId, cancellationToken).ConfigureAwait(false)).Where(p => p.IsActive)];
+
+    private static TreatmentPlan? PendingPlanOf(List<TreatmentPlan> active, Guid itemId)
+        => active.FirstOrDefault(p => p.Items.Any(i => i.Id == itemId && i.Status == PlanItemStatus.Approved));
 
     private async Task<ClinicalNoteDto> ToDtoAsync(ClinicalNote? note, Appointment appointment, CancellationToken cancellationToken)
     {

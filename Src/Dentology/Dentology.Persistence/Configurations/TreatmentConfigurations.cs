@@ -1,6 +1,7 @@
 using Dentology.Domain.Clinical;
 using Dentology.Domain.Identity;
 using Dentology.Domain.Patients;
+using Dentology.Domain.Scheduling;
 using Dentology.Domain.Treatment;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -48,6 +49,8 @@ internal sealed class TreatmentPlanConfiguration : IEntityTypeConfiguration<Trea
             item.Property(i => i.Status).HasConversion<string>().HasMaxLength(16);
             item.Ignore(i => i.Amount);
             item.HasOne<Procedure>().WithMany().HasForeignKey(i => i.ProcedureId).OnDelete(DeleteBehavior.Restrict);
+            item.HasOne<Appointment>().WithMany().HasForeignKey(i => i.DoneInAppointmentId).OnDelete(DeleteBehavior.Restrict);
+            item.Ignore(i => i.IsAccepted);
         });
         builder.Navigation(p => p.Items).HasField("_items");
     }

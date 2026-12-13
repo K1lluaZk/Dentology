@@ -4,6 +4,7 @@ using Dentology.Contracts.Dtos.Clinical;
 using Dentology.Domain.Billing;
 using Dentology.Domain.Clinical;
 using Dentology.Domain.Scheduling;
+using Dentology.Domain.Treatment;
 using Dentology.Infrastructure.Exceptions;
 using Moq;
 
@@ -15,6 +16,8 @@ public class ClinicalNoteServiceTests
     private readonly SchedulingFixture _clinic = new();
     private readonly Mock<IClinicalRepository> _clinical = new();
     private readonly Mock<IBillingRepository> _billing = new();
+    private readonly Mock<ITreatmentPlanRepository> _plans = new();
+    private readonly List<TreatmentPlan> _planList = [];
     private readonly List<Charge> _charges = [];
     private readonly List<ClinicalNote> _notes = [];
     private readonly List<ClinicalNoteAddendum> _addenda = [];
@@ -39,6 +42,8 @@ public class ClinicalNoteServiceTests
         _billing.Setup(b => b.AddChargesAsync(It.IsAny<IEnumerable<Charge>>(), It.IsAny<CancellationToken>()))
             .Callback<IEnumerable<Charge>, CancellationToken>((charges, _) => _charges.AddRange(charges));
         _clinic.Branches.Setup(b => b.GetByIdAsync(_clinic.Branch.Id, It.IsAny<CancellationToken>())).ReturnsAsync(_clinic.Branch);
+        _plans.Setup(p => p.GetByPatientAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid patientId, CancellationToken _) => [.. _planList.Where(p => p.PatientId == patientId)]);
 
         _appointment = _clinic.Book(_clinic.Camila.Id, _clinic.Dentist, _clinic.Chairs[0], 10, today: true);
         _appointment.CheckIn(SchedulingFixture.TodayUtc(9, 50));
@@ -48,6 +53,7 @@ public class ClinicalNoteServiceTests
 
     private ClinicalNoteService Service() => new(
         _clinical.Object,
+        _plans.Object,
         _billing.Object,
         _clinic.Scheduling.Object,
         _clinic.Patients.Object,
@@ -284,5 +290,121 @@ public class ClinicalNoteServiceTests
         var charge = Assert.Single(_charges);
         Assert.Equal((36, ToothSurfaces.Occlusal | ToothSurfaces.Distal, 3600m), (charge.Tooth, charge.Surfaces, charge.Amount));
         Assert.Equal(3600m, note.Total);
+    }
+
+    /// <summary>An approved plan of Camila: resin 16 MO (approved at 1,800 per surface) and an extraction of 48.</summary>
+    private TreatmentPlan ApprovedPlan(bool approveExtraction = true)
+    {
+        var plan = new TreatmentPlan(_clinic.Camila.Id, 1, _clinic.Dentist.Id);
+        plan.Revise(
+            _clinic.Branch.Id,
+            "Rehabilitación",
+            [new TreatmentPhase(1, null)],
+            [
+                new TreatmentPlanItem(1, new NoteProcedure(_filling, _clinic.Branch.Id, 16, ToothSurfaces.Mesial | ToothSurfaces.Occlusal, 1), null),
+                new TreatmentPlanItem(1, new NoteProcedure(_extraction, _clinic.Branch.Id, 48, ToothSurfaces.None, 1), null),
+            ]);
+        plan.Approve(
+            approveExtraction ? [.. plan.Items.Select(i => i.Id)] : [plan.Items[0].Id],
+            _clinic.Receptionist.Id,
+            null,
+            SchedulingFixture.TodayUtc(9));
+        _planList.Add(plan);
+        return plan;
+    }
+
+    private SaveClinicalNoteRequest PlanDraft(params Guid[] itemIds)
+    {
+        var request = Draft();
+        request.Procedures = [.. itemIds.Select(id => new NoteProcedureRequest { PlanItemId = id })];
+        return request;
+    }
+
+    [Fact]
+    public async Task SaveDraft_APlanItem_CopiesTheItemAtTheApprovedPrice()
+    {
+        var plan = ApprovedPlan();
+        _filling.Update("RES-02", "Resina por superficie", 2200m, isActive: true, ProcedureCategory.Restorative, ChargeUnit.PerSurface);
+
+        var dto = await Service().SaveDraftAsync(_appointment.Id, PlanDraft(plan.Items[0].Id));
+
+        var line = Assert.Single(dto.Procedures);
+        Assert.Equal(("RES-02", 16, "MO", 2, 1800m, 3600m), (line.Code, line.Tooth, line.Surfaces, line.Quantity, line.UnitPrice, line.Amount));
+        Assert.Equal((plan.Items[0].Id, "PT-00001"), (line.PlanItemId, line.PlanNumber));
+        Assert.Equal(PlanItemStatus.Approved, plan.Items[0].Status);
+    }
+
+    [Fact]
+    public async Task SaveDraft_RefusesItemsThatAreNotPendingInAnApprovedPlan()
+    {
+        var plan = ApprovedPlan(approveExtraction: false);
+        var other = new TreatmentPlan(_clinic.Luis.Id, 2, _clinic.Dentist.Id);
+        other.Revise(_clinic.Branch.Id, null, [new TreatmentPhase(1, null)], [new TreatmentPlanItem(1, new NoteProcedure(_resin, _clinic.Branch.Id, 11, ToothSurfaces.None, 1), null)]);
+        other.Approve([other.Items[0].Id], _clinic.Receptionist.Id, null, SchedulingFixture.TodayUtc(9));
+        _planList.Add(other);
+
+        foreach (var itemId in new[] { plan.Items[1].Id, other.Items[0].Id, Guid.NewGuid() })
+        {
+            var error = await Assert.ThrowsAsync<BusinessRuleException>(() => Service().SaveDraftAsync(_appointment.Id, PlanDraft(itemId)));
+            Assert.Equal(ClinicalErrorCodes.InvalidPlanItem, error.Code);
+        }
+
+        var twice = await Assert.ThrowsAsync<BusinessRuleException>(() => Service().SaveDraftAsync(_appointment.Id, PlanDraft(plan.Items[0].Id, plan.Items[0].Id)));
+        Assert.Equal(ClinicalErrorCodes.InvalidPlanItem, twice.Code);
+    }
+
+    [Fact]
+    public async Task SaveDraft_MixesPlanAndCatalogLines_InTheOrderGiven()
+    {
+        var plan = ApprovedPlan();
+        var request = PlanDraft(plan.Items[1].Id);
+        request.Procedures.Insert(0, new NoteProcedureRequest { ProcedureId = _resin.Id, Tooth = 46, Quantity = 1 });
+
+        var dto = await Service().SaveDraftAsync(_appointment.Id, request);
+
+        Assert.Equal(["RES-01", "EXO-01"], dto.Procedures.Select(p => p.Code));
+        Assert.Equal([null, plan.Items[1].Id], dto.Procedures.Select(p => p.PlanItemId));
+    }
+
+    [Fact]
+    public async Task Close_MarksThePlanItemsDone_AndRecalculatesProgress()
+    {
+        var plan = ApprovedPlan();
+        await Service().SaveDraftAsync(_appointment.Id, PlanDraft(plan.Items[0].Id));
+
+        await Service().CloseAsync(_appointment.Id, new CloseClinicalNoteRequest { Version = 1 });
+
+        Assert.Equal((PlanItemStatus.Done, _appointment.Id, SchedulingFixture.TodayUtc(11)), (plan.Items[0].Status, plan.Items[0].DoneInAppointmentId, plan.Items[0].DoneAt));
+        Assert.Equal((1, 2, 50), (plan.DoneCount, plan.AcceptedCount, plan.Progress));
+        Assert.Equal(TreatmentPlanStatus.Approved, plan.Status);
+        var charge = Assert.Single(_charges);
+        Assert.Equal(3600m, charge.Amount);
+    }
+
+    [Fact]
+    public async Task Close_TheLastItem_CompletesThePlan()
+    {
+        var plan = ApprovedPlan(approveExtraction: false);
+        await Service().SaveDraftAsync(_appointment.Id, PlanDraft(plan.Items[0].Id));
+
+        await Service().CloseAsync(_appointment.Id, new CloseClinicalNoteRequest { Version = 1 });
+
+        Assert.Equal((TreatmentPlanStatus.Completed, 100), (plan.Status, plan.Progress));
+        Assert.Equal(SchedulingFixture.TodayUtc(11), plan.CompletedAt);
+    }
+
+    [Fact]
+    public async Task Close_AfterThePlanWasCancelled_Is409_AndNothingCloses()
+    {
+        var plan = ApprovedPlan();
+        await Service().SaveDraftAsync(_appointment.Id, PlanDraft(plan.Items[0].Id));
+        plan.Cancel("Cambió de diagnóstico", SchedulingFixture.TodayUtc(10));
+
+        var error = await Assert.ThrowsAsync<ConflictException>(() => Service().CloseAsync(_appointment.Id, new CloseClinicalNoteRequest { Version = 1 }));
+
+        Assert.Equal(ClinicalErrorCodes.PlanItemUnavailable, error.Code);
+        Assert.False(_notes[0].IsClosed);
+        Assert.Equal(AppointmentStatus.InTreatment, _appointment.Status);
+        Assert.Empty(_charges);
     }
 }

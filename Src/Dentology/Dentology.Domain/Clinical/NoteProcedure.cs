@@ -1,3 +1,5 @@
+using Dentology.Domain.Treatment;
+
 namespace Dentology.Domain.Clinical;
 
 /// <summary>
@@ -60,6 +62,35 @@ public sealed class NoteProcedure
         Quantity = procedure.ChargeUnit == ChargeUnit.PerSurface ? ToothSurfaceCodes.Count(surfaces) : quantity;
     }
 
+    /// <summary>
+    /// The line of an approved plan item done in this visit: an exact copy of the item, at the price the patient
+    /// approved (not today's catalog price).
+    /// </summary>
+    public static NoteProcedure FromPlanItem(TreatmentPlan plan, Guid itemId)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        var item = plan.Items.FirstOrDefault(i => i.Id == itemId)
+            ?? throw new ArgumentException("The item is not in the plan.", nameof(itemId));
+        if (!plan.IsActive || item.Status != PlanItemStatus.Approved)
+        {
+            throw new InvalidOperationException("Only pending items of an approved plan are done in a visit.");
+        }
+
+        return new NoteProcedure
+        {
+            ProcedureId = item.ProcedureId,
+            Code = item.Code,
+            Name = item.Name,
+            Tooth = item.Tooth,
+            Surfaces = item.Surfaces,
+            Quantity = item.Quantity,
+            UnitPrice = item.UnitPrice,
+            PlanId = plan.Id,
+            PlanNumber = plan.Number,
+            PlanItemId = item.Id,
+        };
+    }
+
     private const ToothSurfaces AllSurfaces =
         ToothSurfaces.Mesial | ToothSurfaces.Occlusal | ToothSurfaces.Distal | ToothSurfaces.Vestibular | ToothSurfaces.Lingual;
 
@@ -79,6 +110,14 @@ public sealed class NoteProcedure
     public int Quantity { get; private set; }
 
     public decimal UnitPrice { get; private set; }
+
+    /// <summary>The treatment plan whose item this line does, when it comes from a plan.</summary>
+    public Guid? PlanId { get; private set; }
+
+    /// <summary>The plan's number when the line was added (shown as PT-00001).</summary>
+    public int? PlanNumber { get; private set; }
+
+    public Guid? PlanItemId { get; private set; }
 
     public decimal Amount => UnitPrice * Quantity;
 }
