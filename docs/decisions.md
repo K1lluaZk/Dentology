@@ -312,3 +312,57 @@ Decided while reviewing the first designs. Design canvas: https://claude.ai/arti
   so a new walk-in for that dentist in the remaining minutes is refused (`dentist_busy`). This is Sprint 5's clash
   rule; freeing the slot when the note closes is a possible change.
 - No new library.
+
+## 2026-12-12 — Sprint 7: basic billing (charges, payments, receipt, cash closing)
+
+- **Charges come from the closed clinical note.** Closing the note creates one `Charge` per procedure line in the
+  same commit, with a snapshot of code, name, tooth, quantity, unit price and amount, plus the appointment number and
+  branch. `ChargedAt` is the note's closing time. Charges are never edited or deleted; `PaidAmount` only grows.
+- **Change to Sprint 6:** a note closed as **"Sin cargo"** creates no charges and moves the appointment straight to
+  **Completed** (through PendingPayment, both rows in the status history), so it never waits in the billing queue.
+- **Patient balance** = sum of the unpaid part of their charges (`GET /api/patients/{id}/account`, with charges and
+  payments). The billing queue (`GET /api/billing/pending`) lists every patient who owes something, largest
+  balance first.
+- **Payments** (`POST /api/payments`):
+  - The cashier picks which pending charges the payment covers; the amount may be smaller than their balance
+    (**partial payment**), never larger (400 `amount_exceeds_balance`), and never on a charge that is already
+    paid or belongs to another patient (400 `invalid_charges`).
+  - The amount is spread over the chosen charges **oldest first** (`PaymentAllocations`).
+  - Methods: Efectivo, Tarjeta, Transferencia. Card and transfer need the approval number or reference
+    (400 `reference_required`); cash has none.
+  - Any payment, partial included, moves each PendingPayment appointment it touches to **Completed** (with
+    history and a live update). What is left stays as the patient's balance.
+  - The payment stores the patient's balance right after it (`BalanceAfter`), so the receipt never changes later.
+  - No voids or refunds yet (`payments.void` exists for Admin; the endpoint is Phase 2). No credit or advance
+    payments: a payment always covers existing charges.
+- **Receipt numbers** `RC-000001` are consecutive per clinic, guarded by a unique index (clinic, number).
+- **PDF receipt** (`GET /api/payments/{id}/receipt`): A5, clinic and branch header, patient, the lines paid, method
+  and reference, balance after, who received it. It says it **is not a fiscal receipt (NCF)**; electronic
+  invoicing (DGII e-CF) is a later phase. Text lives in `Infrastructure/Pdf/ReceiptText.resx`.
+- **Cash shift per branch** (`CashSession`):
+  - One open shift per branch (409 `cash_session_already_open`); opened with the counted float
+    (`POST /api/cash-sessions`). Payments need an open shift at the chosen branch (409 `no_open_cash_session`).
+  - **Closing** (`POST /api/cash-sessions/{id}/close`): expected cash = opening float + cash payments of the shift;
+    the cashier types the counted cash; a difference needs a note (400 `closing_note_required`). After closing, no
+    payment can enter that shift. The closing stores expected, counted and difference, and who closed it.
+  - Anyone with `cash.closing` (Admin, Receptionist) may close the shift, not only who opened it.
+- **Who:** billing and the cash register need `payments.record` (Admin, Receptionist); closing needs `cash.closing`
+  (Admin, Receptionist). Dentists and assistants get 403. Another clinic gets 404.
+- **Money on SQLite:** amounts are `decimal(12,2)` in the model; SQLite keeps them as text, so totals are summed in
+  memory, not in SQL. The unpaid-charges filter is covered by an integration test where "500" vs "3500" would
+  compare wrongly as text.
+- **Screens:**
+  - `/caja`: open the shift, the shift's totals, the billing queue with "Cobrar →", the shift's payments with their
+    PDF receipts, and a branch picker for multi-branch clinics.
+  - `/caja/cobrar/{patientId}`: the "Registrar pago" design (charges with checkboxes, amount, method, reference,
+    note, "Imprimir recibo al registrar", summary with the partial-payment hint). Opened from the queue or from the
+    agenda panel ("Registrar pago" on a Por cobrar appointment, which preselects that visit's charges).
+  - `/caja/cierre`: the "Cierre de caja" design (totals by method, cash count with live difference, required note
+    on difference, print summary with the browser's print dialog).
+- **New library: QuestPDF** (receipts now; quotes, prescriptions and consent forms later), as planned in work plan
+  §4.2. Code-first layout, no browser or HTML engine on the server. Set to the Community license in
+  `ReceiptRenderer`. The package is large (~146 MB with native rendering libraries for every platform).
+  **License checked** (QuestPDF `LICENSE.md`, Community License 3.0): free in production, commercial use included,
+  for organisations under **USD 1M annual gross revenue** (consolidated, last fiscal year), self-certified.
+  Public-sector entities and listed companies are excluded. If the clinic goes over the threshold it has 90 days to
+  buy a paid license.

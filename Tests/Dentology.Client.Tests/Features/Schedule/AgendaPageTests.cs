@@ -318,4 +318,20 @@ public class AgendaPageTests : SpanishTestContext
 
         Assert.Equal(links, cut.FindAll($"a.note-link[href='atencion/{camila.Id}']").Count);
     }
+
+    [Theory]
+    [InlineData(Roles.Receptionist, 1)]
+    [InlineData(Roles.Admin, 1)]
+    [InlineData(Roles.Dentist, 0)]
+    public void PanelOfAVisitPendingPayment_LinksToThePayment_ForCashierRoles(string role, int links)
+    {
+        var camila = _api.Agenda.Appointments[0] with { Status = "PendingPayment" };
+        _api.Agenda = _api.Agenda with { Appointments = [camila, .. _api.Agenda.Appointments.Skip(1)] };
+        var cut = RenderAs(role, FakeSchedulingApi.Carlos);
+
+        cut.InvokeAsync(() => cut.FindAll(".slot.appointment").First(e => e.TextContent.Contains("Camila Vargas", StringComparison.Ordinal)).Click());
+
+        var href = $"caja/cobrar/{camila.PatientId}?cita={camila.Id}&sede={FakeSchedulingApi.BranchId}";
+        Assert.Equal(links, cut.FindAll("a.note-link").Count(a => a.GetAttribute("href") == href));
+    }
 }

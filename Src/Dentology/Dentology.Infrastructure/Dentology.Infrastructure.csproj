@@ -7,6 +7,8 @@
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <!-- Pinned above the vulnerable transitive version; see Directory.Packages.props. -->
     <PackageReference Include="Microsoft.Bcl.Cryptography" />
+    <!-- PDF receipts. -->
+    <PackageReference Include="QuestPDF" />
   </ItemGroup>
 
   <ItemGroup>

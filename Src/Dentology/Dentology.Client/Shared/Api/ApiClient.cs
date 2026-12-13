@@ -24,7 +24,19 @@ public abstract class ApiClient(HttpClient http, ISessionService session)
     protected Task<ApiResult<bool>> DeleteAsync(string url, CancellationToken cancellationToken = default)
         => SendAsync<bool>(HttpMethod.Delete, url, null, cancellationToken);
 
-    private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string url, HttpContent? content, CancellationToken cancellationToken)
+    /// <summary>GET of a file (e.g. a PDF): the value is the response body.</summary>
+    protected Task<ApiResult<byte[]>> GetBytesAsync(string url, CancellationToken cancellationToken = default)
+        => SendAsync(HttpMethod.Get, url, null, async (response, ct) => await response.Content.ReadAsByteArrayAsync(ct), cancellationToken);
+
+    private Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string url, HttpContent? content, CancellationToken cancellationToken)
+        => SendAsync(method, url, content, (response, ct) => response.Content.ReadFromJsonAsync<T>(ct), cancellationToken);
+
+    private async Task<ApiResult<T>> SendAsync<T>(
+        HttpMethod method,
+        string url,
+        HttpContent? content,
+        Func<HttpResponseMessage, CancellationToken, Task<T?>> read,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -43,7 +55,7 @@ public abstract class ApiClient(HttpClient http, ISessionService session)
 
             if (response.IsSuccessStatusCode)
             {
-                var value = await response.Content.ReadFromJsonAsync<T>(cancellationToken);
+                var value = await read(response, cancellationToken);
                 return value is null ? ApiResult.Fail<T>(new ApiError(response.StatusCode, null, Empty)) : ApiResult.Ok(value);
             }
 

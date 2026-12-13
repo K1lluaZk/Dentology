@@ -549,6 +549,166 @@
               }
             }
           ]
+        },
+        {
+          "name": "Billing queue without token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/billing/pending",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Patient account without token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/00000000-0000-0000-0000-000000000001/account",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Record payment without token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/payments",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Receipt without token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/payments/00000000-0000-0000-0000-000000000001/receipt",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cash register without token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/cash-register",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Open shift without token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cash-sessions",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Close shift without token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cash-sessions/00000000-0000-0000-0000-000000000001/close",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -2561,6 +2721,587 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Billing (signed in)",
+      "item": [
+        {
+          "name": "Closing the note charged its procedures",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/account",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const a = pm.response.json();",
+                  "const visit = a.charges.filter(c => c.appointmentId === pm.collectionVariables.get('walkInId'));",
+                  "pm.test('one charge per procedure line', () => pm.expect(visit.length).to.eql(2));",
+                  "pm.test('balance is what is unpaid', () => pm.expect(a.balance).to.eql(a.charges.reduce((s, c) => s + c.balance, 0)));",
+                  "pm.collectionVariables.set('chargeIds', JSON.stringify(visit.map(c => c.id)));",
+                  "pm.collectionVariables.set('accountBalance', a.balance);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Billing queue lists the patient",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/billing/pending",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('patient owes', () => pm.expect(pm.response.json().some(p => p.patientId === pm.collectionVariables.get('patientId'))).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dentist cannot see the billing queue",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/billing/pending",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payment without an open shift is a conflict",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/payments",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patientId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"chargeIds\": {{chargeIds}},\n  \"amount\": 100,\n  \"method\": \"Cash\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code is no_open_cash_session', () => pm.expect(pm.response.json().code).to.eql('no_open_cash_session'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cash register without a shift",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/cash-register?branchId={{branchId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('no open shift', () => pm.expect(pm.response.json().session).to.be.null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Open shift",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cash-sessions",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"openingFloat\": 1000\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "const s = pm.response.json();",
+                  "pm.test('open with its float', () => { pm.expect(s.status).to.eql('Open'); pm.expect(s.expectedCash).to.eql(1000); });",
+                  "pm.collectionVariables.set('cashSessionId', s.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Opening twice is a conflict",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cash-sessions",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"openingFloat\": 0\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code is cash_session_already_open', () => pm.expect(pm.response.json().code).to.eql('cash_session_already_open'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Card payment needs a reference",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/payments",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patientId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"chargeIds\": {{chargeIds}},\n  \"amount\": 100,\n  \"method\": \"Card\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code is reference_required', () => pm.expect(pm.response.json().code).to.eql('reference_required'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Paying more than the balance is refused",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/payments",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patientId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"chargeIds\": {{chargeIds}},\n  \"amount\": 999999,\n  \"method\": \"Cash\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code is amount_exceeds_balance', () => pm.expect(pm.response.json().code).to.eql('amount_exceeds_balance'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Partial cash payment",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/payments",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patientId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"chargeIds\": {{chargeIds}},\n  \"amount\": 1000,\n  \"method\": \"Cash\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "const p = pm.response.json();",
+                  "pm.test('receipt number', () => pm.expect(p.number).to.match(/^RC-\\d{6}$/));",
+                  "pm.test('balance after', () => pm.expect(p.balanceAfter).to.eql(Number(pm.collectionVariables.get('accountBalance')) - 1000));",
+                  "pm.collectionVariables.set('paymentId', p.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Visit is completed after a payment",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/appointments/{{walkInId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Completada', () => pm.expect(pm.response.json().status).to.eql('Completed'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Receipt PDF",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/payments/{{paymentId}}/receipt",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('is a PDF', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Account after the partial payment",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/account",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const a = pm.response.json();",
+                  "const unpaid = a.charges.filter(c => c.balance > 0);",
+                  "pm.test('payment is listed', () => pm.expect(a.payments[0].id).to.eql(pm.collectionVariables.get('paymentId')));",
+                  "pm.collectionVariables.set('chargeIds', JSON.stringify(unpaid.map(c => c.id)));",
+                  "pm.collectionVariables.set('accountBalance', a.balance);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pay the rest by card",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/payments",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patientId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"chargeIds\": {{chargeIds}},\n  \"amount\": {{accountBalance}},\n  \"method\": \"Card\",\n  \"reference\": \"AP-778812\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('nothing left', () => pm.expect(pm.response.json().balanceAfter).to.eql(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A difference needs a closing note",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cash-sessions/{{cashSessionId}}/close",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"countedCash\": 1900\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code is closing_note_required', () => pm.expect(pm.response.json().code).to.eql('closing_note_required'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dentist cannot close the shift",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cash-sessions/{{cashSessionId}}/close",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"countedCash\": 2000\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Close shift",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cash-sessions/{{cashSessionId}}/close",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"countedCash\": 2000\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const s = pm.response.json();",
+                  "pm.test('closing matches the payments', () => { pm.expect(s.status).to.eql('Closed'); pm.expect(s.expectedCash).to.eql(2000); pm.expect(s.difference).to.eql(0); pm.expect(s.paymentCount).to.eql(2); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Shift payments",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/cash-sessions/{{cashSessionId}}/payments",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('two payments', () => pm.expect(pm.response.json().length).to.eql(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No payments after closing",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/payments",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patientId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"chargeIds\": {{chargeIds}},\n  \"amount\": 1,\n  \"method\": \"Cash\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code is no_open_cash_session', () => pm.expect(pm.response.json().code).to.eql('no_open_cash_session'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
@@ -2646,6 +3387,22 @@
     },
     {
       "key": "newProcedureId",
+      "value": ""
+    },
+    {
+      "key": "chargeIds",
+      "value": ""
+    },
+    {
+      "key": "accountBalance",
+      "value": ""
+    },
+    {
+      "key": "cashSessionId",
+      "value": ""
+    },
+    {
+      "key": "paymentId",
       "value": ""
     }
   ]

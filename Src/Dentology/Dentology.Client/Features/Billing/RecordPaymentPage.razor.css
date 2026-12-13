@@ -1,0 +1,147 @@
+.payment-layout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: flex-start;
+}
+
+.payment-main {
+    flex: 999 1 560px;
+    min-width: 0;
+}
+
+.payment-aside {
+    flex: 1 1 280px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: sticky;
+    top: 16px;
+}
+
+.billing-list .card-hint {
+    padding: 0 16px;
+    margin-top: -8px;
+}
+
+.charges-table input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+}
+
+.partially-paid {
+    display: block;
+}
+
+.payment-form h2,
+.summary-card h2,
+.payment-done h2 {
+    margin: 0 0 14px;
+    font-size: 16px;
+}
+
+.payment-form .methods {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.methods .btn[aria-pressed="true"] {
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
+    color: var(--color-primary-text);
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px 16px;
+}
+
+.form-grid .wide {
+    grid-column: 1 / -1;
+}
+
+.form-label {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.form-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+.patient-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--color-primary-text);
+}
+
+.patient-name {
+    font-size: 18px;
+}
+
+dl {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px 12px;
+    margin: 0;
+    font-size: 14px;
+}
+
+dt {
+    color: var(--color-text-muted);
+}
+
+dd {
+    margin: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.total {
+    padding-top: 8px;
+    border-top: 1px solid var(--color-border);
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.partial-hint {
+    margin: 14px 0 0;
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 18px;
+    background: #f1ebff;
+    color: #4a2a99;
+    border-radius: var(--radius);
+}
+
+.payment-done {
+    margin-bottom: 20px;
+    border-color: #8cc492;
+    background: #f3faf4;
+}
+
+.payment-done p {
+    margin: 0;
+}
+
+.alert {
+    margin-bottom: 16px;
+}

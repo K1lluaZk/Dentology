@@ -1,5 +1,6 @@
 using System.Globalization;
 using Dentology.Client;
+using Dentology.Client.Features.Billing;
 using Dentology.Client.Features.Clinical;
 using Dentology.Client.Features.Patients;
 using Dentology.Client.Features.Schedule;
@@ -34,6 +35,7 @@ builder.Services.AddScoped<IPatientsApi, PatientsApi>();
 builder.Services.AddScoped<IMedicalRecordsApi, MedicalRecordsApi>();
 builder.Services.AddScoped<ISchedulingApi, SchedulingApi>();
 builder.Services.AddScoped<IClinicalApi, ClinicalApi>();
+builder.Services.AddScoped<IBillingApi, BillingApi>();
 builder.Services.AddScoped<IScheduleLiveUpdates>(sp => new ScheduleLiveUpdates(
     sp.GetRequiredService<ISessionService>(),
     new Uri(new Uri(apiBaseUrl), ScheduleHubContract.Path.TrimStart('/'))));

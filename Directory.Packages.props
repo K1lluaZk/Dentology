@@ -12,6 +12,11 @@
     <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="11.0.1" />
   </ItemGroup>
 
+  <ItemGroup Label="Documents">
+    <!-- PDF receipts (Sprint 7). Community license: free below USD 1M annual revenue; see docs/decisions.md. -->
+    <PackageVersion Include="QuestPDF" Version="2026.9.2" />
+  </ItemGroup>
+
   <ItemGroup Label="Persistence">
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" />

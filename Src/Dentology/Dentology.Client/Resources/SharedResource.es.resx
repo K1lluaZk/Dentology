@@ -1437,4 +1437,322 @@
   <data name="Evolution_LoadError" xml:space="preserve">
     <value>No se pudieron cargar las notas clínicas.</value>
   </data>
+  <data name="BillingError_amount_exceeds_balance" xml:space="preserve">
+    <value>El monto supera el saldo de los cargos seleccionados.</value>
+  </data>
+  <data name="BillingError_closing_note_required" xml:space="preserve">
+    <value>Explica la diferencia en las observaciones antes de cerrar.</value>
+  </data>
+  <data name="BillingError_no_open_cash_session" xml:space="preserve">
+    <value>No hay un turno de caja abierto en esta sede.</value>
+  </data>
+  <data name="BillingError_cash_session_already_open" xml:space="preserve">
+    <value>Ya hay un turno de caja abierto en esta sede.</value>
+  </data>
+  <data name="BillingError_cash_session_closed" xml:space="preserve">
+    <value>Este turno de caja ya está cerrado.</value>
+  </data>
+  <data name="BillingError_invalid_charges" xml:space="preserve">
+    <value>Algunos cargos ya no están pendientes. Recarga la página.</value>
+  </data>
+  <data name="BillingError_invalid_amount" xml:space="preserve">
+    <value>Escribe un monto válido.</value>
+  </data>
+  <data name="BillingError_invalid_payment_method" xml:space="preserve">
+    <value>Elige un método de pago.</value>
+  </data>
+  <data name="BillingError_reference_required" xml:space="preserve">
+    <value>Escribe el número de aprobación o referencia.</value>
+  </data>
+  <data name="Billing_Amount" xml:space="preserve">
+    <value>Importe</value>
+  </data>
+  <data name="Billing_InvalidAmount" xml:space="preserve">
+    <value>Escribe un monto válido.</value>
+  </data>
+  <data name="Billing_Method" xml:space="preserve">
+    <value>Método de pago</value>
+  </data>
+  <data name="Billing_Receipt" xml:space="preserve">
+    <value>Recibo</value>
+  </data>
+  <data name="Billing_ReceiptPdf" xml:space="preserve">
+    <value>Recibo PDF</value>
+  </data>
+  <data name="CashSession_Open" xml:space="preserve">
+    <value>Turno abierto</value>
+  </data>
+  <data name="CashSession_Closed" xml:space="preserve">
+    <value>Turno cerrado</value>
+  </data>
+  <data name="Cash_Balance" xml:space="preserve">
+    <value>Saldo</value>
+  </data>
+  <data name="Cash_Charges" xml:space="preserve">
+    <value>Cargos</value>
+  </data>
+  <data name="Cash_Collect" xml:space="preserve">
+    <value>Cobrar →</value>
+  </data>
+  <data name="Cash_ExpectedCash" xml:space="preserve">
+    <value>Efectivo esperado en caja</value>
+  </data>
+  <data name="Cash_ExpectedHint" xml:space="preserve">
+    <value>Cobros {0} + fondo {1}</value>
+  </data>
+  <data name="Cash_EyebrowClosed" xml:space="preserve">
+    <value>Caja · Sin turno abierto</value>
+  </data>
+  <data name="Cash_EyebrowOpen" xml:space="preserve">
+    <value>Caja · Turno abierto</value>
+  </data>
+  <data name="Cash_GoToClosing" xml:space="preserve">
+    <value>Cierre de caja →</value>
+  </data>
+  <data name="Cash_LastClosed" xml:space="preserve">
+    <value>Último cierre: {0} por {1} · cobrado {2}</value>
+  </data>
+  <data name="Cash_NoPayments" xml:space="preserve">
+    <value>Todavía no hay pagos en este turno.</value>
+  </data>
+  <data name="Cash_NoPending" xml:space="preserve">
+    <value>Ningún paciente tiene saldo pendiente.</value>
+  </data>
+  <data name="Cash_Open" xml:space="preserve">
+    <value>Abrir turno</value>
+  </data>
+  <data name="Cash_OpenHint" xml:space="preserve">
+    <value>Abre el turno con el efectivo que hay en caja para empezar a cobrar.</value>
+  </data>
+  <data name="Cash_OpenTitle" xml:space="preserve">
+    <value>Abrir turno de caja</value>
+  </data>
+  <data name="Cash_OpenedAt" xml:space="preserve">
+    <value>Apertura</value>
+  </data>
+  <data name="Cash_OpeningFloat" xml:space="preserve">
+    <value>Fondo inicial</value>
+  </data>
+  <data name="Cash_PaymentCount" xml:space="preserve">
+    <value>{0} pagos registrados</value>
+  </data>
+  <data name="Cash_Pending" xml:space="preserve">
+    <value>Por cobrar</value>
+  </data>
+  <data name="Cash_Phone" xml:space="preserve">
+    <value>Teléfono</value>
+  </data>
+  <data name="Cash_ShiftPayments" xml:space="preserve">
+    <value>Pagos del turno</value>
+  </data>
+  <data name="Cash_Since" xml:space="preserve">
+    <value>Desde</value>
+  </data>
+  <data name="Cash_Subtitle" xml:space="preserve">
+    <value>Cobra a los pacientes con saldo pendiente y controla el turno.</value>
+  </data>
+  <data name="Cash_TotalCollected" xml:space="preserve">
+    <value>Total cobrado</value>
+  </data>
+  <data name="Closing_BackToCash" xml:space="preserve">
+    <value>← Volver a caja</value>
+  </data>
+  <data name="Closing_Balanced" xml:space="preserve">
+    <value>✓ La caja cuadra</value>
+  </data>
+  <data name="Closing_Branch" xml:space="preserve">
+    <value>Sede</value>
+  </data>
+  <data name="Closing_ByMethod" xml:space="preserve">
+    <value>Cobros por método de pago</value>
+  </data>
+  <data name="Closing_ByMethodHint" xml:space="preserve">
+    <value>Pagos registrados en este turno.</value>
+  </data>
+  <data name="Closing_CashPayments" xml:space="preserve">
+    <value>Cobros en efectivo</value>
+  </data>
+  <data name="Closing_Cashier" xml:space="preserve">
+    <value>Cajera</value>
+  </data>
+  <data name="Closing_ClosedTitle" xml:space="preserve">
+    <value>Turno cerrado</value>
+  </data>
+  <data name="Closing_Confirm" xml:space="preserve">
+    <value>Confirmar cierre</value>
+  </data>
+  <data name="Closing_ConfirmHint" xml:space="preserve">
+    <value>Después del cierre no se pueden registrar pagos en este turno. El cierre queda a tu nombre.</value>
+  </data>
+  <data name="Closing_ConfirmTitle" xml:space="preserve">
+    <value>Confirmar cierre del turno</value>
+  </data>
+  <data name="Closing_CountHint" xml:space="preserve">
+    <value>Cuenta el efectivo de la caja y anótalo.</value>
+  </data>
+  <data name="Closing_CountTitle" xml:space="preserve">
+    <value>Arqueo de efectivo</value>
+  </data>
+  <data name="Closing_Counted" xml:space="preserve">
+    <value>Efectivo contado</value>
+  </data>
+  <data name="Closing_Difference" xml:space="preserve">
+    <value>Diferencia</value>
+  </data>
+  <data name="Closing_Done" xml:space="preserve">
+    <value>Turno cerrado por {0} a las {1}.</value>
+  </data>
+  <data name="Closing_Eyebrow" xml:space="preserve">
+    <value>Caja · {0}</value>
+  </data>
+  <data name="Closing_HidePayments" xml:space="preserve">
+    <value>Ocultar los pagos</value>
+  </data>
+  <data name="Closing_NoSession" xml:space="preserve">
+    <value>No hay un turno de caja abierto en esta sede.</value>
+  </data>
+  <data name="Closing_Notes" xml:space="preserve">
+    <value>Observaciones</value>
+  </data>
+  <data name="Closing_NotesPlaceholder" xml:space="preserve">
+    <value>Obligatorio si hay diferencia</value>
+  </data>
+  <data name="Closing_OpeningFloat" xml:space="preserve">
+    <value>Fondo inicial</value>
+  </data>
+  <data name="Closing_Over" xml:space="preserve">
+    <value>Sobra efectivo</value>
+  </data>
+  <data name="Closing_Payments" xml:space="preserve">
+    <value>Pagos</value>
+  </data>
+  <data name="Closing_Print" xml:space="preserve">
+    <value>Imprimir resumen</value>
+  </data>
+  <data name="Closing_Short" xml:space="preserve">
+    <value>Falta efectivo</value>
+  </data>
+  <data name="Closing_ShowPayments" xml:space="preserve">
+    <value>Ver los {0} pagos →</value>
+  </data>
+  <data name="Closing_Subtitle" xml:space="preserve">
+    <value>Compara lo cobrado con lo que hay en caja antes de cerrar el turno.</value>
+  </data>
+  <data name="Closing_Title" xml:space="preserve">
+    <value>Cierre de caja</value>
+  </data>
+  <data name="Closing_Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Closing_TypeCounted" xml:space="preserve">
+    <value>Escribe el efectivo contado</value>
+  </data>
+  <data name="PaymentMethod_Cash" xml:space="preserve">
+    <value>Efectivo</value>
+  </data>
+  <data name="PaymentMethod_Card" xml:space="preserve">
+    <value>Tarjeta</value>
+  </data>
+  <data name="PaymentMethod_Transfer" xml:space="preserve">
+    <value>Transferencia</value>
+  </data>
+  <data name="Payment_AccountBalance" xml:space="preserve">
+    <value>Saldo total</value>
+  </data>
+  <data name="Payment_Amount" xml:space="preserve">
+    <value>Monto a pagar</value>
+  </data>
+  <data name="Payment_BackToCash" xml:space="preserve">
+    <value>Volver a caja</value>
+  </data>
+  <data name="Payment_Date" xml:space="preserve">
+    <value>Fecha</value>
+  </data>
+  <data name="Payment_Details" xml:space="preserve">
+    <value>Datos del pago</value>
+  </data>
+  <data name="Payment_Note" xml:space="preserve">
+    <value>Nota (opcional)</value>
+  </data>
+  <data name="Payment_NotePlaceholder" xml:space="preserve">
+    <value>Ej.: el paciente paga el resto la próxima visita</value>
+  </data>
+  <data name="Payment_NothingToPay" xml:space="preserve">
+    <value>Este paciente no tiene cargos pendientes.</value>
+  </data>
+  <data name="Payment_OpenShift" xml:space="preserve">
+    <value>Abrir turno →</value>
+  </data>
+  <data name="Payment_PartialHint" xml:space="preserve">
+    <value>La cita pasa a Completada y el saldo queda en la cuenta del paciente.</value>
+  </data>
+  <data name="Payment_PartialTitle" xml:space="preserve">
+    <value>Abono parcial.</value>
+  </data>
+  <data name="Payment_PartiallyPaid" xml:space="preserve">
+    <value>Abonado {0}</value>
+  </data>
+  <data name="Payment_PatientEyebrow" xml:space="preserve">
+    <value>Paciente {0}</value>
+  </data>
+  <data name="Payment_PendingCharges" xml:space="preserve">
+    <value>Cargos pendientes</value>
+  </data>
+  <data name="Payment_PendingHint" xml:space="preserve">
+    <value>Elige qué cargos cubre este pago.</value>
+  </data>
+  <data name="Payment_PickCharges" xml:space="preserve">
+    <value>Elige al menos un cargo.</value>
+  </data>
+  <data name="Payment_PrintReceipt" xml:space="preserve">
+    <value>Imprimir recibo al registrar</value>
+  </data>
+  <data name="Payment_Procedure" xml:space="preserve">
+    <value>Procedimiento</value>
+  </data>
+  <data name="Payment_Recorded" xml:space="preserve">
+    <value>Pago registrado · {0}</value>
+  </data>
+  <data name="Payment_RecordedDetail" xml:space="preserve">
+    <value>Se cobraron {0}. Saldo del paciente: {1}.</value>
+  </data>
+  <data name="Payment_Reference_Card" xml:space="preserve">
+    <value>Número de aprobación</value>
+  </data>
+  <data name="Payment_Reference_Transfer" xml:space="preserve">
+    <value>Referencia de la transferencia</value>
+  </data>
+  <data name="Payment_RemainingBalance" xml:space="preserve">
+    <value>Saldo restante</value>
+  </data>
+  <data name="Payment_Select" xml:space="preserve">
+    <value>Seleccionar</value>
+  </data>
+  <data name="Payment_SelectedCharges" xml:space="preserve">
+    <value>Cargos seleccionados</value>
+  </data>
+  <data name="Payment_SelectedTotal" xml:space="preserve">
+    <value>Total seleccionado</value>
+  </data>
+  <data name="Payment_Subtitle" xml:space="preserve">
+    <value>Cobra total o parcialmente los procedimientos del paciente.</value>
+  </data>
+  <data name="Payment_Summary" xml:space="preserve">
+    <value>Resumen del pago</value>
+  </data>
+  <data name="Payment_ThisPayment" xml:space="preserve">
+    <value>Este pago</value>
+  </data>
+  <data name="Payment_Title" xml:space="preserve">
+    <value>Registrar pago</value>
+  </data>
+  <data name="Payment_Tooth" xml:space="preserve">
+    <value>Pieza</value>
+  </data>
+  <data name="Payment_ViewPatient" xml:space="preserve">
+    <value>Ver ficha del paciente →</value>
+  </data>
+  <data name="Lifecycle_RecordPayment" xml:space="preserve">
+    <value>Registrar pago</value>
+  </data>
 </root>

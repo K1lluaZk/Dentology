@@ -1,6 +1,7 @@
 using Dentology.Application.Clinical;
 using Dentology.Application.Tests.Scheduling;
 using Dentology.Contracts.Dtos.Clinical;
+using Dentology.Domain.Billing;
 using Dentology.Domain.Clinical;
 using Dentology.Domain.Scheduling;
 using Dentology.Infrastructure.Exceptions;
@@ -13,6 +14,8 @@ public class ClinicalNoteServiceTests
 {
     private readonly SchedulingFixture _clinic = new();
     private readonly Mock<IClinicalRepository> _clinical = new();
+    private readonly Mock<IBillingRepository> _billing = new();
+    private readonly List<Charge> _charges = [];
     private readonly List<ClinicalNote> _notes = [];
     private readonly List<ClinicalNoteAddendum> _addenda = [];
     private readonly Procedure _resin = new("RES-01", "Restauración con resina", 3500m);
@@ -31,6 +34,8 @@ public class ClinicalNoteServiceTests
             .Callback<ClinicalNote, CancellationToken>((note, _) => _notes.Add(note));
         _clinical.Setup(c => c.AddAddendumAsync(It.IsAny<ClinicalNoteAddendum>(), It.IsAny<CancellationToken>()))
             .Callback<ClinicalNoteAddendum, CancellationToken>((addendum, _) => _addenda.Add(addendum));
+        _billing.Setup(b => b.AddChargesAsync(It.IsAny<IEnumerable<Charge>>(), It.IsAny<CancellationToken>()))
+            .Callback<IEnumerable<Charge>, CancellationToken>((charges, _) => _charges.AddRange(charges));
         _clinic.Branches.Setup(b => b.GetByIdAsync(_clinic.Branch.Id, It.IsAny<CancellationToken>())).ReturnsAsync(_clinic.Branch);
 
         _appointment = _clinic.Book(_clinic.Camila.Id, _clinic.Dentist, _clinic.Chairs[0], 10, today: true);
@@ -41,6 +46,7 @@ public class ClinicalNoteServiceTests
 
     private ClinicalNoteService Service() => new(
         _clinical.Object,
+        _billing.Object,
         _clinic.Scheduling.Object,
         _clinic.Patients.Object,
         _clinic.Users.Object,
@@ -160,6 +166,24 @@ public class ClinicalNoteServiceTests
         Assert.Equal(AppointmentStatus.PendingPayment, _appointment.Status);
         Assert.Equal(AppointmentStatus.PendingPayment, Assert.Single(_clinic.History).ToStatus);
         Assert.Contains((_clinic.Branch.Id, new DateOnly(2026, 12, 12), (Guid?)_appointment.Id), _clinic.Notifications);
+        var charge = Assert.Single(_charges);
+        Assert.Equal((_clinic.Camila.Id, _appointment.Id, "RES-01", 46, 3500m), (charge.PatientId, charge.AppointmentId, charge.Code, charge.Tooth, charge.Balance));
+        Assert.Equal(SchedulingFixture.TodayUtc(11), charge.ChargedAt);
+    }
+
+    [Fact]
+    public async Task Close_NoCharge_CompletesTheVisit_WithoutCharges()
+    {
+        var request = Draft();
+        request.Procedures.Clear();
+        request.NoCharge = true;
+        await Service().SaveDraftAsync(_appointment.Id, request);
+
+        await Service().CloseAsync(_appointment.Id, new CloseClinicalNoteRequest { Version = 1 });
+
+        Assert.Empty(_charges);
+        Assert.Equal(AppointmentStatus.Completed, _appointment.Status);
+        Assert.Equal([AppointmentStatus.PendingPayment, AppointmentStatus.Completed], _clinic.History.Select(h => h.ToStatus));
     }
 
     [Fact]
