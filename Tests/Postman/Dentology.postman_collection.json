@@ -4438,6 +4438,876 @@
       ]
     },
     {
+      "name": "NCF invoicing (signed in)",
+      "item": [
+        {
+          "name": "Admin reads the clinic",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/clinic",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('clinicName', pm.response.json().name);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin sets the clinic's RNC",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/clinic",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{clinicName}}\",\n  \"taxId\": \"131234567\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('RNC saved', () => pm.expect(pm.response.json().taxId).to.eql('131234567'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reception cannot add NCF ranges",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/fiscal-sequences",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"Consumo\",\n  \"from\": 1,\n  \"to\": 10,\n  \"expiresOn\": \"2099-12-31\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin adds a B02 range",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/fiscal-sequences",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"Consumo\",\n  \"from\": {{fiscalFrom}},\n  \"to\": {{fiscalTo}},\n  \"expiresOn\": \"2099-12-31\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// A fresh range each run, so the folder can be re-run against the same database.",
+                  "const from = 1 + (Date.now() % 9000000) * 10;",
+                  "pm.collectionVariables.set('fiscalFrom', from);",
+                  "pm.collectionVariables.set('fiscalTo', from + 9);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "const s = pm.response.json();",
+                  "pm.test('usable B02 range', () => { pm.expect(s.prefix).to.eql('B02'); pm.expect(s.isUsable).to.eql(true); pm.expect(s.used).to.eql(0); pm.expect(s.nextNcf).to.match(/^B02\\d{8}$/); });",
+                  "pm.collectionVariables.set('fiscalNextNcf', s.nextNcf);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "An overlapping range is refused",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/fiscal-sequences",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"Consumo\",\n  \"from\": {{fiscalTo}},\n  \"to\": {{fiscalTo}},\n  \"expiresOn\": \"2099-12-31\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code', () => pm.expect(pm.response.json().code).to.eql('fiscal_range_overlap'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Receipt types say what can be issued",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/invoices/receipt-types",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const types = pm.response.json();",
+                  "pm.test('B02 available, needs no tax id', () => { const t = types.find(x => x.type === 'Consumo'); pm.expect(t.available).to.eql(true); pm.expect(t.needsTaxId).to.eql(false); });",
+                  "pm.test('B01 needs a tax id', () => pm.expect(types.find(x => x.type === 'CreditoFiscal').needsTaxId).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reception opens their shift",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cash-sessions",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"openingFloat\": 500\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('fiscalSessionId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin opens their own shift alongside",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cash-sessions",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"openingFloat\": 0\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('adminSessionId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Each cashier has their own shift",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/cash-register?branchId={{branchId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const reg = pm.response.json();",
+                  "pm.test('own shift', () => pm.expect(reg.session.id).to.eql(pm.collectionVariables.get('fiscalSessionId')));",
+                  "pm.test('admin shift listed apart', () => pm.expect(reg.otherOpen.map(s => s.id)).to.include(pm.collectionVariables.get('adminSessionId')));",
+                  "pm.collectionVariables.set('cashDate', reg.now.substring(0, 10));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unpaid charges to invoice",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/account",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const open = pm.response.json().charges.filter(c => c.balance > 0 && !c.invoiceId);",
+                  "pm.test('something to pay', () => pm.expect(open.length).to.be.above(0));",
+                  "pm.collectionVariables.set('fiscalChargeIds', JSON.stringify(open.map(c => c.id)));",
+                  "pm.collectionVariables.set('fiscalBalance', open.reduce((s, c) => s + c.balance, 0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B01 needs the customer's RNC",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/payments",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patientId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"chargeIds\": {{fiscalChargeIds}},\n  \"amount\": {{fiscalBalance}},\n  \"method\": \"Cash\",\n  \"invoice\": {\n    \"type\": \"CreditoFiscal\"\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code', () => pm.expect(pm.response.json().code).to.eql('customer_tax_id_required'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pay with a B02 invoice",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/payments",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patientId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"chargeIds\": {{fiscalChargeIds}},\n  \"amount\": {{fiscalBalance}},\n  \"method\": \"Cash\",\n  \"invoice\": {\n    \"type\": \"Consumo\"\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "const p = pm.response.json();",
+                  "pm.test('took the next NCF', () => pm.expect(p.invoiceNcf).to.eql(pm.collectionVariables.get('fiscalNextNcf')));",
+                  "pm.collectionVariables.set('fiscalPaymentId', p.id);",
+                  "pm.collectionVariables.set('invoiceId', p.invoiceId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invoice",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/invoices/{{invoiceId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const i = pm.response.json();",
+                  "pm.test('issued for the paid charges', () => { pm.expect(i.status).to.eql('Issued'); pm.expect(i.type).to.eql('Consumo'); pm.expect(i.total).to.eql(Number(pm.collectionVariables.get('fiscalBalance'))); pm.expect(i.paymentId).to.eql(pm.collectionVariables.get('fiscalPaymentId')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invoice PDF",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/invoices/{{invoiceId}}/pdf",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('is a PDF', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Charges already invoiced cannot be invoiced again",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/invoices",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patientId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"chargeIds\": {{fiscalChargeIds}},\n  \"invoice\": {\n    \"type\": \"Consumo\"\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code', () => pm.expect(pm.response.json().code).to.eql('charges_already_invoiced'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reception cannot void a payment",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/payments/{{fiscalPaymentId}}/void",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Error\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A void needs a reason",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/payments/{{fiscalPaymentId}}/void",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"  \"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code', () => pm.expect(pm.response.json().code).to.eql('void_reason_required'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin voids the payment",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/payments/{{fiscalPaymentId}}/void",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Monto cobrado por error\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const p = pm.response.json();",
+                  "pm.test('voided with reason', () => { pm.expect(p.status).to.eql('Voided'); pm.expect(p.voidReason).to.eql('Monto cobrado por error'); pm.expect(p.voidedBy).to.be.a('string'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Voiding twice is a conflict",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/payments/{{fiscalPaymentId}}/void",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Otra vez\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code', () => pm.expect(pm.response.json().code).to.eql('already_voided'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin voids the invoice",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/invoices/{{invoiceId}}/void",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Pago anulado\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('voided', () => pm.expect(pm.response.json().status).to.eql('Voided'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The charges are open again",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/account",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const ids = JSON.parse(pm.collectionVariables.get('fiscalChargeIds'));",
+                  "const charges = pm.response.json().charges.filter(c => ids.includes(c.id));",
+                  "pm.test('unpaid and not invoiced', () => charges.forEach(c => { pm.expect(c.balance).to.eql(c.amount); pm.expect(c.invoiceId).to.not.be.ok; }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Shift invoices",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/cash-sessions/{{fiscalSessionId}}/invoices",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('the voided invoice is listed', () => { const i = pm.response.json().find(x => x.id === pm.collectionVariables.get('invoiceId')); pm.expect(i.status).to.eql('Voided'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Day's shifts at the branch",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/cash-sessions?branchId={{branchId}}&date={{cashDate}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const ids = pm.response.json().map(s => s.id);",
+                  "pm.test('both shifts', () => { pm.expect(ids).to.include(pm.collectionVariables.get('fiscalSessionId')); pm.expect(ids).to.include(pm.collectionVariables.get('adminSessionId')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dentist cannot see the day's shifts",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/cash-sessions?branchId={{branchId}}&date={{cashDate}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Shift report PDF",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/cash-sessions/{{fiscalSessionId}}/report",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('is a PDF', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reception cannot close another cashier's shift",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cash-sessions/{{adminSessionId}}/close",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"countedCash\": 0\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('code', () => pm.expect(pm.response.json().code).to.eql('not_your_cash_session'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reception closes their shift: the void is out of the count",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cash-sessions/{{fiscalSessionId}}/close",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"countedCash\": 500\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const s = pm.response.json();",
+                  "pm.test('balances on the float', () => { pm.expect(s.status).to.eql('Closed'); pm.expect(s.expectedCash).to.eql(500); pm.expect(s.difference).to.eql(0); });",
+                  "pm.test('void and invoice counted apart', () => { pm.expect(s.voidedCount).to.eql(1); pm.expect(s.paymentCount).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin closes their shift",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cash-sessions/{{adminSessionId}}/close",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"countedCash\": 0\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('closed', () => pm.expect(pm.response.json().status).to.eql('Closed'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Patient import (signed in)",
       "item": [
         {
@@ -4728,6 +5598,50 @@
     },
     {
       "key": "planVisitStart",
+      "value": ""
+    },
+    {
+      "key": "clinicName",
+      "value": ""
+    },
+    {
+      "key": "fiscalFrom",
+      "value": ""
+    },
+    {
+      "key": "fiscalTo",
+      "value": ""
+    },
+    {
+      "key": "fiscalNextNcf",
+      "value": ""
+    },
+    {
+      "key": "fiscalSessionId",
+      "value": ""
+    },
+    {
+      "key": "adminSessionId",
+      "value": ""
+    },
+    {
+      "key": "cashDate",
+      "value": ""
+    },
+    {
+      "key": "fiscalChargeIds",
+      "value": ""
+    },
+    {
+      "key": "fiscalBalance",
+      "value": ""
+    },
+    {
+      "key": "fiscalPaymentId",
+      "value": ""
+    },
+    {
+      "key": "invoiceId",
       "value": ""
     }
   ]
