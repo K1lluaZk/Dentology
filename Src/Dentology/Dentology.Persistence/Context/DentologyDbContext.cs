@@ -79,6 +79,8 @@ public class DentologyDbContext : DbContext
 
     public DbSet<ClinicalNoteAddendum> ClinicalNoteAddenda => Set<ClinicalNoteAddendum>();
 
+    public DbSet<OdontogramVersion> OdontogramVersions => Set<OdontogramVersion>();
+
     public DbSet<Charge> Charges => Set<Charge>();
 
     public DbSet<Payment> Payments => Set<Payment>();
