@@ -1,0 +1,274 @@
+@page "/configuracion/comprobantes"
+@attribute [Authorize(Roles = Roles.Admin)]
+@inject IStringLocalizer<SharedResource> L
+@using Dentology.Contracts.Dtos.Clinics
+@inject IFiscalSettingsApi Api
+
+<PageTitle>@L["FiscalSettings_Title"] · @L["AppName"]</PageTitle>
+
+<PageHeader Eyebrow="@L["Settings_Eyebrow"]" Title="@L["FiscalSettings_Title"]" Subtitle="@L["FiscalSettings_Subtitle"]">
+    <Actions>
+        <a class="btn" href="configuracion">@L["FiscalSettings_Back"]</a>
+    </Actions>
+</PageHeader>
+
+@if (_loadError is not null)
+{
+    <div class="alert alert-error" role="alert">@_loadError</div>
+}
+else if (_clinic is null)
+{
+    <p class="muted">@L["Common_Loading"]</p>
+}
+else
+{
+    @foreach (var warning in Warnings)
+    {
+        <div class="alert alert-error fiscal-warning" role="alert">@warning</div>
+    }
+
+    <div class="fiscal-grid">
+        <section class="card clinic-rnc" aria-labelledby="rnc-title">
+            <h2 id="rnc-title">@L["FiscalSettings_Rnc"]</h2>
+            <p class="card-hint">@L["FiscalSettings_RncHint"]</p>
+            <form @onsubmit="SaveRncAsync" novalidate>
+                <FormField Label="@L["FiscalSettings_ClinicName"]" Required>
+                    <input maxlength="200" @bind="_clinicName" />
+                </FormField>
+                <FormField Label="@L["FiscalSettings_RncLabel"]" Error="@_rncError">
+                    <input class="rnc" inputmode="numeric" maxlength="20" @bind="_rnc" />
+                </FormField>
+                @if (_rncSaved)
+                {
+                    <p class="saved" role="status">@L["FiscalSettings_Saved"]</p>
+                }
+                <div class="form-buttons">
+                    <button type="submit" class="btn btn-primary" disabled="@_busy">@L["FiscalSettings_Save"]</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card add-range" aria-labelledby="add-title">
+            <h2 id="add-title">@L["FiscalSettings_AddRange"]</h2>
+            <p class="card-hint">@L["FiscalSettings_AddRangeHint"]</p>
+            <form @onsubmit="AddAsync" novalidate>
+                <FormField Label="@L["Fiscal_ReceiptType"]" Required>
+                    <select class="range-type" @bind="_type">
+                        @foreach (var type in FiscalReceiptTypeNames.All)
+                        {
+                            <option value="@type">@L["FiscalType_" + type] (@FiscalReceiptTypeNames.Prefix(type))</option>
+                        }
+                    </select>
+                </FormField>
+                <div class="range-numbers">
+                    <FormField Label="@L["FiscalSettings_From"]" Required>
+                        <input class="range-from" inputmode="numeric" @bind="_from" />
+                    </FormField>
+                    <FormField Label="@L["FiscalSettings_To"]" Required>
+                        <input class="range-to" inputmode="numeric" @bind="_to" />
+                    </FormField>
+                </div>
+                <FormField Label="@L["FiscalSettings_ExpiresOn"]" Required>
+                    <input class="range-expires" type="date" @bind="_expiresOn" />
+                </FormField>
+                @if (_addError is not null)
+                {
+                    <div class="alert alert-error" role="alert">@_addError</div>
+                }
+                <div class="form-buttons">
+                    <button type="submit" class="btn btn-primary" disabled="@_busy">@L["FiscalSettings_AddButton"]</button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <section class="card billing-list ranges" aria-labelledby="ranges-title">
+        <h2 id="ranges-title">@L["FiscalSettings_Ranges"] <span class="count">@_sequences.Count</span></h2>
+        @if (_sequences.Count == 0)
+        {
+            <p class="muted empty">@L["FiscalSettings_NoRanges"]</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>@L["Fiscal_ReceiptType"]</th>
+                            <th>@L["FiscalSettings_Range"]</th>
+                            <th>@L["FiscalSettings_Next"]</th>
+                            <th class="amount">@L["FiscalSettings_Remaining"]</th>
+                            <th>@L["FiscalSettings_ExpiresOn"]</th>
+                            <th>@L["FiscalSettings_State"]</th>
+                            <th><span class="visually-hidden">@L["Treatment_Action"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var sequence in _sequences)
+                        {
+                            <tr class="@(sequence.IsUsable ? null : "inactive")">
+                                <td><strong>@sequence.Prefix</strong> <span class="muted">· @L["FiscalType_" + sequence.Type]</span></td>
+                                <td>@sequence.From.ToString("N0", LocalizationSetup.UiCulture) – @sequence.To.ToString("N0", LocalizationSetup.UiCulture)</td>
+                                <td class="next-ncf">@(sequence.NextNcf ?? "—")</td>
+                                <td class="amount">
+                                    @sequence.Remaining.ToString("N0", LocalizationSetup.UiCulture)
+                                    @if (sequence.IsActive && sequence.IsLow)
+                                    {
+                                        <span class="badge badge-caution low">@L["FiscalSettings_Low"]</span>
+                                    }
+                                </td>
+                                <td>
+                                    @Formatting.Date(sequence.ExpiresOn)
+                                    @if (sequence.ExpiresSoon)
+                                    {
+                                        <span class="badge badge-caution soon">@L["FiscalSettings_ExpiresSoon"]</span>
+                                    }
+                                </td>
+                                <td><span class="badge @(sequence.IsUsable ? "badge-ok" : "badge-muted") state">@L[State(sequence)]</span></td>
+                                <td class="row-action">
+                                    @if (sequence.IsActive)
+                                    {
+                                        <button type="button" class="btn btn-small btn-danger-outline retire" disabled="@_busy" @onclick="() => RetireAsync(sequence)">@L["FiscalSettings_Retire"]</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    private ClinicDto? _clinic;
+    private List<FiscalSequenceDto> _sequences = [];
+    private string? _clinicName;
+    private string? _rnc;
+    private string? _rncError;
+    private bool _rncSaved;
+    private string _type = FiscalReceiptTypeNames.Consumo;
+    private string? _from;
+    private string? _to;
+    private DateOnly? _expiresOn;
+    private string? _addError;
+    private string? _loadError;
+    private bool _busy;
+
+    /// <summary>Missing RNC, types with no usable range, ranges running low or about to expire.</summary>
+    private IEnumerable<string> Warnings
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(_clinic?.TaxId))
+            {
+                yield return L["FiscalSettings_WarnNoRnc"];
+            }
+
+            foreach (var sequence in _sequences.Where(s => s.IsUsable && (s.IsLow || s.ExpiresSoon)))
+            {
+                yield return L["FiscalSettings_WarnRange", sequence.Prefix, sequence.Remaining, Formatting.Date(sequence.ExpiresOn)];
+            }
+        }
+    }
+
+    private static string State(FiscalSequenceDto sequence) => sequence switch
+    {
+        { IsUsable: true } => "FiscalSettings_StateActive",
+        { IsActive: false } => "FiscalSettings_StateRetired",
+        { Remaining: 0 } => "FiscalSettings_StateUsedUp",
+        _ => "FiscalSettings_StateExpired",
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        var clinic = await Api.GetClinicAsync();
+        var sequences = await Api.GetSequencesAsync();
+        if ((clinic.Error ?? sequences.Error) is { } error)
+        {
+            _loadError = error.IsNetwork ? L["Common_NetworkError"] : L["Common_LoadError"];
+            return;
+        }
+
+        _clinic = clinic.Value!;
+        _clinicName = _clinic.Name;
+        _rnc = _clinic.TaxId;
+        _sequences = sequences.Value!;
+    }
+
+    private async Task SaveRncAsync()
+    {
+        _rncError = null;
+        _rncSaved = false;
+        var rnc = string.IsNullOrWhiteSpace(_rnc) ? null : new string([.. _rnc.Where(c => !char.IsWhiteSpace(c) && c != '-')]);
+        if (rnc is not null && (rnc.Length is not (9 or 11) || !rnc.All(char.IsAsciiDigit)))
+        {
+            _rncError = L["BillingError_invalid_customer_tax_id"];
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_clinicName))
+        {
+            _rncError = L["FiscalSettings_NameRequired"];
+            return;
+        }
+
+        _busy = true;
+        var result = await Api.UpdateClinicAsync(new UpdateClinicRequest { Name = _clinicName.Trim(), TaxId = rnc });
+        _busy = false;
+        if (result.Error is { } error)
+        {
+            _rncError = BillingErrors.Text(L, error);
+            return;
+        }
+
+        _clinic = result.Value!;
+        _rnc = _clinic.TaxId;
+        _rncSaved = true;
+    }
+
+    private async Task AddAsync()
+    {
+        _addError = null;
+        if (!int.TryParse(_from, out var from) || !int.TryParse(_to, out var to) || from < 1 || to < from || to > 99_999_999 || _expiresOn is null)
+        {
+            _addError = L["BillingError_invalid_fiscal_range"];
+            return;
+        }
+
+        _busy = true;
+        var result = await Api.AddSequenceAsync(new AddFiscalSequenceRequest { Type = _type, From = from, To = to, ExpiresOn = _expiresOn.Value });
+        _busy = false;
+        if (result.Error is { } error)
+        {
+            _addError = BillingErrors.Text(L, error);
+            return;
+        }
+
+        _from = null;
+        _to = null;
+        await ReloadAsync();
+    }
+
+    private async Task RetireAsync(FiscalSequenceDto sequence)
+    {
+        _busy = true;
+        var result = await Api.RetireSequenceAsync(sequence.Id);
+        _busy = false;
+        if (result.Error is { } error)
+        {
+            _addError = BillingErrors.Text(L, error);
+            return;
+        }
+
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        if (await Api.GetSequencesAsync() is { Value: { } sequences })
+        {
+            _sequences = sequences;
+        }
+    }
+}

@@ -83,7 +83,7 @@ public class CashRegisterPageTests : SpanishTestContext
     }
 
     [Fact]
-    public void AShiftAlreadyOpened_ByAnotherCashier_IsExplained()
+    public void AShiftAlreadyOpened_ByTheSameCashier_IsExplained()
     {
         _api.Session = null;
         _api.Error = FakeBillingApi.Problem(HttpStatusCode.Conflict, BillingErrorCodes.CashSessionAlreadyOpen);
@@ -91,7 +91,7 @@ public class CashRegisterPageTests : SpanishTestContext
 
         cut.InvokeAsync(() => cut.Find(".open-form button").Click());
 
-        Assert.Equal("Ya hay un turno de caja abierto en esta sede.", cut.Find(".alert-error").TextContent);
+        Assert.Equal("Ya tienes un turno de caja abierto en esta sede.", cut.Find(".alert-error").TextContent);
     }
 
     [Fact]

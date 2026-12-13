@@ -2,15 +2,23 @@ using Dentology.Domain.Core;
 
 namespace Dentology.Domain.Billing;
 
+public enum PaymentStatus
+{
+    Recorded,
+    Voided,
+}
+
 /// <summary>
 /// Money received from a patient in an open cash session. It covers the chosen charges oldest first: each one in
 /// full until the money runs out, so the last one may stay partly paid (partial payment). The patient's balance
-/// after the payment is kept for the receipt. Payments are never edited or deleted.
+/// after the payment is kept for the receipt. Payments are never edited or deleted; an admin may void one, with a
+/// reason, while its cash shift is open: the charges get their balance back and the shift stops counting it.
 /// </summary>
 public sealed class Payment : BaseEntity, IAuditedEntity
 {
     public const int MaxReferenceLength = 50;
     public const int MaxNoteLength = 300;
+    public const int MaxVoidReasonLength = 300;
 
     private readonly List<PaymentAllocation> _allocations = [];
 
@@ -42,6 +50,16 @@ public sealed class Payment : BaseEntity, IAuditedEntity
     public decimal BalanceAfter { get; private set; }
 
     public IReadOnlyList<PaymentAllocation> Allocations => _allocations;
+
+    public PaymentStatus Status { get; private set; }
+
+    public DateTime? VoidedAt { get; private set; }
+
+    public Guid? VoidedBy { get; private set; }
+
+    public string? VoidReason { get; private set; }
+
+    public bool IsVoided => Status == PaymentStatus.Voided;
 
     public static string FormatNumber(int number) => $"RC-{number:000000}";
 
@@ -133,5 +151,42 @@ public sealed class Payment : BaseEntity, IAuditedEntity
 
         payment.BalanceAfter = unpaid.Sum(c => c.Balance);
         return payment;
+    }
+
+    /// <summary>
+    /// Voids the payment while its shift is open: each charge it covered gets that money back as balance.
+    /// The receipt number stays used; appointments it completed stay completed.
+    /// </summary>
+    /// <param name="charges">The charges the payment covered.</param>
+    public void Void(string reason, CashSession session, IReadOnlyCollection<Charge> charges, Guid voidedBy, DateTime utcNow)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(charges);
+        if (IsVoided)
+        {
+            throw new InvalidOperationException("The payment is already voided.");
+        }
+
+        if (session.Id != CashSessionId || !session.IsOpen)
+        {
+            throw new InvalidOperationException("A payment is voided while its cash shift is open.");
+        }
+
+        VoidRules.Check(reason, utcNow, MaxVoidReasonLength);
+        var byId = charges.ToDictionary(c => c.Id);
+        if (_allocations.Any(a => !byId.ContainsKey(a.ChargeId)))
+        {
+            throw new ArgumentException("Pass every charge the payment covered.", nameof(charges));
+        }
+
+        foreach (var allocation in _allocations)
+        {
+            byId[allocation.ChargeId].Unpay(allocation.Amount);
+        }
+
+        Status = PaymentStatus.Voided;
+        VoidedAt = utcNow;
+        VoidedBy = voidedBy;
+        VoidReason = reason.Trim();
     }
 }

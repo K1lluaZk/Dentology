@@ -145,3 +145,48 @@ dd {
 .alert {
     margin-bottom: 16px;
 }
+
+.ncf-tag {
+    display: block;
+    font-size: 12px;
+}
+
+.fiscal-box {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 14px;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: var(--color-bg);
+}
+
+.fiscal-box .card-hint {
+    margin: 0;
+}
+
+.done-ncf {
+    font-weight: 600;
+}
+
+.invoices-card {
+    margin-top: 20px;
+}
+
+.invoice-paid {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 16px 16px;
+}
+
+.invoice-paid .card-hint {
+    padding: 0;
+    margin: 0;
+}
+
+.invoice-paid ::deep .fiscal-fields {
+    width: 100%;
+}

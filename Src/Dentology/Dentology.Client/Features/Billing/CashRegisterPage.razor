@@ -3,6 +3,7 @@
 @inject IStringLocalizer<SharedResource> L
 @inject IBillingApi Api
 @inject IJSRuntime JS
+@inject AuthenticationStateProvider Auth
 
 <PageTitle>@L["Nav_CashRegister"] · @L["AppName"]</PageTitle>
 
@@ -52,6 +53,14 @@ else
                 <span class="kpi-label">@L["Cash_TotalCollected"]</span>
                 <strong class="kpi-value">@Money.Format(session.Total)</strong>
                 <span class="kpi-hint">@L["Cash_PaymentCount", session.PaymentCount]</span>
+                @if (session.VoidedCount > 0)
+                {
+                    <span class="kpi-hint voided-hint">@L["Cash_VoidedHint", session.VoidedCount, Money.Format(session.VoidedTotal)]</span>
+                }
+                @if (session.InvoiceCount > 0)
+                {
+                    <span class="kpi-hint invoices-hint">@L["Cash_InvoicesHint", session.InvoiceCount]</span>
+                }
             </div>
             <div class="card kpi">
                 <span class="kpi-label">@L["Cash_ExpectedCash"]</span>
@@ -133,8 +142,45 @@ else
             }
             else
             {
-                <PaymentsTable Payments="_payments" OnReceipt="DownloadAsync" />
+                <PaymentsTable Payments="_payments" OnReceipt="DownloadAsync" CanVoid="_canVoid" OnVoid="VoidAsync" />
             }
+        </section>
+    }
+
+    @if (_register.OtherOpen.Count > 0)
+    {
+        <section class="card billing-list other-shifts" aria-label="@L["Cash_OtherShifts"]">
+            <h2>@L["Cash_OtherShifts"] <span class="count">@_register.OtherOpen.Count</span></h2>
+            <p class="card-hint">@L["Cash_OtherShiftsHint"]</p>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>@L["Closing_Cashier"]</th>
+                            <th>@L["Cash_OpenedAt"]</th>
+                            <th class="amount">@L["Closing_Payments"]</th>
+                            <th class="amount">@L["Cash_TotalCollected"]</th>
+                            <th class="amount">@L["Cash_ExpectedCash"]</th>
+                            <th><span class="visually-hidden">@L["Treatment_Action"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var other in _register.OtherOpen)
+                        {
+                            <tr>
+                                <td><strong>@(other.OpenedBy ?? "—")</strong></td>
+                                <td>@other.OpenedAt.ToString("HH:mm", LocalizationSetup.UiCulture)</td>
+                                <td class="amount">@other.PaymentCount</td>
+                                <td class="amount">@Money.Format(other.Total)</td>
+                                <td class="amount">@Money.Format(other.ExpectedCash)</td>
+                                <td class="row-action">
+                                    <a class="btn btn-small" href="@($"caja/cierre?turno={other.Id}")">@L[other.CanClose ? "Cash_CloseOther" : "Cash_ViewOther"]</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </section>
     }
 }
@@ -148,6 +194,7 @@ else
     private string? _floatError;
     private string? _openingFloat;
     private bool _busy;
+    private bool _canVoid;
 
     private string Eyebrow => _register?.Session is null ? L["Cash_EyebrowClosed"] : L["Cash_EyebrowOpen"];
 
@@ -168,6 +215,7 @@ else
 
         _register = register.Value!;
         _pending = pending.Value!;
+        _canVoid = (await Auth.GetAuthenticationStateAsync()).User.Can(Permissions.PaymentsVoid);
         _payments = [];
         if (_register.Session is { } session)
         {
@@ -201,6 +249,19 @@ else
 
         _openingFloat = null;
         await LoadAsync(_register.BranchId);
+    }
+
+    private async Task<string?> VoidAsync(PaymentDto payment, string reason)
+    {
+        var result = await Api.VoidPaymentAsync(payment.Id, new VoidRequest { Reason = reason });
+        if (result.Error is { } error)
+        {
+            return BillingErrors.Text(L, error);
+        }
+
+        await LoadAsync(_register!.BranchId);
+        StateHasChanged();
+        return null;
     }
 
     private async Task DownloadAsync(PaymentDto payment)

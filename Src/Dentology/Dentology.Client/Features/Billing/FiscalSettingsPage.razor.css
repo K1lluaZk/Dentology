@@ -1,0 +1,76 @@
+.fiscal-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: flex-start;
+    margin-bottom: 20px;
+}
+
+.fiscal-grid > .card {
+    flex: 1 1 380px;
+    min-width: 0;
+}
+
+.fiscal-grid h2,
+.ranges h2 {
+    margin: 0 0 6px;
+    font-size: 16px;
+}
+
+.fiscal-grid form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 12px;
+}
+
+.range-numbers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.form-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.fiscal-warning {
+    margin-bottom: 12px;
+}
+
+.saved {
+    margin: 0;
+    color: #1a7f37;
+    font-size: 13px;
+}
+
+.ranges .empty {
+    padding: 0 16px 16px;
+}
+
+.next-ncf {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+tr.inactive td {
+    color: var(--color-text-muted);
+}
+
+.low,
+.soon {
+    margin-left: 6px;
+}
+
+.badge-ok {
+    background: #e7f6ec;
+    border-color: #8fd1a5;
+    color: #1a5e30;
+}
+
+td.row-action {
+    width: 1%;
+    white-space: nowrap;
+}

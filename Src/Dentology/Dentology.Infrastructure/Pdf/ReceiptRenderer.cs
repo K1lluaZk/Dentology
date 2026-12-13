@@ -23,7 +23,14 @@ public sealed record ReceiptModel(
     string? Reference,
     string? Note,
     string? ReceivedBy,
-    decimal BalanceAfter);
+    decimal BalanceAfter)
+{
+    /// <summary>Set when the payment was voided: the receipt is stamped ANULADO with the reason.</summary>
+    public string? VoidReason { get; init; }
+
+    /// <summary>The NCF of the invoice issued with the payment, if any.</summary>
+    public string? InvoiceNcf { get; init; }
+}
 
 public sealed record ReceiptLine(string Code, string Name, int? Tooth, string? Surfaces, decimal Amount);
 
@@ -87,6 +94,15 @@ public sealed class ReceiptRenderer : IReceiptRenderer
     private static void Content(IContainer container, ReceiptModel receipt) => container.Column(column =>
     {
         column.Spacing(10);
+        if (receipt.VoidReason is { } voidReason)
+        {
+            column.Item().Border(2).BorderColor("#b91c1c").Padding(6).Column(voided =>
+            {
+                voided.Item().AlignCenter().Text(Get("Voided")).Bold().FontSize(16).FontColor("#b91c1c");
+                voided.Item().AlignCenter().Text($"{Get("VoidReason")}: {voidReason}").FontSize(9);
+            });
+        }
+
         column.Item().Background("#f5f6fa").Padding(8).Row(row =>
         {
             row.RelativeItem().Text(text =>
@@ -149,6 +165,11 @@ public sealed class ReceiptRenderer : IReceiptRenderer
             row.RelativeItem().Text(Get("BalanceAfter"));
             row.ConstantItem(100).AlignRight().Text(Money(receipt.BalanceAfter)).Bold();
         });
+        if (receipt.InvoiceNcf is { } ncf)
+        {
+            column.Item().Text(Fill("InvoiceNcf", ncf)).SemiBold();
+        }
+
         if (receipt.ReceivedBy is { } cashier)
         {
             column.Item().Text(text =>

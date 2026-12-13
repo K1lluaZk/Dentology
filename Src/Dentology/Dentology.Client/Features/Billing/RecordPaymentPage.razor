@@ -3,6 +3,7 @@
 @inject IStringLocalizer<SharedResource> L
 @inject IBillingApi Api
 @inject IJSRuntime JS
+@inject AuthenticationStateProvider Auth
 
 <PageTitle>@L["Payment_Title"] · @L["AppName"]</PageTitle>
 
@@ -38,8 +39,16 @@ else
         <section class="card payment-done" role="status">
             <h2>@L["Payment_Recorded", done.Number]</h2>
             <p>@L["Payment_RecordedDetail", Money.Format(done.Amount), Money.Format(done.BalanceAfter)]</p>
+            @if (done.InvoiceNcf is { } ncf)
+            {
+                <p class="done-ncf">@L["Fiscal_IssuedWith", ncf]</p>
+            }
             <div class="form-buttons">
                 <button type="button" class="btn" @onclick="() => DownloadAsync(done)">@L["Billing_ReceiptPdf"]</button>
+                @if (done.InvoiceId is { } invoiceId)
+                {
+                    <button type="button" class="btn done-invoice" @onclick="() => DownloadInvoiceAsync(invoiceId, done.InvoiceNcf!)">@L["Fiscal_InvoicePdf"]</button>
+                }
                 <a class="btn btn-primary" href="@CashHref">@L["Payment_BackToCash"]</a>
             </div>
         </section>
@@ -81,6 +90,10 @@ else
                                         </td>
                                         <td>
                                             @charge.Name <span class="muted">· @charge.Code</span>
+                                            @if (charge.InvoiceNcf is not null)
+                                            {
+                                                <span class="muted ncf-tag">@L["Fiscal_NcfShort", charge.InvoiceNcf]</span>
+                                            }
                                             @if (charge.PaidAmount > 0)
                                             {
                                                 <span class="muted partially-paid">@L["Payment_PartiallyPaid", Money.Format(charge.PaidAmount)]</span>
@@ -136,12 +149,63 @@ else
                             <input type="checkbox" @bind="_printReceipt" /> @L["Payment_PrintReceipt"]
                         </label>
                     </div>
+                    <div class="fiscal-box">
+                        <label class="checkbox-row">
+                            <input type="checkbox" class="with-invoice" checked="@_withInvoice" disabled="@(InvoiceBlocker is not null)" @onchange="e => _withInvoice = e.Value is true" />
+                            <strong>@L["Fiscal_WithInvoice"]</strong>
+                        </label>
+                        @if (InvoiceBlocker is { } blocker)
+                        {
+                            <p class="card-hint fiscal-blocker">@blocker</p>
+                        }
+                        else if (_withInvoice)
+                        {
+                            <FiscalReceiptFields Choice="_fiscal" Types="_types" DefaultName="@_account.PatientName" TaxIdError="@_taxIdError" OnChange="() => _taxIdError = null" />
+                        }
+                    </div>
                     <div class="form-buttons">
                         <a class="btn" href="@CashHref">@L["Common_Cancel"]</a>
                         <button type="button" class="btn btn-primary" disabled="@(_busy || _register.Session is null)" @onclick="SubmitAsync">@L["Payment_Title"]</button>
                     </div>
                 </section>
             }
+
+        @if (_account.Invoices.Count > 0 || UninvoicedPaid.Count > 0)
+        {
+            <section class="card billing-list invoices-card" aria-label="@L["Fiscal_PatientInvoices"]">
+                <h2>@L["Fiscal_PatientInvoices"]</h2>
+                @if (_invoiceError is not null)
+                {
+                    <div class="alert alert-error" role="alert">@_invoiceError</div>
+                }
+                @if (_account.Invoices.Count > 0)
+                {
+                    <InvoicesTable Invoices="_account.Invoices" CanVoid="_canVoid" OnPdf="i => DownloadInvoiceAsync(i.Id, i.Ncf)" OnVoid="VoidInvoiceAsync" />
+                }
+                @if (UninvoicedPaid.Count > 0)
+                {
+                    <div class="invoice-paid">
+                        <p class="card-hint">@L["Fiscal_PaidWithoutInvoice", UninvoicedPaid.Count, Money.Format(UninvoicedPaid.Sum(c => c.Amount))]</p>
+                        @if (!_types.Any(t => t.Available))
+                        {
+                            <p class="card-hint">@L["Fiscal_NoRanges"]</p>
+                        }
+                        else if (_invoicingPaid)
+                        {
+                            <FiscalReceiptFields Choice="_paidFiscal" Types="_types" DefaultName="@_account.PatientName" TaxIdError="@_paidTaxIdError" OnChange="() => _paidTaxIdError = null" />
+                            <div class="form-buttons">
+                                <button type="button" class="btn" @onclick="() => _invoicingPaid = false">@L["Common_Cancel"]</button>
+                                <button type="button" class="btn btn-primary issue-paid" disabled="@_busy" @onclick="IssuePaidAsync">@L["Fiscal_Issue"]</button>
+                            </div>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn start-invoice-paid" @onclick="() => _invoicingPaid = true">@L["Fiscal_InvoicePaid"]</button>
+                        }
+                    </div>
+                }
+            </section>
+        }
         </div>
 
         <aside class="payment-aside">
@@ -186,6 +250,15 @@ else
     private string? _reference;
     private string? _note;
     private bool _printReceipt = true;
+    private bool _withInvoice;
+    private readonly FiscalChoice _fiscal = new();
+    private readonly FiscalChoice _paidFiscal = new();
+    private List<ReceiptTypeOptionDto> _types = [];
+    private bool _canVoid;
+    private bool _invoicingPaid;
+    private string? _taxIdError;
+    private string? _paidTaxIdError;
+    private string? _invoiceError;
     private bool _busy;
     private PaymentDto? _done;
     private string? _loadError;
@@ -208,6 +281,15 @@ else
 
     private decimal? ParsedAmount => Money.Parse(_amount);
 
+    /// <summary>Paid charges on no valid invoice: they can still be invoiced.</summary>
+    private List<ChargeDto> UninvoicedPaid => _account is null ? [] : [.. _account.Charges.Where(c => c.Balance == 0 && c.InvoiceId is null)];
+
+    /// <summary>Why the payment cannot carry an invoice, or null when it can.</summary>
+    private string? InvoiceBlocker
+        => !_types.Any(t => t.Available) ? L["Fiscal_NoRanges"]
+            : Unpaid.Any(c => _selected.Contains(c.Id) && c.InvoiceId is not null) ? L["Fiscal_SomeInvoiced"]
+            : null;
+
     protected override async Task OnInitializedAsync()
     {
         var register = await Api.GetCashRegisterAsync(BranchId);
@@ -218,6 +300,14 @@ else
         }
 
         _register = register.Value!;
+        _canVoid = (await Auth.GetAuthenticationStateAsync()).User.Can(Permissions.PaymentsVoid);
+        if (await Api.GetReceiptTypesAsync() is { Value: { } types })
+        {
+            _types = types;
+            _fiscal.FitTo(types);
+            _paidFiscal.FitTo(types);
+        }
+
         if (await LoadAccountAsync())
         {
             var fromAppointment = Unpaid.Where(c => c.AppointmentId == AppointmentId).Select(c => c.Id).ToList();
@@ -277,7 +367,8 @@ else
             _referenceError = L["BillingError_reference_required"];
         }
 
-        return _amountError is null && _referenceError is null;
+        _taxIdError = WithInvoice && _fiscal.TaxIdErrorKey is { } key ? L[key] : null;
+        return _amountError is null && _referenceError is null && _taxIdError is null;
     }
 
     private async Task SubmitAsync()
@@ -297,6 +388,7 @@ else
             Method = _method,
             Reference = PaymentMethods.NeedsReference(_method) ? _reference?.Trim() : null,
             Note = string.IsNullOrWhiteSpace(_note) ? null : _note.Trim(),
+            Invoice = WithInvoice ? _fiscal.ToOptions() : null,
         });
         _busy = false;
         if (result.Error is { } error)
@@ -308,12 +400,69 @@ else
         _done = result.Value!;
         _reference = null;
         _note = null;
+        _withInvoice = false;
         _selected.Clear();
         await LoadAccountAsync();
         ResetAmount();
         if (_printReceipt)
         {
             await DownloadAsync(_done);
+            if (_done.InvoiceId is { } invoiceId)
+            {
+                await DownloadInvoiceAsync(invoiceId, _done.InvoiceNcf!);
+            }
+        }
+    }
+
+    private bool WithInvoice => _withInvoice && InvoiceBlocker is null;
+
+    private async Task IssuePaidAsync()
+    {
+        _invoiceError = null;
+        _paidTaxIdError = _paidFiscal.TaxIdErrorKey is { } key ? L[key] : null;
+        if (_paidTaxIdError is not null)
+        {
+            return;
+        }
+
+        _busy = true;
+        var result = await Api.IssueInvoiceAsync(new IssueInvoiceRequest
+        {
+            PatientId = PatientId,
+            BranchId = _register!.BranchId,
+            ChargeIds = [.. UninvoicedPaid.Select(c => c.Id)],
+            Invoice = _paidFiscal.ToOptions(),
+        });
+        _busy = false;
+        if (result.Error is { } error)
+        {
+            _invoiceError = BillingErrors.Text(L, error);
+            return;
+        }
+
+        _invoicingPaid = false;
+        await LoadAccountAsync();
+        await DownloadInvoiceAsync(result.Value!.Id, result.Value.Ncf);
+    }
+
+    private async Task<string?> VoidInvoiceAsync(InvoiceDto invoice, string reason)
+    {
+        var result = await Api.VoidInvoiceAsync(invoice.Id, new VoidRequest { Reason = reason });
+        if (result.Error is { } error)
+        {
+            return BillingErrors.Text(L, error);
+        }
+
+        await LoadAccountAsync();
+        StateHasChanged();
+        return null;
+    }
+
+    private async Task DownloadInvoiceAsync(Guid invoiceId, string ncf)
+    {
+        if (await InvoiceFiles.DownloadAsync(Api, JS, invoiceId, ncf) is { } error)
+        {
+            _error = BillingErrors.Text(L, error);
         }
     }
 

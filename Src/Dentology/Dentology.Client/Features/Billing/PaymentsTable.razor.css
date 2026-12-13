@@ -1,0 +1,32 @@
+.receipt-number {
+    white-space: nowrap;
+}
+
+.ncf-line,
+.void-reason {
+    display: block;
+    font-size: 12px;
+}
+
+tr.voided td {
+    color: var(--color-text-muted);
+}
+
+tr.voided .amount {
+    text-decoration: line-through;
+}
+
+.voided-badge {
+    margin-left: 6px;
+}
+
+td.row-action {
+    width: 1%;
+    white-space: nowrap;
+}
+
+.row-buttons {
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
+}

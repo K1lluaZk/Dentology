@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Cierre de caja</value>
+  </data>
+  <data name="TitleOpen" xml:space="preserve">
+    <value>Corte de caja (turno abierto)</value>
+  </data>
+  <data name="Branch" xml:space="preserve">
+    <value>Sucursal</value>
+  </data>
+  <data name="Cashier" xml:space="preserve">
+    <value>Cajero</value>
+  </data>
+  <data name="Opened" xml:space="preserve">
+    <value>Apertura</value>
+  </data>
+  <data name="Closed" xml:space="preserve">
+    <value>Cierre</value>
+  </data>
+  <data name="ClosedBy" xml:space="preserve">
+    <value>Cerrado por</value>
+  </data>
+  <data name="OpeningFloat" xml:space="preserve">
+    <value>Fondo inicial</value>
+  </data>
+  <data name="Method_Cash" xml:space="preserve">
+    <value>Efectivo</value>
+  </data>
+  <data name="Method_Card" xml:space="preserve">
+    <value>Tarjeta</value>
+  </data>
+  <data name="Method_Transfer" xml:space="preserve">
+    <value>Transferencia</value>
+  </data>
+  <data name="ByMethod" xml:space="preserve">
+    <value>Cobros por método</value>
+  </data>
+  <data name="Method" xml:space="preserve">
+    <value>Método</value>
+  </data>
+  <data name="Count" xml:space="preserve">
+    <value>Cobros</value>
+  </data>
+  <data name="Amount" xml:space="preserve">
+    <value>Importe</value>
+  </data>
+  <data name="TotalCollected" xml:space="preserve">
+    <value>Total cobrado</value>
+  </data>
+  <data name="CashPayments" xml:space="preserve">
+    <value>Cobros en efectivo</value>
+  </data>
+  <data name="ExpectedCash" xml:space="preserve">
+    <value>Efectivo esperado</value>
+  </data>
+  <data name="CountedCash" xml:space="preserve">
+    <value>Efectivo contado</value>
+  </data>
+  <data name="Difference" xml:space="preserve">
+    <value>Diferencia</value>
+  </data>
+  <data name="Notes" xml:space="preserve">
+    <value>Notas</value>
+  </data>
+  <data name="Payments" xml:space="preserve">
+    <value>Cobros del turno</value>
+  </data>
+  <data name="Receipt" xml:space="preserve">
+    <value>Recibo</value>
+  </data>
+  <data name="Time" xml:space="preserve">
+    <value>Hora</value>
+  </data>
+  <data name="Patient" xml:space="preserve">
+    <value>Paciente</value>
+  </data>
+  <data name="NoPayments" xml:space="preserve">
+    <value>Sin cobros en este turno.</value>
+  </data>
+  <data name="Voided" xml:space="preserve">
+    <value>Anulados</value>
+  </data>
+  <data name="VoidedTag" xml:space="preserve">
+    <value>ANULADO</value>
+  </data>
+  <data name="VoidReason" xml:space="preserve">
+    <value>Motivo</value>
+  </data>
+  <data name="NoVoided" xml:space="preserve">
+    <value>Sin anulaciones.</value>
+  </data>
+  <data name="Invoices" xml:space="preserve">
+    <value>Facturas emitidas</value>
+  </data>
+  <data name="Ncf" xml:space="preserve">
+    <value>NCF</value>
+  </data>
+  <data name="Customer" xml:space="preserve">
+    <value>Cliente</value>
+  </data>
+  <data name="Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="NoInvoices" xml:space="preserve">
+    <value>Sin facturas en este turno.</value>
+  </data>
+  <data name="InvoiceRange" xml:space="preserve">
+    <value>NCF del {0} al {1}</value>
+  </data>
+  <data name="PrintedAt" xml:space="preserve">
+    <value>Impreso el {0}</value>
+  </data>
+  <data name="Signature" xml:space="preserve">
+    <value>Firma del cajero</value>
+  </data>
+  <data name="SignatureSupervisor" xml:space="preserve">
+    <value>Firma del supervisor</value>
+  </data>
+</root>

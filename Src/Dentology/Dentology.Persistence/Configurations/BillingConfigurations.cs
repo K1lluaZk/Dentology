@@ -24,6 +24,7 @@ internal sealed class ChargeConfiguration : IEntityTypeConfiguration<Charge>
         builder.HasOne<ClinicalNote>().WithMany().HasForeignKey(c => c.ClinicalNoteId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Branch>().WithMany().HasForeignKey(c => c.BranchId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Procedure>().WithMany().HasForeignKey(c => c.ProcedureId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Invoice>().WithMany().HasForeignKey(c => c.InvoiceId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(c => new { c.PatientId, c.ChargedAt });
     }
 }
@@ -37,6 +38,10 @@ internal sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         builder.Property(p => p.Method).HasConversion<string>().HasMaxLength(16);
         builder.Property(p => p.Reference).HasMaxLength(Payment.MaxReferenceLength);
         builder.Property(p => p.Note).HasMaxLength(Payment.MaxNoteLength);
+        builder.Property(p => p.Status).HasConversion<string>().HasMaxLength(16);
+        builder.Property(p => p.VoidReason).HasMaxLength(Payment.MaxVoidReasonLength);
+        builder.Ignore(p => p.IsVoided);
+        builder.HasOne<User>().WithMany().HasForeignKey(p => p.VoidedBy).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Patient>().WithMany().HasForeignKey(p => p.PatientId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<CashSession>().WithMany().HasForeignKey(p => p.CashSessionId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Branch>().WithMany().HasForeignKey(p => p.BranchId).OnDelete(DeleteBehavior.Restrict);
@@ -72,5 +77,60 @@ internal sealed class CashSessionConfiguration : IEntityTypeConfiguration<CashSe
         builder.HasOne<User>().WithMany().HasForeignKey(s => s.OpenedBy).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<User>().WithMany().HasForeignKey(s => s.ClosedBy).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(s => new { s.BranchId, s.Status });
+        builder.HasIndex(s => new { s.OpenedBy, s.Status });
+    }
+}
+
+internal sealed class FiscalSequenceConfiguration : IEntityTypeConfiguration<FiscalSequence>
+{
+    public void Configure(EntityTypeBuilder<FiscalSequence> builder)
+    {
+        builder.Property(s => s.Type).HasConversion<string>().HasMaxLength(24);
+        builder.Property(s => s.Version).IsConcurrencyToken();
+        builder.Ignore(s => s.Used);
+        builder.Ignore(s => s.Remaining);
+        builder.Ignore(s => s.IsExhausted);
+        builder.HasIndex(s => new { s.ClinicId, s.Type, s.IsActive });
+    }
+}
+
+internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
+{
+    public void Configure(EntityTypeBuilder<Invoice> builder)
+    {
+        builder.Property(i => i.Type).HasConversion<string>().HasMaxLength(24);
+        builder.Property(i => i.Ncf).HasMaxLength(Invoice.NcfLength).IsRequired();
+        builder.Property(i => i.CustomerName).HasMaxLength(Invoice.CustomerNameMaxLength).IsRequired();
+        builder.Property(i => i.CustomerTaxId).HasMaxLength(11);
+        builder.Property(i => i.Total).HasPrecision(12, 2);
+        builder.Property(i => i.Status).HasConversion<string>().HasMaxLength(16);
+        builder.Property(i => i.VoidReason).HasMaxLength(Invoice.VoidReasonMaxLength);
+        builder.Ignore(i => i.IsVoided);
+        builder.HasOne<Patient>().WithMany().HasForeignKey(i => i.PatientId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Branch>().WithMany().HasForeignKey(i => i.BranchId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<FiscalSequence>().WithMany().HasForeignKey(i => i.FiscalSequenceId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<CashSession>().WithMany().HasForeignKey(i => i.CashSessionId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Payment>().WithMany().HasForeignKey(i => i.PaymentId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(i => i.IssuedBy).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(i => i.VoidedBy).OnDelete(DeleteBehavior.Restrict);
+
+        // No duplicate NCF in a clinic, even under two cashiers at once.
+        builder.HasIndex(i => new { i.ClinicId, i.Ncf }).IsUnique();
+        builder.HasIndex(i => new { i.PatientId, i.IssuedAt });
+        builder.HasIndex(i => i.CashSessionId);
+        builder.OwnsMany(i => i.Lines, line =>
+        {
+            line.ToTable("InvoiceLines");
+            line.WithOwner().HasForeignKey("InvoiceId");
+            line.Property<int>("Id");
+            line.HasKey("Id");
+            line.Property(l => l.Code).HasMaxLength(Procedure.CodeMaxLength).IsRequired();
+            line.Property(l => l.Name).HasMaxLength(Procedure.NameMaxLength).IsRequired();
+            line.Property(l => l.UnitPrice).HasPrecision(12, 2);
+            line.Property(l => l.Amount).HasPrecision(12, 2);
+            line.HasOne<Charge>().WithMany().HasForeignKey(l => l.ChargeId).OnDelete(DeleteBehavior.Restrict);
+            line.HasIndex(l => l.ChargeId);
+        });
+        builder.Navigation(i => i.Lines).HasField("_lines").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

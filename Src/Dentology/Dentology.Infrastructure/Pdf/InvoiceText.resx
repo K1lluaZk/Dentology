@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Factura</value>
+  </data>
+  <data name="TaxId" xml:space="preserve">
+    <value>RNC {0}</value>
+  </data>
+  <data name="Ncf" xml:space="preserve">
+    <value>NCF</value>
+  </data>
+  <data name="ValidUntil" xml:space="preserve">
+    <value>Válida hasta</value>
+  </data>
+  <data name="Type_CreditoFiscal" xml:space="preserve">
+    <value>Factura de crédito fiscal</value>
+  </data>
+  <data name="Type_Consumo" xml:space="preserve">
+    <value>Factura de consumo</value>
+  </data>
+  <data name="Type_RegimenEspecial" xml:space="preserve">
+    <value>Factura de régimen especial</value>
+  </data>
+  <data name="Type_Gubernamental" xml:space="preserve">
+    <value>Factura gubernamental</value>
+  </data>
+  <data name="Date" xml:space="preserve">
+    <value>Fecha</value>
+  </data>
+  <data name="Customer" xml:space="preserve">
+    <value>Cliente</value>
+  </data>
+  <data name="CustomerTaxId" xml:space="preserve">
+    <value>RNC / Cédula</value>
+  </data>
+  <data name="Patient" xml:space="preserve">
+    <value>Paciente</value>
+  </data>
+  <data name="Record" xml:space="preserve">
+    <value>Expediente</value>
+  </data>
+  <data name="Concept" xml:space="preserve">
+    <value>Concepto</value>
+  </data>
+  <data name="Quantity" xml:space="preserve">
+    <value>Cant.</value>
+  </data>
+  <data name="UnitPrice" xml:space="preserve">
+    <value>Precio</value>
+  </data>
+  <data name="Amount" xml:space="preserve">
+    <value>Importe</value>
+  </data>
+  <data name="ToothValue" xml:space="preserve">
+    <value>Pieza {0}</value>
+  </data>
+  <data name="Subtotal" xml:space="preserve">
+    <value>Subtotal</value>
+  </data>
+  <data name="Itbis" xml:space="preserve">
+    <value>ITBIS</value>
+  </data>
+  <data name="ItbisExempt" xml:space="preserve">
+    <value>Servicios de salud exentos de ITBIS</value>
+  </data>
+  <data name="Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="IssuedBy" xml:space="preserve">
+    <value>Emitida por</value>
+  </data>
+  <data name="Voided" xml:space="preserve">
+    <value>ANULADA</value>
+  </data>
+  <data name="VoidedOn" xml:space="preserve">
+    <value>Anulada el {0}</value>
+  </data>
+  <data name="VoidReason" xml:space="preserve">
+    <value>Motivo</value>
+  </data>
+  <data name="Footer" xml:space="preserve">
+    <value>Conserve esta factura: es su comprobante fiscal.</value>
+  </data>
+</root>

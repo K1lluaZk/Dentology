@@ -1,0 +1,45 @@
+@* Receipt type (only the ones with a usable NCF range), customer name and RNC/cédula of an invoice. *@
+@inject IStringLocalizer<SharedResource> L
+
+<div class="fiscal-fields form-grid">
+    <div class="form-field wide">
+        <span class="form-label">@L["Fiscal_ReceiptType"]</span>
+        <div class="segmented receipt-types" role="group" aria-label="@L["Fiscal_ReceiptType"]">
+            @foreach (var type in Types.Where(t => t.Available))
+            {
+                <button type="button" class="btn" aria-pressed="@(Choice.Type == type.Type ? "true" : "false")" @onclick="() => Pick(type.Type)">
+                    <span>@L["FiscalType_" + type.Type]</span>
+                    <span class="muted prefix">@type.Prefix</span>
+                </button>
+            }
+        </div>
+    </div>
+    <FormField Label="@L["Fiscal_CustomerName"]" Hint="@L["Fiscal_CustomerNameHint"]">
+        <input maxlength="150" placeholder="@DefaultName" @bind="Choice.CustomerName" />
+    </FormField>
+    <FormField Label="@L["Fiscal_CustomerTaxId"]" Required="@Choice.NeedsTaxId" Hint="@L["Fiscal_CustomerTaxIdHint"]" Error="@TaxIdError">
+        <input inputmode="numeric" maxlength="20" class="tax-id" @bind="Choice.CustomerTaxId" @bind:after="OnChanged" />
+    </FormField>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FiscalChoice Choice { get; set; } = new();
+
+    [Parameter, EditorRequired] public IReadOnlyList<ReceiptTypeOptionDto> Types { get; set; } = [];
+
+    /// <summary>The patient's name, used when no customer name is typed.</summary>
+    [Parameter] public string? DefaultName { get; set; }
+
+    /// <summary>Shown under the RNC field (set by the page when it validates).</summary>
+    [Parameter] public string? TaxIdError { get; set; }
+
+    [Parameter] public EventCallback OnChange { get; set; }
+
+    private Task Pick(string type)
+    {
+        Choice.Type = type;
+        return OnChanged();
+    }
+
+    private Task OnChanged() => OnChange.InvokeAsync();
+}

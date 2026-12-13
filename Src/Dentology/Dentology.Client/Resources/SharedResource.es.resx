@@ -1444,10 +1444,10 @@
     <value>Explica la diferencia en las observaciones antes de cerrar.</value>
   </data>
   <data name="BillingError_no_open_cash_session" xml:space="preserve">
-    <value>No hay un turno de caja abierto en esta sede.</value>
+    <value>No tienes un turno de caja abierto en esta sede.</value>
   </data>
   <data name="BillingError_cash_session_already_open" xml:space="preserve">
-    <value>Ya hay un turno de caja abierto en esta sede.</value>
+    <value>Ya tienes un turno de caja abierto en esta sede.</value>
   </data>
   <data name="BillingError_cash_session_closed" xml:space="preserve">
     <value>Este turno de caja ya está cerrado.</value>
@@ -1609,7 +1609,7 @@
     <value>Ocultar los pagos</value>
   </data>
   <data name="Closing_NoSession" xml:space="preserve">
-    <value>No hay un turno de caja abierto en esta sede.</value>
+    <value>No tienes un turno de caja abierto en esta sede.</value>
   </data>
   <data name="Closing_Notes" xml:space="preserve">
     <value>Observaciones</value>
@@ -2627,5 +2627,257 @@
   </data>
   <data name="ClinicalError_plan_item_unavailable" xml:space="preserve">
     <value>Un procedimiento del plan ya se hizo en otra cita o su plan fue anulado. Quítalo de la nota y agrégalo desde el catálogo si lo hiciste.</value>
+  </data>
+  <data name="BillingError_invalid_customer_tax_id" xml:space="preserve">
+    <value>El RNC tiene 9 dígitos y la cédula 11.</value>
+  </data>
+  <data name="BillingError_customer_tax_id_required" xml:space="preserve">
+    <value>Este comprobante necesita el RNC o la cédula del cliente.</value>
+  </data>
+  <data name="BillingError_invalid_fiscal_range" xml:space="preserve">
+    <value>Revisa el rango: del 1 al 99,999,999, el inicio antes del final, y con fecha de vencimiento futura.</value>
+  </data>
+  <data name="BillingError_fiscal_range_overlap" xml:space="preserve">
+    <value>Ese rango comparte números con otro del mismo tipo.</value>
+  </data>
+  <data name="BillingError_invalid_receipt_type" xml:space="preserve">
+    <value>Tipo de comprobante no válido.</value>
+  </data>
+  <data name="BillingError_no_fiscal_sequence" xml:space="preserve">
+    <value>No hay una secuencia NCF vigente para ese comprobante. El administrador debe registrarla en Configuración › Comprobantes fiscales.</value>
+  </data>
+  <data name="BillingError_clinic_tax_id_required" xml:space="preserve">
+    <value>Falta el RNC de la clínica. El administrador debe registrarlo en Configuración › Comprobantes fiscales.</value>
+  </data>
+  <data name="BillingError_charges_already_invoiced" xml:space="preserve">
+    <value>Algunos de esos cargos ya tienen una factura con NCF.</value>
+  </data>
+  <data name="BillingError_void_reason_required" xml:space="preserve">
+    <value>Escribe el motivo de la anulación (máximo 300 caracteres).</value>
+  </data>
+  <data name="BillingError_already_voided" xml:space="preserve">
+    <value>Ya estaba anulado.</value>
+  </data>
+  <data name="BillingError_not_your_cash_session" xml:space="preserve">
+    <value>Solo el cajero del turno o un administrador puede cerrarlo.</value>
+  </data>
+  <data name="Cash_InvoicesHint" xml:space="preserve">
+    <value>{0} facturas con NCF</value>
+  </data>
+  <data name="Cash_OtherShifts" xml:space="preserve">
+    <value>Otros turnos abiertos</value>
+  </data>
+  <data name="Cash_OtherShiftsHint" xml:space="preserve">
+    <value>Cada cajero cobra en su propio turno y lo cierra con su arqueo.</value>
+  </data>
+  <data name="Cash_VoidedHint" xml:space="preserve">
+    <value>{0} anulados · {1}</value>
+  </data>
+  <data name="Cash_CloseOther" xml:space="preserve">
+    <value>Cerrar turno</value>
+  </data>
+  <data name="Cash_ViewOther" xml:space="preserve">
+    <value>Ver turno</value>
+  </data>
+  <data name="Closing_Invoices" xml:space="preserve">
+    <value>Facturas del turno</value>
+  </data>
+  <data name="Closing_InvoicesHint" xml:space="preserve">
+    <value>NCF del {0} al {1} · facturas vigentes por {2}</value>
+  </data>
+  <data name="Closing_NoInvoices" xml:space="preserve">
+    <value>No se emitieron facturas con NCF en este turno.</value>
+  </data>
+  <data name="Closing_NotYours" xml:space="preserve">
+    <value>Este turno es de {0}. Solo su cajero o un administrador puede cerrarlo.</value>
+  </data>
+  <data name="Closing_ReportPdf" xml:space="preserve">
+    <value>Reporte de cierre (PDF)</value>
+  </data>
+  <data name="Closing_Voided" xml:space="preserve">
+    <value>Cobros anulados</value>
+  </data>
+  <data name="Closing_VoidedHint" xml:space="preserve">
+    <value>No cuentan en el total ni en el efectivo esperado ({0}).</value>
+  </data>
+  <data name="FiscalSettings_Title" xml:space="preserve">
+    <value>Comprobantes fiscales</value>
+  </data>
+  <data name="FiscalSettings_Subtitle" xml:space="preserve">
+    <value>RNC de la clínica y secuencias NCF autorizadas por la DGII.</value>
+  </data>
+  <data name="FiscalSettings_Back" xml:space="preserve">
+    <value>Volver a configuración</value>
+  </data>
+  <data name="FiscalSettings_Rnc" xml:space="preserve">
+    <value>Datos fiscales de la clínica</value>
+  </data>
+  <data name="FiscalSettings_RncHint" xml:space="preserve">
+    <value>El RNC aparece en cada factura. Sin él no se pueden emitir comprobantes.</value>
+  </data>
+  <data name="FiscalSettings_ClinicName" xml:space="preserve">
+    <value>Nombre o razón social</value>
+  </data>
+  <data name="FiscalSettings_RncLabel" xml:space="preserve">
+    <value>RNC</value>
+  </data>
+  <data name="FiscalSettings_Save" xml:space="preserve">
+    <value>Guardar</value>
+  </data>
+  <data name="FiscalSettings_Saved" xml:space="preserve">
+    <value>Datos guardados.</value>
+  </data>
+  <data name="FiscalSettings_NameRequired" xml:space="preserve">
+    <value>Escribe el nombre de la clínica.</value>
+  </data>
+  <data name="FiscalSettings_AddRange" xml:space="preserve">
+    <value>Registrar secuencia NCF</value>
+  </data>
+  <data name="FiscalSettings_AddRangeHint" xml:space="preserve">
+    <value>Copia el rango y el vencimiento tal como los autorizó la DGII. Los números se usan en orden, sin saltos.</value>
+  </data>
+  <data name="FiscalSettings_AddButton" xml:space="preserve">
+    <value>Registrar secuencia</value>
+  </data>
+  <data name="FiscalSettings_From" xml:space="preserve">
+    <value>Desde (número)</value>
+  </data>
+  <data name="FiscalSettings_To" xml:space="preserve">
+    <value>Hasta (número)</value>
+  </data>
+  <data name="FiscalSettings_ExpiresOn" xml:space="preserve">
+    <value>Vence el</value>
+  </data>
+  <data name="FiscalSettings_Ranges" xml:space="preserve">
+    <value>Secuencias registradas</value>
+  </data>
+  <data name="FiscalSettings_NoRanges" xml:space="preserve">
+    <value>Aún no hay secuencias. Registra la primera para poder emitir facturas.</value>
+  </data>
+  <data name="FiscalSettings_Range" xml:space="preserve">
+    <value>Rango</value>
+  </data>
+  <data name="FiscalSettings_Next" xml:space="preserve">
+    <value>Próximo NCF</value>
+  </data>
+  <data name="FiscalSettings_Remaining" xml:space="preserve">
+    <value>Disponibles</value>
+  </data>
+  <data name="FiscalSettings_State" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="FiscalSettings_StateActive" xml:space="preserve">
+    <value>Vigente</value>
+  </data>
+  <data name="FiscalSettings_StateRetired" xml:space="preserve">
+    <value>Retirada</value>
+  </data>
+  <data name="FiscalSettings_StateUsedUp" xml:space="preserve">
+    <value>Agotada</value>
+  </data>
+  <data name="FiscalSettings_StateExpired" xml:space="preserve">
+    <value>Vencida</value>
+  </data>
+  <data name="FiscalSettings_Low" xml:space="preserve">
+    <value>Quedan pocos</value>
+  </data>
+  <data name="FiscalSettings_ExpiresSoon" xml:space="preserve">
+    <value>Vence pronto</value>
+  </data>
+  <data name="FiscalSettings_Retire" xml:space="preserve">
+    <value>Retirar</value>
+  </data>
+  <data name="FiscalSettings_WarnNoRnc" xml:space="preserve">
+    <value>Falta el RNC de la clínica: no se pueden emitir facturas con NCF.</value>
+  </data>
+  <data name="FiscalSettings_WarnRange" xml:space="preserve">
+    <value>La secuencia {0} tiene {1} números disponibles y vence el {2}. Solicita una nueva a la DGII.</value>
+  </data>
+  <data name="FiscalType_Consumo" xml:space="preserve">
+    <value>Consumidor final</value>
+  </data>
+  <data name="FiscalType_CreditoFiscal" xml:space="preserve">
+    <value>Crédito fiscal</value>
+  </data>
+  <data name="FiscalType_RegimenEspecial" xml:space="preserve">
+    <value>Régimen especial</value>
+  </data>
+  <data name="FiscalType_Gubernamental" xml:space="preserve">
+    <value>Gubernamental</value>
+  </data>
+  <data name="Fiscal_ReceiptType" xml:space="preserve">
+    <value>Tipo de comprobante</value>
+  </data>
+  <data name="Fiscal_Customer" xml:space="preserve">
+    <value>Cliente</value>
+  </data>
+  <data name="Fiscal_CustomerName" xml:space="preserve">
+    <value>Nombre en la factura</value>
+  </data>
+  <data name="Fiscal_CustomerNameHint" xml:space="preserve">
+    <value>Si lo dejas vacío, se usa el nombre del paciente.</value>
+  </data>
+  <data name="Fiscal_CustomerTaxId" xml:space="preserve">
+    <value>RNC o cédula</value>
+  </data>
+  <data name="Fiscal_CustomerTaxIdHint" xml:space="preserve">
+    <value>Obligatorio salvo en consumidor final. Puedes escribirlo con guiones.</value>
+  </data>
+  <data name="Fiscal_InvoicePaid" xml:space="preserve">
+    <value>Emitir factura de cargos pagados</value>
+  </data>
+  <data name="Fiscal_InvoicePdf" xml:space="preserve">
+    <value>Factura PDF</value>
+  </data>
+  <data name="Fiscal_Issue" xml:space="preserve">
+    <value>Emitir factura</value>
+  </data>
+  <data name="Fiscal_IssuedWith" xml:space="preserve">
+    <value>Factura emitida con NCF {0}</value>
+  </data>
+  <data name="Fiscal_Ncf" xml:space="preserve">
+    <value>NCF</value>
+  </data>
+  <data name="Fiscal_NcfShort" xml:space="preserve">
+    <value>NCF {0}</value>
+  </data>
+  <data name="Fiscal_NoRanges" xml:space="preserve">
+    <value>No hay secuencias NCF vigentes. El administrador puede registrarlas en Configuración › Comprobantes fiscales.</value>
+  </data>
+  <data name="Fiscal_PaidWithoutInvoice" xml:space="preserve">
+    <value>{0} cargos pagados sin factura ({1}).</value>
+  </data>
+  <data name="Fiscal_PatientInvoices" xml:space="preserve">
+    <value>Facturas del paciente</value>
+  </data>
+  <data name="Fiscal_SomeInvoiced" xml:space="preserve">
+    <value>Algunos cargos seleccionados ya tienen factura con NCF; cóbralos sin factura nueva.</value>
+  </data>
+  <data name="Fiscal_WithInvoice" xml:space="preserve">
+    <value>Emitir factura con comprobante fiscal (NCF)</value>
+  </data>
+  <data name="Void_Action" xml:space="preserve">
+    <value>Anular</value>
+  </data>
+  <data name="Void_Confirm" xml:space="preserve">
+    <value>Confirmar anulación</value>
+  </data>
+  <data name="Void_InvoiceWarning" xml:space="preserve">
+    <value>Vas a anular la factura {0}. El NCF queda usado y no se reutiliza; sus cargos podrán facturarse de nuevo.</value>
+  </data>
+  <data name="Void_PaymentWarning" xml:space="preserve">
+    <value>Vas a anular el cobro {0} por {1}. El saldo vuelve a la cuenta del paciente y deja de contar en este turno.</value>
+  </data>
+  <data name="Void_Reason" xml:space="preserve">
+    <value>Motivo de la anulación</value>
+  </data>
+  <data name="Void_ReasonPlaceholder" xml:space="preserve">
+    <value>Ej.: cobro duplicado, monto equivocado…</value>
+  </data>
+  <data name="Void_ReasonShown" xml:space="preserve">
+    <value>Motivo: {0} · por {1}</value>
+  </data>
+  <data name="Void_Voided" xml:space="preserve">
+    <value>Anulado</value>
   </data>
 </root>
