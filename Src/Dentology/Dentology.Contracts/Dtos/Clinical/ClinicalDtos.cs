@@ -118,7 +118,14 @@ public sealed record NoteProcedureDto(
     string? Surfaces,
     int Quantity,
     decimal UnitPrice,
-    decimal Amount);
+    decimal Amount)
+{
+    /// <summary>The treatment-plan item this line does, if it comes from a plan.</summary>
+    public Guid? PlanItemId { get; init; }
+
+    /// <summary>The plan's number (PT-00001) when the line comes from a plan.</summary>
+    public string? PlanNumber { get; init; }
+}
 
 /// <summary>A correction added after closing. Times are the branch's local time.</summary>
 public sealed record ClinicalNoteAddendumDto(Guid Id, string Text, DateTime AddedAt, string? AddedBy);
@@ -164,6 +171,12 @@ public sealed class NoteProcedureRequest
     /// <summary>Free for general procedures; 1 for per-tooth and per-surface ones.</summary>
     [Range(1, 32)]
     public int Quantity { get; set; } = 1;
+
+    /// <summary>
+    /// An approved item of one of the patient's plans done in this visit. The line then copies the item (procedure,
+    /// tooth, surfaces, quantity and approved price) and the other fields are ignored.
+    /// </summary>
+    public Guid? PlanItemId { get; set; }
 }
 
 /// <summary>Saves the draft. <c>BaseVersion</c> is the version the screen loaded (0 = new note).</summary>
@@ -245,6 +258,12 @@ public static class ClinicalErrorCodes
 
     /// <summary>A branch price for a branch that is not the clinic's.</summary>
     public const string InvalidBranchPrice = "invalid_branch_price";
+
+    /// <summary>The plan item is not a pending item of an approved plan of this patient, or is repeated.</summary>
+    public const string InvalidPlanItem = "invalid_plan_item";
+
+    /// <summary>On closing: a plan item of the note was done elsewhere or its plan was cancelled meanwhile.</summary>
+    public const string PlanItemUnavailable = "plan_item_unavailable";
 
     /// <summary>Notes are written while the appointment is in treatment.</summary>
     public const string AppointmentNotInTreatment = "appointment_not_in_treatment";

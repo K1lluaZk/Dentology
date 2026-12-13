@@ -108,4 +108,13 @@
   <data name="Printed" xml:space="preserve">
     <value>Impreso el {0}</value>
   </data>
+  <data name="Status_Completed" xml:space="preserve">
+    <value>Completado</value>
+  </data>
+  <data name="Decided_Completed" xml:space="preserve">
+    <value>Aprobado por el paciente el {0}.</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Realizado</value>
+  </data>
 </root>

@@ -6,6 +6,7 @@
 @inject IClinicalApi Clinical
 @inject IMedicalRecordsApi MedicalRecords
 @inject IPatientsApi Patients
+@inject ITreatmentPlansApi Plans
 @inject NavigationManager Navigation
 @inject TimeProvider Clock
 
@@ -99,6 +100,45 @@ else
                 }
             </section>
 
+            @if (Editable && _activePlans.Count > 0)
+            {
+                <section class="card plan-work" aria-labelledby="plan-work-title">
+                    <div>
+                        <h2 id="plan-work-title">@L["Treatment_PlanTitle"]</h2>
+                        <p class="muted">@L["Treatment_PlanHint"]</p>
+                    </div>
+                    @foreach (var plan in _activePlans)
+                    {
+                        <div class="plan-work-plan">
+                            <div class="plan-work-head">
+                                <a class="plan-link" href="@($"pacientes/{plan.PatientId}/planes/{plan.Id}")"><span class="code">@plan.Number</span> @(plan.Title ?? L["Plans_Untitled"])</a>
+                                <PlanProgress Done="plan.DoneCount" Accepted="plan.AcceptedCount" Progress="plan.Progress" Compact="true" />
+                            </div>
+                            <ul class="plan-items">
+                                @foreach (var item in plan.Items.Where(i => i.Status == PlanItemStatuses.Approved))
+                                {
+                                    <li class="plan-item" data-item="@item.Id">
+                                        <span class="phase-tag">@L["Plan_Phase", item.Phase]</span>
+                                        <span class="plan-item-name"><span class="code">@item.Code</span> @item.Name</span>
+                                        <span class="plan-item-tooth">@NoteDraft.Line.From(plan, item).ToothText</span>
+                                        @if (_draft.Does(item.Id))
+                                        {
+                                            <span class="in-note">✓ @L["Treatment_PlanInNote"]</span>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" class="btn btn-small do-item" disabled="@(_draft.NoCharge || _draft.Lines.Count >= NoteDraft.MaxProcedures)"
+                                                    aria-label="@L["Treatment_PlanDoLabel", item.Name, NoteDraft.Line.From(plan, item).ToothText]"
+                                                    @onclick="() => _draft.AddPlanItem(plan, item)">@L["Treatment_PlanDoToday"]</button>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                </section>
+            }
+
             <section class="card" aria-labelledby="procedures-title">
                 <div class="card-head">
                     <h2 id="procedures-title">@L["Treatment_Procedures"]</h2>
@@ -190,7 +230,13 @@ else
                                 @foreach (var line in Lines)
                                 {
                                     <tr>
-                                        <th scope="row"><span class="code">@line.Code</span> @line.Name</th>
+                                        <th scope="row">
+                                            <span class="code">@line.Code</span> @line.Name
+                                            @if (line.PlanNumber is { } planNumber)
+                                            {
+                                                <span class="plan-tag" title="@L["Treatment_PlanTag"]">@planNumber</span>
+                                            }
+                                        </th>
                                         <td>@line.ToothText</td>
                                         <td>@line.Units</td>
                                         <td><span class="status-badge status-completed">@L["Treatment_Done"]</span></td>
@@ -334,6 +380,7 @@ else
     private PatientDto? _patient;
     private IReadOnlyList<MedicalAlertDto> _alerts = [];
     private List<ProcedureDto> _catalog = [];
+    private List<TreatmentPlanDto> _activePlans = [];
     private DateTime _loadedAt;
     private string? _loadError;
     private string? _error;
@@ -435,7 +482,9 @@ else
         var patient = Patients.GetAsync(_appointment.PatientId);
         if (Editable)
         {
+            var plans = Plans.GetActiveAsync(_appointment.PatientId);
             _catalog = (await Clinical.GetProceduresAsync()).Value ?? [];
+            _activePlans = (await plans).Value ?? [];
         }
 
         _alerts = (await alerts).Value ?? [];

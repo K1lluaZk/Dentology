@@ -10,11 +10,15 @@ public static class TreatmentPlanStatuses
     public const string PartiallyApproved = "PartiallyApproved";
     public const string Rejected = "Rejected";
     public const string Cancelled = "Cancelled";
+    public const string Completed = "Completed";
 
-    public static readonly IReadOnlyList<string> All = [Draft, Approved, PartiallyApproved, Rejected, Cancelled];
+    public static readonly IReadOnlyList<string> All = [Draft, Approved, PartiallyApproved, Rejected, Cancelled, Completed];
 
     /// <summary>Draft or approved (wholly or in part): still in force.</summary>
     public static bool IsOpen(string status) => status is Draft or Approved or PartiallyApproved;
+
+    /// <summary>Approved (whole or in part) with items still to do in a visit.</summary>
+    public static bool IsActive(string status) => status is Approved or PartiallyApproved;
 }
 
 /// <summary>Item statuses, as the API names them.</summary>
@@ -23,6 +27,7 @@ public static class PlanItemStatuses
     public const string Proposed = "Proposed";
     public const string Approved = "Approved";
     public const string Declined = "Declined";
+    public const string Done = "Done";
 }
 
 /// <summary>A phase of the plan; <c>Name</c> null shows as "Fase {Number}".</summary>
@@ -44,7 +49,14 @@ public sealed record TreatmentPlanItemDto(
     decimal UnitPrice,
     decimal Amount,
     string? Note,
-    string Status);
+    string Status)
+{
+    /// <summary>When the clinical note that did it was closed (UTC).</summary>
+    public DateTime? DoneAt { get; init; }
+
+    /// <summary>The appointment whose clinical note did it.</summary>
+    public Guid? DoneInAppointmentId { get; init; }
+}
 
 /// <summary>A treatment plan with its phases and items. Times are UTC.</summary>
 public sealed record TreatmentPlanDto(
@@ -66,7 +78,21 @@ public sealed record TreatmentPlanDto(
     DateTime? DecidedAt,
     string? DecidedBy,
     string? DecisionNote,
-    DateTime? CancelledAt);
+    DateTime? CancelledAt)
+{
+    /// <summary>Items the patient accepted (approved or done).</summary>
+    public int AcceptedCount { get; init; }
+
+    public int DoneCount { get; init; }
+
+    public decimal DoneTotal { get; init; }
+
+    /// <summary>Done over accepted items, 0–100, rounded down.</summary>
+    public int Progress { get; init; }
+
+    /// <summary>When the last accepted item was done (UTC).</summary>
+    public DateTime? CompletedAt { get; init; }
+}
 
 /// <summary>A plan in the patient's list. <c>CreatedAt</c> is UTC.</summary>
 public sealed record TreatmentPlanSummaryDto(
@@ -78,7 +104,15 @@ public sealed record TreatmentPlanSummaryDto(
     string DentistName,
     int Items,
     decimal Total,
-    decimal ApprovedTotal);
+    decimal ApprovedTotal)
+{
+    public int AcceptedCount { get; init; }
+
+    public int DoneCount { get; init; }
+
+    /// <summary>Done over accepted items, 0–100, rounded down.</summary>
+    public int Progress { get; init; }
+}
 
 public sealed class TreatmentPlanItemRequest
 {

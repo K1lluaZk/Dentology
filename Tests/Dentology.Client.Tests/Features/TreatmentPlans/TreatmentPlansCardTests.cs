@@ -52,4 +52,19 @@ public class TreatmentPlansCardTests : SpanishTestContext
 
         Assert.Equal("No se pudieron cargar los planes de tratamiento.", cut.Find("[role=alert]").TextContent);
     }
+
+    [Fact]
+    public void AnApprovedPlan_ShowsHowFarItIs()
+    {
+        var plan = _api.Seed(new SaveTreatmentPlanRequest
+        {
+            Phases = [new TreatmentPhaseRequest { Items = [new TreatmentPlanItemRequest { ProcedureId = FakeClinicalApi.Cleaning.Id }, new TreatmentPlanItemRequest { ProcedureId = FakeClinicalApi.Cleaning.Id }] }],
+        });
+        _api.Approve(plan.Id, [.. plan.Items.Select(i => i.Id)]);
+        _api.MarkDone(plan.Id, plan.Items[0].Id);
+
+        var cut = RenderCard();
+
+        Assert.Equal("1 de 2 realizados · 50%", cut.Find(".plan-list li .progress-text").TextContent);
+    }
 }

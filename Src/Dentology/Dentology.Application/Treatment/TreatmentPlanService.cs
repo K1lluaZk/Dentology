@@ -21,6 +21,9 @@ public interface ITreatmentPlanService
 
     Task<TreatmentPlanDto> GetAsync(Guid planId, CancellationToken cancellationToken = default);
 
+    /// <summary>The patient's approved plans with items still to do, oldest first (what a visit can carry out).</summary>
+    Task<IReadOnlyList<TreatmentPlanDto>> GetActiveByPatientAsync(Guid patientId, CancellationToken cancellationToken = default);
+
     /// <summary>A new draft by the signed-in dentist.</summary>
     Task<TreatmentPlanDto> CreateAsync(Guid patientId, SaveTreatmentPlanRequest request, CancellationToken cancellationToken = default);
 
@@ -69,8 +72,26 @@ public sealed class TreatmentPlanService(
                 names.GetValueOrDefault(p.DentistId) ?? "—",
                 p.Items.Count,
                 p.Total,
-                p.ApprovedTotal)),
+                p.ApprovedTotal)
+            {
+                AcceptedCount = p.AcceptedCount,
+                DoneCount = p.DoneCount,
+                Progress = p.Progress,
+            }),
         ];
+    }
+
+    public async Task<IReadOnlyList<TreatmentPlanDto>> GetActiveByPatientAsync(Guid patientId, CancellationToken cancellationToken = default)
+    {
+        await PatientAsync(patientId, cancellationToken).ConfigureAwait(false);
+        var list = await plans.GetByPatientAsync(patientId, cancellationToken).ConfigureAwait(false);
+        var result = new List<TreatmentPlanDto>();
+        foreach (var plan in list.Where(p => p.IsActive).OrderBy(p => p.Number))
+        {
+            result.Add(await ToDtoAsync(plan, cancellationToken).ConfigureAwait(false));
+        }
+
+        return result;
     }
 
     public async Task<TreatmentPlanDto> GetAsync(Guid planId, CancellationToken cancellationToken = default)
@@ -296,14 +317,25 @@ public sealed class TreatmentPlanService(
                     i.UnitPrice,
                     i.Amount,
                     i.Note,
-                    i.Status.ToString())),
+                    i.Status.ToString())
+                {
+                    DoneAt = i.DoneAt is { } doneAt ? Utc(doneAt) : null,
+                    DoneInAppointmentId = i.DoneInAppointmentId,
+                }),
             ],
             plan.Total,
             plan.ApprovedTotal,
             plan.DecidedAt is { } at ? Utc(at) : null,
             plan.DecidedBy is { } by ? names.GetValueOrDefault(by) : null,
             plan.DecisionNote,
-            plan.CancelledAt is { } cancelledAt ? Utc(cancelledAt) : null);
+            plan.CancelledAt is { } cancelledAt ? Utc(cancelledAt) : null)
+        {
+            AcceptedCount = plan.AcceptedCount,
+            DoneCount = plan.DoneCount,
+            DoneTotal = plan.DoneTotal,
+            Progress = plan.Progress,
+            CompletedAt = plan.CompletedAt is { } completedAt ? Utc(completedAt) : null,
+        };
     }
 
     private static DateTime Utc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);

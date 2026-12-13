@@ -60,6 +60,10 @@ else
         <div class="plan-status">
             <span class="status-badge @StatusClass(_plan.Status)">@L["PlanStatus_" + _plan.Status]</span>
             <span class="muted">@StatusText</span>
+            @if (_plan.AcceptedCount > 0 && _plan.Status is TreatmentPlanStatuses.Approved or TreatmentPlanStatuses.PartiallyApproved or TreatmentPlanStatuses.Completed or TreatmentPlanStatuses.Cancelled)
+            {
+                <PlanProgress Done="_plan.DoneCount" Accepted="_plan.AcceptedCount" Progress="_plan.Progress" />
+            }
         </div>
     }
 
@@ -166,6 +170,10 @@ else
                                                     else if (row.Status is { } status && status != PlanItemStatuses.Proposed)
                                                     {
                                                         <span class="item-status @(status.ToLowerInvariant())">@L["PlanItemStatus_" + status]</span>
+                                                        @if (row.DoneAt is { } doneAt)
+                                                        {
+                                                            <span class="muted done-on">@Formatting.Date(doneAt)</span>
+                                                        }
                                                     }
                                                 </div></td>
                                             </tr>
@@ -244,9 +252,13 @@ else
 
                 <div class="plan-totals">
                     <div><span>@L["Plan_Total"]</span> <strong class="total">@Money(Editable ? _draft!.Total : _plan!.Total)</strong></div>
-                    @if (_plan is { Status: TreatmentPlanStatuses.Approved or TreatmentPlanStatuses.PartiallyApproved } decided)
+                    @if (_plan is { Status: TreatmentPlanStatuses.Approved or TreatmentPlanStatuses.PartiallyApproved or TreatmentPlanStatuses.Completed } decided)
                     {
                         <div class="approved"><span>@L["Plan_ApprovedTotal"]</span> <strong>@Money(decided.ApprovedTotal)</strong></div>
+                        @if (decided.DoneCount > 0)
+                        {
+                            <div class="done-total"><span>@L["Plan_DoneTotal"]</span> <strong>@Money(decided.DoneTotal)</strong></div>
+                        }
                     }
                 </div>
             </section>
@@ -454,6 +466,7 @@ else
             return plan.Status switch
             {
                 TreatmentPlanStatuses.Draft => L["Plan_DraftSince", Formatting.Date(plan.CreatedAt), plan.DentistName, plan.BranchName],
+                TreatmentPlanStatuses.Completed => L["Plan_CompletedOn", Formatting.Date(plan.CompletedAt ?? plan.CreatedAt)],
                 TreatmentPlanStatuses.Cancelled => L["Plan_CancelledOn", Formatting.Date(plan.CancelledAt ?? plan.CreatedAt), plan.DecisionNote ?? "—"],
                 _ => L["Plan_DecidedOn", Formatting.Date(plan.DecidedAt ?? plan.CreatedAt), plan.DecidedBy ?? "—"]
                     + (plan.DecisionNote is { } note ? " · " + note : string.Empty),
@@ -462,7 +475,7 @@ else
     }
 
     /// <summary>A row of the table: a draft item (editable) or a saved one (with its status).</summary>
-    private sealed record Row(string Code, string Name, string ToothText, int Units, decimal UnitPrice, decimal Amount, string? Note, string? Status, PlanDraft.Item? Draft);
+    private sealed record Row(string Code, string Name, string ToothText, int Units, decimal UnitPrice, decimal Amount, string? Note, string? Status, PlanDraft.Item? Draft, DateTime? DoneAt = null);
 
     private List<Row> PhaseRows(int index)
     {
@@ -475,7 +488,7 @@ else
         return
         [
             .. _plan.Items.Where(i => i.Phase == number).Select(i => new Row(
-                i.Code, i.Name, PlanDraft.Item.From(i).ToothText, i.Quantity, i.UnitPrice, i.Amount, i.Note, i.Status, null)),
+                i.Code, i.Name, PlanDraft.Item.From(i).ToothText, i.Quantity, i.UnitPrice, i.Amount, i.Note, i.Status, null, i.DoneAt)),
         ];
     }
 
@@ -741,6 +754,7 @@ else
     {
         TreatmentPlanStatuses.Approved => "status-completed",
         TreatmentPlanStatuses.PartiallyApproved => "status-confirmed",
+        TreatmentPlanStatuses.Completed => "status-in-treatment",
         TreatmentPlanStatuses.Rejected or TreatmentPlanStatuses.Cancelled => "status-cancelled",
         _ => "status-scheduled",
     };

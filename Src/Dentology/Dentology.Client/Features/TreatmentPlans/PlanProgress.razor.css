@@ -1,0 +1,31 @@
+.plan-progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+}
+
+.bar {
+    flex: 0 0 160px;
+    height: 8px;
+    border-radius: 999px;
+    background: #e4e7ec;
+    overflow: hidden;
+}
+
+.bar span {
+    display: block;
+    height: 100%;
+    background: #2563eb;
+    border-radius: 999px;
+}
+
+.compact .bar {
+    flex-basis: 90px;
+    height: 6px;
+}
+
+.progress-text {
+    font-weight: 600;
+    white-space: nowrap;
+}

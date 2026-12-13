@@ -28,7 +28,11 @@ internal static class ClinicalMappings
         ToothSurfaceCodes.FormatOrNull(line.Surfaces),
         line.Quantity,
         line.UnitPrice,
-        line.Amount);
+        line.Amount)
+    {
+        PlanItemId = line.PlanItemId,
+        PlanNumber = line.PlanNumber is { } number ? Dentology.Domain.Treatment.TreatmentPlan.FormatNumber(number) : null,
+    };
 
     /// <summary>The note, or the empty draft of an appointment in treatment when <paramref name="note"/> is null.</summary>
     public static ClinicalNoteDto ToDto(

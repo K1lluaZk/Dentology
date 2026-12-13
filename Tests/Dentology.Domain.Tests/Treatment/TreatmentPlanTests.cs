@@ -223,4 +223,92 @@ public class TreatmentPlanTests
         Assert.Equal([ToothCondition.Caries, ToothCondition.Fracture], procedure.SuggestedFor);
         Assert.Throws<ArgumentOutOfRangeException>(() => procedure.SetSuggestedFor([(ToothCondition)99]));
     }
+
+    private static readonly Guid Visit = Guid.NewGuid();
+
+    private static TreatmentPlan Approved(int approved = 2)
+    {
+        var plan = Draft();
+        plan.Approve([.. plan.Items.Take(approved).Select(i => i.Id)], Guid.NewGuid(), null, Now);
+        return plan;
+    }
+
+    [Fact]
+    public void CompleteItems_MarksThemDone_AndCountsProgressOverAcceptedItems()
+    {
+        var plan = Approved();
+        var version = plan.Version;
+
+        plan.CompleteItems([plan.Items[1].Id], Visit, Now.AddDays(7));
+
+        Assert.Equal((PlanItemStatus.Done, Visit, Now.AddDays(7)), (plan.Items[1].Status, plan.Items[1].DoneInAppointmentId, plan.Items[1].DoneAt));
+        Assert.Equal((1, 2, 50, 3600m), (plan.DoneCount, plan.AcceptedCount, plan.Progress, plan.DoneTotal));
+        Assert.Equal(17600m, plan.ApprovedTotal);
+        Assert.Equal(TreatmentPlanStatus.Approved, plan.Status);
+        Assert.True(plan.IsActive);
+        Assert.Equal(version + 1, plan.Version);
+    }
+
+    [Fact]
+    public void CompleteItems_TheLastAcceptedItem_CompletesThePlan()
+    {
+        var plan = Approved(approved: 1);
+
+        plan.CompleteItems([plan.Items[0].Id], Visit, Now.AddDays(1));
+
+        Assert.Equal((TreatmentPlanStatus.Completed, 100, Now.AddDays(1)), (plan.Status, plan.Progress, plan.CompletedAt));
+        Assert.Equal(PlanItemStatus.Declined, plan.Items[1].Status);
+        Assert.False(plan.IsActive);
+        Assert.False(plan.IsOpen);
+        Assert.Throws<InvalidOperationException>(() => plan.Cancel("x", Now));
+    }
+
+    [Fact]
+    public void Progress_RoundsDown_SoOnlyAFinishedPlanShows100()
+    {
+        var plan = new TreatmentPlan(Guid.NewGuid(), 3, Guid.NewGuid());
+        plan.Revise(Branch, null, [new TreatmentPhase(1, null)], [Item(1, RootCanal, 11), Item(1, RootCanal, 12), Item(1, RootCanal, 13)]);
+        plan.Approve([.. plan.Items.Select(i => i.Id)], Guid.NewGuid(), null, Now);
+
+        plan.CompleteItems([plan.Items[0].Id, plan.Items[1].Id], Visit, Now);
+
+        Assert.Equal(66, plan.Progress);
+    }
+
+    [Fact]
+    public void CompleteItems_OnlyPendingApprovedItemsOfAnActivePlan()
+    {
+        var draft = Draft();
+        Assert.Throws<InvalidOperationException>(() => draft.CompleteItems([draft.Items[0].Id], Visit, Now));
+        Assert.Equal(0, draft.Progress);
+
+        var plan = Approved(approved: 1);
+        Assert.Throws<InvalidOperationException>(() => plan.CompleteItems([plan.Items[1].Id], Visit, Now));
+        Assert.Throws<InvalidOperationException>(() => plan.CompleteItems([Guid.NewGuid()], Visit, Now));
+        Assert.ThrowsAny<ArgumentException>(() => plan.CompleteItems([], Visit, Now));
+        Assert.Throws<ArgumentException>(() => plan.CompleteItems([plan.Items[0].Id], Visit, DateTime.Now));
+
+        var cancelled = Approved();
+        cancelled.Cancel("Cambió de diagnóstico", Now);
+        Assert.Throws<InvalidOperationException>(() => cancelled.CompleteItems([cancelled.Items[0].Id], Visit, Now));
+
+        var twice = Approved();
+        twice.CompleteItems([twice.Items[0].Id], Visit, Now);
+        Assert.Throws<InvalidOperationException>(() => twice.CompleteItems([twice.Items[0].Id], Visit, Now));
+    }
+
+    [Fact]
+    public void NoteLine_FromAPlanItem_CopiesTheItem()
+    {
+        var plan = Approved(approved: 1);
+        var draft = Draft();
+
+        var line = NoteProcedure.FromPlanItem(plan, plan.Items[0].Id);
+
+        Assert.Equal((RootCanal.Id, "END-02", 46, 1, 14000m), (line.ProcedureId, line.Code, line.Tooth, line.Quantity, line.UnitPrice));
+        Assert.Equal((plan.Id, 1, plan.Items[0].Id), (line.PlanId, line.PlanNumber, line.PlanItemId));
+        Assert.Throws<InvalidOperationException>(() => NoteProcedure.FromPlanItem(plan, plan.Items[1].Id));
+        Assert.Throws<ArgumentException>(() => NoteProcedure.FromPlanItem(plan, Guid.NewGuid()));
+        Assert.Throws<InvalidOperationException>(() => NoteProcedure.FromPlanItem(draft, draft.Items[0].Id));
+    }
 }

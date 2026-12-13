@@ -40,8 +40,49 @@ internal sealed class FakeTreatmentPlansApi(IReadOnlyList<ProcedureDto> catalog)
         => Task.FromResult(ListFails
             ? ApiResult.Fail<List<TreatmentPlanSummaryDto>>(ApiError.Network)
             : ApiResult.Ok(Plans.Values.OrderByDescending(p => p.Number, StringComparer.Ordinal)
-                .Select(p => new TreatmentPlanSummaryDto(p.Id, p.Number, p.Title, p.Status, p.CreatedAt, p.DentistName, p.Items.Count, p.Total, p.ApprovedTotal))
+                .Select(p => new TreatmentPlanSummaryDto(p.Id, p.Number, p.Title, p.Status, p.CreatedAt, p.DentistName, p.Items.Count, p.Total, p.ApprovedTotal)
+                {
+                    AcceptedCount = p.AcceptedCount,
+                    DoneCount = p.DoneCount,
+                    Progress = p.Progress,
+                })
                 .ToList()));
+
+    public Task<ApiResult<List<TreatmentPlanDto>>> GetActiveAsync(Guid patientId, CancellationToken cancellationToken = default)
+        => Task.FromResult(ApiResult.Ok(Plans.Values
+            .Where(p => TreatmentPlanStatuses.IsActive(p.Status))
+            .OrderBy(p => p.Number, StringComparer.Ordinal)
+            .ToList()));
+
+    /// <summary>Records the patient's approval of these items, as the API does.</summary>
+    public TreatmentPlanDto Approve(Guid planId, IEnumerable<Guid> itemIds)
+    {
+        var approved = ApproveAsync(planId, new ApproveTreatmentPlanRequest { Version = Plans[planId].Version, ItemIds = [.. itemIds] });
+        return approved.GetAwaiter().GetResult().Value!;
+    }
+
+    /// <summary>Marks items done as a closed note would, recalculating progress.</summary>
+    public TreatmentPlanDto MarkDone(Guid planId, params Guid[] itemIds)
+    {
+        var old = Plans[planId];
+        var items = old.Items.Select(i => itemIds.Contains(i.Id)
+            ? i with { Status = PlanItemStatuses.Done, DoneAt = new DateTime(2026, 12, 20, 15, 0, 0, DateTimeKind.Utc), DoneInAppointmentId = Guid.NewGuid() }
+            : i).ToList();
+        var accepted = items.Count(i => i.Status is PlanItemStatuses.Approved or PlanItemStatuses.Done);
+        var done = items.Where(i => i.Status == PlanItemStatuses.Done).ToList();
+        var plan = old with
+        {
+            Items = items,
+            Status = items.Any(i => i.Status == PlanItemStatuses.Approved) ? old.Status : TreatmentPlanStatuses.Completed,
+            AcceptedCount = accepted,
+            DoneCount = done.Count,
+            DoneTotal = done.Sum(i => i.Amount),
+            Progress = accepted == 0 ? 0 : done.Count * 100 / accepted,
+            CompletedAt = items.Any(i => i.Status == PlanItemStatuses.Approved) ? null : new DateTime(2026, 12, 20, 15, 0, 0, DateTimeKind.Utc),
+        };
+        Plans[planId] = plan;
+        return plan;
+    }
 
     public Task<ApiResult<TreatmentPlanDto>> GetAsync(Guid planId, CancellationToken cancellationToken = default)
         => Task.FromResult(Plans.TryGetValue(planId, out var plan)
@@ -91,6 +132,7 @@ internal sealed class FakeTreatmentPlansApi(IReadOnlyList<ProcedureDto> catalog)
             Items = items,
             Status = all ? TreatmentPlanStatuses.Approved : TreatmentPlanStatuses.PartiallyApproved,
             ApprovedTotal = items.Where(i => i.Status == PlanItemStatuses.Approved).Sum(i => i.Amount),
+            AcceptedCount = items.Count(i => i.Status == PlanItemStatuses.Approved),
             DecidedAt = new DateTime(2026, 12, 13, 15, 0, 0, DateTimeKind.Utc),
             DecidedBy = "Laura Recepción",
             DecisionNote = request.Note,

@@ -4,12 +4,15 @@ using Bunit;
 using Dentology.Client.Features.Clinical;
 using Dentology.Client.Features.Patients;
 using Dentology.Client.Features.Schedule;
+using Dentology.Client.Features.TreatmentPlans;
 using Dentology.Client.Tests.Features.Patients;
 using Dentology.Client.Tests.Features.Schedule;
+using Dentology.Client.Tests.Features.TreatmentPlans;
 using Dentology.Contracts.Auth;
 using Dentology.Contracts.Dtos.Clinical;
 using Dentology.Contracts.Dtos.Patients;
 using Dentology.Contracts.Dtos.Scheduling;
+using Dentology.Contracts.Dtos.Treatment;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -22,6 +25,7 @@ public class TreatmentPageTests : SpanishTestContext
     private readonly FakeClinicalApi _clinical = new();
     private readonly FakeMedicalRecordsApi _records = new();
     private readonly FakePatientsApi _patients = new();
+    private readonly FakeTreatmentPlansApi _plans = new([FakeClinicalApi.Filling, FakeClinicalApi.Extraction, FakeClinicalApi.Cleaning]);
     private readonly FrozenClock _clock = new();
     private readonly AppointmentDto _camila;
 
@@ -42,7 +46,47 @@ public class TreatmentPageTests : SpanishTestContext
         Services.AddSingleton<IClinicalApi>(_clinical);
         Services.AddSingleton<IMedicalRecordsApi>(_records);
         Services.AddSingleton<IPatientsApi>(_patients);
+        Services.AddSingleton<ITreatmentPlansApi>(_plans);
         Services.AddSingleton<TimeProvider>(_clock);
+    }
+
+    /// <summary>
+    /// PT-00001: resin 16 MO, extraction 48 and 38 approved (48 already done), cleaning declined. Returns the plan with
+    /// the items registered in the clinical fake so that saving copies them.
+    /// </summary>
+    private TreatmentPlanDto ApprovedPlan()
+    {
+        var plan = _plans.Seed(new SaveTreatmentPlanRequest
+        {
+            Title = "Rehabilitación",
+            Phases =
+            [
+                new TreatmentPhaseRequest
+                {
+                    Items =
+                    [
+                        new TreatmentPlanItemRequest { ProcedureId = FakeClinicalApi.Filling.Id, Tooth = 16, Surfaces = "MO" },
+                        new TreatmentPlanItemRequest { ProcedureId = FakeClinicalApi.Extraction.Id, Tooth = 48 },
+                    ],
+                },
+                new TreatmentPhaseRequest
+                {
+                    Items =
+                    [
+                        new TreatmentPlanItemRequest { ProcedureId = FakeClinicalApi.Extraction.Id, Tooth = 38 },
+                        new TreatmentPlanItemRequest { ProcedureId = FakeClinicalApi.Cleaning.Id },
+                    ],
+                },
+            ],
+        });
+        _plans.Approve(plan.Id, plan.Items.Take(3).Select(i => i.Id));
+        plan = _plans.MarkDone(plan.Id, plan.Items[1].Id);
+        foreach (var item in plan.Items)
+        {
+            _clinical.PlanItems[item.Id] = (plan.Number, item);
+        }
+
+        return plan;
     }
 
     private IRenderedComponent<TreatmentPage> RenderAs(string role, Guid? userId = null)
@@ -429,5 +473,109 @@ public class TreatmentPageTests : SpanishTestContext
         var cut = RenderAsAna();
 
         Assert.Contains("no tiene nota clínica", cut.Find(".alert-error").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ThePlanCard_ListsWhatIsLeftToDo_WithTheProgress()
+    {
+        ApprovedPlan();
+
+        var cut = RenderAsAna();
+
+        var card = cut.Find(".plan-work");
+        Assert.Contains("PT-00001", card.QuerySelector(".plan-link")!.TextContent, StringComparison.Ordinal);
+        Assert.Equal("1 de 3 realizados · 33%", card.QuerySelector(".progress-text")!.TextContent);
+        var items = cut.FindAll(".plan-item");
+        Assert.Equal(2, items.Count);
+        Assert.Contains("RES-02", items[0].TextContent, StringComparison.Ordinal);
+        Assert.Contains("16 · MO", items[0].TextContent, StringComparison.Ordinal);
+        Assert.Contains("Fase 1", items[0].TextContent, StringComparison.Ordinal);
+        Assert.Contains("38", items[1].TextContent, StringComparison.Ordinal);
+        Assert.Contains("Fase 2", items[1].TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void HechoHoy_AddsThePlanItemToTheNote_AndSavingSendsIt()
+    {
+        var plan = ApprovedPlan();
+        var cut = RenderAsAna();
+
+        cut.InvokeAsync(() => cut.FindAll(".plan-item button.do-item")[0].Click());
+
+        var row = Assert.Single(cut.FindAll(".lines tbody tr"));
+        Assert.Contains("RES-02", row.TextContent, StringComparison.Ordinal);
+        Assert.Equal("PT-00001", row.QuerySelector(".plan-tag")!.TextContent);
+        Assert.Equal("✓ En esta nota", cut.FindAll(".plan-item")[0].QuerySelector(".in-note")!.TextContent);
+        Assert.Single(cut.FindAll(".plan-item button.do-item"));
+        Assert.Equal("Cambios sin guardar", cut.Find(".note-state").TextContent);
+
+        Click(cut, "Guardar borrador");
+
+        var line = Assert.Single(Assert.Single(_clinical.Saves).Procedures);
+        Assert.Equal((plan.Items[0].Id, 16, "MO"), (line.PlanItemId, line.Tooth, line.Surfaces));
+        Assert.Equal("PT-00001", cut.Find(".lines .plan-tag").TextContent);
+        Assert.Equal("✓ En esta nota", cut.FindAll(".plan-item")[0].QuerySelector(".in-note")!.TextContent);
+    }
+
+    [Fact]
+    public void RemovingAPlanLine_OffersTheItemAgain()
+    {
+        ApprovedPlan();
+        var cut = RenderAsAna();
+        cut.InvokeAsync(() => cut.FindAll(".plan-item button.do-item")[1].Click());
+
+        Click(cut, "Quitar");
+
+        Assert.Empty(cut.FindAll(".lines tbody tr"));
+        Assert.Equal(2, cut.FindAll(".plan-item button.do-item").Count);
+    }
+
+    [Fact]
+    public void NoChargeNotes_CannotTakePlanItems()
+    {
+        ApprovedPlan();
+        var cut = RenderAsAna();
+
+        cut.InvokeAsync(() => cut.Find(".no-charge input").Change(true));
+
+        Assert.All(cut.FindAll(".plan-item button.do-item"), b => Assert.True(b.HasAttribute("disabled")));
+    }
+
+    [Fact]
+    public void WithoutAnActivePlan_ThereIsNoPlanCard()
+        => Assert.Empty(RenderAsAna().FindAll(".plan-work"));
+
+    [Fact]
+    public void AnotherDentist_DoesNotGetThePlanCard()
+    {
+        ApprovedPlan();
+
+        Assert.Empty(RenderAs(Roles.Dentist, FakeSchedulingApi.Carlos).FindAll(".plan-work"));
+    }
+
+    [Fact]
+    public void AClosedNote_ShowsWhichLinesCameFromThePlan()
+    {
+        var plan = ApprovedPlan();
+        _clinical.Note = _clinical.Note! with
+        {
+            Id = Guid.NewGuid(),
+            Status = "Closed",
+            Version = 2,
+            ClosedAt = FakeSchedulingApi.At(10, 40),
+            Procedures =
+            [
+                new NoteProcedureDto(plan.Items[2].ProcedureId, "EXO-01", "Extracción simple", 38, null, 1, 2500m, 2500m)
+                {
+                    PlanItemId = plan.Items[2].Id,
+                    PlanNumber = "PT-00001",
+                },
+            ],
+        };
+
+        var cut = RenderAsAna();
+
+        Assert.Equal("PT-00001", cut.Find(".lines .plan-tag").TextContent);
+        Assert.Empty(cut.FindAll(".plan-work"));
     }
 }

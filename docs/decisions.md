@@ -511,3 +511,32 @@ Decided while reviewing the first designs. Design canvas: https://claude.ai/arti
 - **Not in this sprint:** signed informed consent (Sprint 19), linking plan items to appointments and marking them
   done (Sprint 13), ARS coverage on the quote (Phase 2).
 - No new library.
+
+## 2026-12-13 — Sprint 13: plan progress from the clinical note
+
+- **How a visit carries out a plan:** a note line may name an approved item of one of the patient's plans
+  (`NoteProcedureRequest.PlanItemId`). The line then copies the item (procedure, tooth, surfaces, quantity) **at the
+  price the patient approved**, not today's catalog price; the other fields of the request are ignored. So the charge
+  of a planned procedure matches the quote (Sprint 9 acceptance). The line keeps the plan's id, number and item id.
+- **The link appointment ↔ plan is per item:** a done item records the appointment whose note did it and when
+  (`DoneInAppointmentId`, `DoneAt`). Appointments are not tied to a plan when booked; the agenda doesn't change.
+  Linking a booking to planned items (and the follow-up alert "active plan without a next appointment") is for
+  Sprint 18.
+- **When progress moves:** when the note **closes** (acceptance: "progress recalculated when the note closes"), not
+  when the draft is saved nor when the visit is paid (work plan §9.1 mentions Completed; the sprint acceptance wins,
+  and a partially paid visit still did the work). Items move Approved → `Done`.
+- **Progress** = done items / accepted items (approved + done), as a whole percentage rounded down, so 100% only
+  when everything is done. Counted by items, not by amount: it is what the staff reads ("2 de 4 realizados"); the
+  plan also shows the done amount. When no approved item is left the plan becomes `Completed` (final, not
+  cancellable).
+- **Checks:** saving a note with an item that is not pending in an approved plan of this patient, or twice, is 400
+  `invalid_plan_item`. On closing, the items are checked again: if the plan was cancelled or the item done in
+  another visit meanwhile, 409 `plan_item_unavailable` and nothing closes.
+- **New endpoint** `GET /api/patients/{id}/treatment-plans/active` (approved plans with work left, for the note
+  screen), `TreatmentPlansView`. The plan and summary DTOs carry `AcceptedCount`, `DoneCount`, `Progress` (and
+  `DoneTotal`, `CompletedAt` on the plan); new optional fields, nothing removed.
+- **Quote PDF:** done lines say "Realizado"; a completed plan says "Completado".
+- **Found while testing:** a completed visit still holds its time for the patient, chair and dentist
+  (`AppointmentStatus.HoldsTime`), so a second walk-in for the same patient right after the first is refused. This
+  is the open Sprint 6 question; nothing changed here.
+- No new library.

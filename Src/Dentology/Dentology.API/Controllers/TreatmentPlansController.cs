@@ -19,6 +19,15 @@ public sealed class TreatmentPlansController(ITreatmentPlanService plans) : Cont
     public Task<IReadOnlyList<TreatmentPlanSummaryDto>> List(Guid patientId, CancellationToken cancellationToken)
         => plans.GetByPatientAsync(patientId, cancellationToken);
 
+    /// <summary>
+    /// The patient's approved plans with items still to do, oldest first: what the clinical note offers to mark as
+    /// done in the visit.
+    /// </summary>
+    [HttpGet("api/patients/{patientId:guid}/treatment-plans/active")]
+    [Authorize(Policy = Permissions.TreatmentPlansView)]
+    public Task<IReadOnlyList<TreatmentPlanDto>> Active(Guid patientId, CancellationToken cancellationToken)
+        => plans.GetActiveByPatientAsync(patientId, cancellationToken);
+
     [HttpPost("api/patients/{patientId:guid}/treatment-plans")]
     [Authorize(Policy = Permissions.TreatmentPlansCreate)]
     public async Task<ActionResult<TreatmentPlanDto>> Create(Guid patientId, SaveTreatmentPlanRequest request, CancellationToken cancellationToken)

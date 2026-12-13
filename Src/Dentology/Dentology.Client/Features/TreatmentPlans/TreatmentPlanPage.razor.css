@@ -165,6 +165,16 @@ tr.declined td:not(.row-action) {
     color: #b42318;
 }
 
+.item-status.done {
+    color: #2563eb;
+}
+
+.done-on {
+    display: block;
+    font-size: 11px;
+    text-align: right;
+}
+
 .add-item {
     display: flex;
     flex-wrap: wrap;
@@ -228,6 +238,10 @@ tr.declined td:not(.row-action) {
 
 .plan-totals .approved {
     color: #1d7a46;
+}
+
+.plan-totals .done-total {
+    color: #2563eb;
 }
 
 .present-card,

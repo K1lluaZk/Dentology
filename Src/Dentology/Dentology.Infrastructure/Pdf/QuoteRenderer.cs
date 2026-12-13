@@ -34,7 +34,7 @@ public sealed record QuotePdfPhase(int Number, string? Name, IReadOnlyList<Quote
     public decimal Subtotal => Lines.Sum(l => l.Amount);
 }
 
-/// <summary>An item; <c>Status</c> is "Proposed", "Approved" or "Declined".</summary>
+/// <summary>An item; <c>Status</c> is "Proposed", "Approved", "Declined" or "Done".</summary>
 public sealed record QuotePdfLine(string Code, string Name, int? Tooth, string? Surfaces, int Quantity, decimal UnitPrice, decimal Amount, string Status, string? Note);
 
 public interface IQuoteRenderer
@@ -141,7 +141,7 @@ public sealed class QuoteRenderer : IQuoteRenderer
                 row.RelativeItem().Text(Get("Total")).Bold();
                 row.AutoItem().Text(Money(model.Total)).Bold();
             });
-            if (model.Status is "Approved" or "PartiallyApproved")
+            if (model.Status is "Approved" or "PartiallyApproved" or "Completed")
             {
                 totals.Item().Row(row =>
                 {
@@ -219,6 +219,10 @@ public sealed class QuoteRenderer : IQuoteRenderer
                     {
                         name.Item().Text(Get("Declined")).FontSize(8).FontColor("#b42318");
                     }
+                    else if (line.Status == "Done")
+                    {
+                        name.Item().Text(Get("Done")).FontSize(8).FontColor("#2563eb");
+                    }
 
                     if (line.Note is { } note)
                     {
@@ -242,6 +246,7 @@ public sealed class QuoteRenderer : IQuoteRenderer
     private static string StatusColor(string status) => status switch
     {
         "Approved" or "PartiallyApproved" => "#1d7a46",
+        "Completed" => "#2563eb",
         "Rejected" or "Cancelled" => "#b42318",
         _ => "#5f6676",
     };
