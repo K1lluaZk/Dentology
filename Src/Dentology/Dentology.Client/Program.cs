@@ -4,6 +4,7 @@ using Dentology.Client.Features.Billing;
 using Dentology.Client.Features.Clinical;
 using Dentology.Client.Features.Patients;
 using Dentology.Client.Features.Schedule;
+using Dentology.Client.Features.TreatmentPlans;
 using Dentology.Client.Shared.Auth;
 using Dentology.Contracts.Dtos.Scheduling;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -37,6 +38,7 @@ builder.Services.AddScoped<IMedicalRecordsApi, MedicalRecordsApi>();
 builder.Services.AddScoped<ISchedulingApi, SchedulingApi>();
 builder.Services.AddScoped<IClinicalApi, ClinicalApi>();
 builder.Services.AddScoped<IOdontogramApi, OdontogramApi>();
+builder.Services.AddScoped<ITreatmentPlansApi, TreatmentPlansApi>();
 builder.Services.AddScoped<IBillingApi, BillingApi>();
 builder.Services.AddScoped<IScheduleLiveUpdates>(sp => new ScheduleLiveUpdates(
     sp.GetRequiredService<ISessionService>(),

@@ -25,6 +25,10 @@ else
         <Actions>
             <a class="btn" href="@BackHref">@L["Odontogram_Back"]</a>
             <button type="button" class="btn" disabled="@(_busy || _chart.Version == 0)" @onclick="DownloadAsync">@L["Odontogram_Pdf"]</button>
+            @if (_user.Can(Permissions.TreatmentPlansCreate))
+            {
+                <a class="btn new-plan" href="pacientes/@PatientId/planes/nuevo">@L["Odontogram_NewPlan"]</a>
+            }
             @if (Editable)
             {
                 <button type="button" class="btn btn-primary save" disabled="@(_busy || !_draft!.IsDirty)" @onclick="SaveAsync">

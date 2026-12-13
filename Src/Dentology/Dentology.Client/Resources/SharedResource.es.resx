@@ -2298,4 +2298,292 @@
   <data name="ClinicalError_invalid_appointment" xml:space="preserve">
     <value>La cita no es de este paciente.</value>
   </data>
+  <data name="Catalog_SuggestedFor" xml:space="preserve">
+    <value>Trata hallazgos del odontograma</value>
+  </data>
+  <data name="Catalog_SuggestedForHint" xml:space="preserve">
+    <value>Al armar un plan, un hallazgo de estas condiciones se agrega con este procedimiento en un clic.</value>
+  </data>
+  <data name="Catalog_Treats" xml:space="preserve">
+    <value>Trata: {0}</value>
+  </data>
+  <data name="Odontogram_NewPlan" xml:space="preserve">
+    <value>Crear plan de tratamiento</value>
+  </data>
+  <data name="PlanStatus_Draft" xml:space="preserve">
+    <value>Por aprobar</value>
+  </data>
+  <data name="PlanStatus_Approved" xml:space="preserve">
+    <value>Aprobado</value>
+  </data>
+  <data name="PlanStatus_PartiallyApproved" xml:space="preserve">
+    <value>Aprobado en parte</value>
+  </data>
+  <data name="PlanStatus_Rejected" xml:space="preserve">
+    <value>No aprobado</value>
+  </data>
+  <data name="PlanStatus_Cancelled" xml:space="preserve">
+    <value>Anulado</value>
+  </data>
+  <data name="PlanItemStatus_Approved" xml:space="preserve">
+    <value>Aprobado</value>
+  </data>
+  <data name="PlanItemStatus_Declined" xml:space="preserve">
+    <value>No aprobado</value>
+  </data>
+  <data name="PlanItemStatus_Proposed" xml:space="preserve">
+    <value>Propuesto</value>
+  </data>
+  <data name="PlanNotice_Approved" xml:space="preserve">
+    <value>Se registró la aprobación del plan completo.</value>
+  </data>
+  <data name="PlanNotice_PartiallyApproved" xml:space="preserve">
+    <value>Se registró la aprobación de una parte del plan.</value>
+  </data>
+  <data name="PlanNotice_Rejected" xml:space="preserve">
+    <value>Se registró que el paciente no aprobó el plan.</value>
+  </data>
+  <data name="PlanNotice_Cancelled" xml:space="preserve">
+    <value>El plan quedó anulado.</value>
+  </data>
+  <data name="PlanNotice_Draft" xml:space="preserve">
+    <value>Plan guardado.</value>
+  </data>
+  <data name="Plan_Title" xml:space="preserve">
+    <value>Plan de tratamiento</value>
+  </data>
+  <data name="Plan_NewTitle" xml:space="preserve">
+    <value>Nuevo plan de tratamiento</value>
+  </data>
+  <data name="Plan_NumberTitle" xml:space="preserve">
+    <value>Plan {0}</value>
+  </data>
+  <data name="Plan_NotFound" xml:space="preserve">
+    <value>Ese plan de tratamiento no existe.</value>
+  </data>
+  <data name="Plan_BackToRecord" xml:space="preserve">
+    <value>Volver a la ficha</value>
+  </data>
+  <data name="Plan_Quote" xml:space="preserve">
+    <value>Descargar presupuesto</value>
+  </data>
+  <data name="Plan_Save" xml:space="preserve">
+    <value>Guardar plan</value>
+  </data>
+  <data name="Plan_Saved" xml:space="preserve">
+    <value>Plan {0} guardado.</value>
+  </data>
+  <data name="Plan_Reload" xml:space="preserve">
+    <value>Cargar la versión más reciente</value>
+  </data>
+  <data name="Plan_DraftSince" xml:space="preserve">
+    <value>Creado el {0} por {1} · precios de {2}</value>
+  </data>
+  <data name="Plan_DecidedOn" xml:space="preserve">
+    <value>Registrado el {0} por {1}</value>
+  </data>
+  <data name="Plan_CancelledOn" xml:space="preserve">
+    <value>Anulado el {0}: {1}</value>
+  </data>
+  <data name="Plan_TitleLabel" xml:space="preserve">
+    <value>Título</value>
+  </data>
+  <data name="Plan_TitleHint" xml:space="preserve">
+    <value>Ej.: Rehabilitación completa</value>
+  </data>
+  <data name="Plan_Branch" xml:space="preserve">
+    <value>Precios de la sede</value>
+  </data>
+  <data name="Plan_Phase" xml:space="preserve">
+    <value>Fase {0}</value>
+  </data>
+  <data name="Plan_PhaseNamed" xml:space="preserve">
+    <value>Fase {0} · {1}</value>
+  </data>
+  <data name="Plan_PhaseName" xml:space="preserve">
+    <value>Nombre de la fase {0}</value>
+  </data>
+  <data name="Plan_RemovePhase" xml:space="preserve">
+    <value>Quitar fase</value>
+  </data>
+  <data name="Plan_PhaseEmpty" xml:space="preserve">
+    <value>Sin procedimientos en esta fase.</value>
+  </data>
+  <data name="Plan_Procedure" xml:space="preserve">
+    <value>Procedimiento</value>
+  </data>
+  <data name="Plan_Tooth" xml:space="preserve">
+    <value>Pieza</value>
+  </data>
+  <data name="Plan_Units" xml:space="preserve">
+    <value>Cant.</value>
+  </data>
+  <data name="Plan_Price" xml:space="preserve">
+    <value>Precio</value>
+  </data>
+  <data name="Plan_Amount" xml:space="preserve">
+    <value>Importe</value>
+  </data>
+  <data name="Plan_Actions" xml:space="preserve">
+    <value>Acciones</value>
+  </data>
+  <data name="Plan_MoveTo" xml:space="preserve">
+    <value>Mover {0} a otra fase</value>
+  </data>
+  <data name="Plan_Remove" xml:space="preserve">
+    <value>Quitar</value>
+  </data>
+  <data name="Plan_RemoveItem" xml:space="preserve">
+    <value>Quitar {0}</value>
+  </data>
+  <data name="Plan_ItemNote" xml:space="preserve">
+    <value>Nota</value>
+  </data>
+  <data name="Plan_AddItem" xml:space="preserve">
+    <value>Agregar</value>
+  </data>
+  <data name="Plan_AddProcedure" xml:space="preserve">
+    <value>+ Agregar procedimiento</value>
+  </data>
+  <data name="Plan_AddPhase" xml:space="preserve">
+    <value>+ Agregar fase</value>
+  </data>
+  <data name="Plan_Total" xml:space="preserve">
+    <value>Total del plan</value>
+  </data>
+  <data name="Plan_ApprovedTotal" xml:space="preserve">
+    <value>Total aprobado</value>
+  </data>
+  <data name="Plan_Present" xml:space="preserve">
+    <value>Presentar al paciente</value>
+  </data>
+  <data name="Plan_PresentHint" xml:space="preserve">
+    <value>Descarga el presupuesto, revísalo con el paciente y marca lo que aprueba. Lo que no marques queda como no aprobado.</value>
+  </data>
+  <data name="Plan_SaveFirst" xml:space="preserve">
+    <value>Guarda los cambios del plan antes de presentarlo.</value>
+  </data>
+  <data name="Plan_NothingToPresent" xml:space="preserve">
+    <value>Agrega procedimientos al plan antes de presentarlo.</value>
+  </data>
+  <data name="Plan_ChosenTotal" xml:space="preserve">
+    <value>{0} de {1} procedimientos · {2}</value>
+  </data>
+  <data name="Plan_DecisionNote" xml:space="preserve">
+    <value>Nota (opcional)</value>
+  </data>
+  <data name="Plan_ApproveAll" xml:space="preserve">
+    <value>Aprueba todo</value>
+  </data>
+  <data name="Plan_ApproveSome" xml:space="preserve">
+    <value>Aprueba {0} de {1}</value>
+  </data>
+  <data name="Plan_Reject" xml:space="preserve">
+    <value>No lo aprueba</value>
+  </data>
+  <data name="Plan_ConfirmTitle" xml:space="preserve">
+    <value>Confirmar decisión del paciente</value>
+  </data>
+  <data name="Plan_ConfirmApprove" xml:space="preserve">
+    <value>¿Registrar que el paciente aprueba {0} de {1} procedimientos? El plan ya no se podrá editar.</value>
+  </data>
+  <data name="Plan_ConfirmReject" xml:space="preserve">
+    <value>¿Registrar que el paciente no aprueba el plan? El plan ya no se podrá editar.</value>
+  </data>
+  <data name="Plan_ConfirmYes" xml:space="preserve">
+    <value>Sí, registrar</value>
+  </data>
+  <data name="Plan_CancelTitle" xml:space="preserve">
+    <value>Anular plan</value>
+  </data>
+  <data name="Plan_CancelHint" xml:space="preserve">
+    <value>Para un plan que ya no aplica (por ejemplo, lo reemplaza uno nuevo). Queda en la ficha como anulado.</value>
+  </data>
+  <data name="Plan_CancelButton" xml:space="preserve">
+    <value>Anular plan…</value>
+  </data>
+  <data name="Plan_CancelReason" xml:space="preserve">
+    <value>Motivo</value>
+  </data>
+  <data name="Plan_CancelConfirm" xml:space="preserve">
+    <value>Anular plan</value>
+  </data>
+  <data name="Plan_Findings" xml:space="preserve">
+    <value>Hallazgos del odontograma</value>
+  </data>
+  <data name="Plan_FindingsHint" xml:space="preserve">
+    <value>Un clic agrega el procedimiento sugerido con su pieza y superficies.</value>
+  </data>
+  <data name="Plan_NoFindings" xml:space="preserve">
+    <value>Sin hallazgos pendientes en el odontograma.</value>
+  </data>
+  <data name="Plan_AddTo" xml:space="preserve">
+    <value>Agregar a</value>
+  </data>
+  <data name="Plan_InPlan" xml:space="preserve">
+    <value>✓ En el plan</value>
+  </data>
+  <data name="Plan_OtherProcedure" xml:space="preserve">
+    <value>Otro procedimiento…</value>
+  </data>
+  <data name="Plan_Error_Tooth" xml:space="preserve">
+    <value>Ese número de pieza no es válido (FDI).</value>
+  </data>
+  <data name="Plan_Error_ToothRequired" xml:space="preserve">
+    <value>Este procedimiento se cobra por pieza: indica la pieza.</value>
+  </data>
+  <data name="Plan_Error_Surfaces" xml:space="preserve">
+    <value>Este procedimiento se cobra por superficie: marca las superficies.</value>
+  </data>
+  <data name="Plan_Error_Quantity" xml:space="preserve">
+    <value>La cantidad va de 1 a 32.</value>
+  </data>
+  <data name="Plan_Error_Phase" xml:space="preserve">
+    <value>Elige una fase del plan.</value>
+  </data>
+  <data name="Plan_Error_TooMany" xml:space="preserve">
+    <value>Un plan tiene como máximo 100 procedimientos.</value>
+  </data>
+  <data name="Plans_Title" xml:space="preserve">
+    <value>Planes de tratamiento</value>
+  </data>
+  <data name="Plans_New" xml:space="preserve">
+    <value>Nuevo plan</value>
+  </data>
+  <data name="Plans_Empty" xml:space="preserve">
+    <value>Sin planes de tratamiento.</value>
+  </data>
+  <data name="Plans_LoadError" xml:space="preserve">
+    <value>No se pudieron cargar los planes de tratamiento.</value>
+  </data>
+  <data name="Plans_Untitled" xml:space="preserve">
+    <value>Plan de tratamiento</value>
+  </data>
+  <data name="Plans_Meta" xml:space="preserve">
+    <value>{0} · {1} · {2} procedimientos · {3}</value>
+  </data>
+  <data name="Plans_Approved" xml:space="preserve">
+    <value>aprobado {0}</value>
+  </data>
+  <data name="ClinicalError_treatment_plan_outdated" xml:space="preserve">
+    <value>Otra persona cambió este plan después de que lo abriste. Carga la versión más reciente.</value>
+  </data>
+  <data name="ClinicalError_treatment_plan_not_draft" xml:space="preserve">
+    <value>El plan ya fue presentado y decidido; ya no se edita.</value>
+  </data>
+  <data name="ClinicalError_treatment_plan_closed" xml:space="preserve">
+    <value>El plan está cerrado (no aprobado o anulado).</value>
+  </data>
+  <data name="ClinicalError_treatment_plan_empty" xml:space="preserve">
+    <value>Agrega procedimientos al plan antes de aprobarlo.</value>
+  </data>
+  <data name="ClinicalError_invalid_plan_items" xml:space="preserve">
+    <value>Marca al menos un procedimiento del plan.</value>
+  </data>
+  <data name="ClinicalError_invalid_branch" xml:space="preserve">
+    <value>La sede no es de esta clínica.</value>
+  </data>
+  <data name="ClinicalError_invalid_plan_phases" xml:space="preserve">
+    <value>Un plan tiene de 1 a 10 fases y como máximo 100 procedimientos.</value>
+  </data>
 </root>

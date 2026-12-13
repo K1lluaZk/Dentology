@@ -24,6 +24,7 @@ public class PatientDetailPageTests : SpanishTestContext
         Services.AddSingleton<IPatientsApi>(_api);
         Services.AddSingleton<IMedicalRecordsApi>(_records);
         Services.AddSingleton<Dentology.Client.Features.Clinical.IClinicalApi>(_clinical);
+        Services.AddSingleton<Dentology.Client.Features.TreatmentPlans.ITreatmentPlansApi>(new TreatmentPlans.FakeTreatmentPlansApi([]));
         _api.Records[_patient.Id] = _patient;
     }
 
@@ -166,5 +167,19 @@ public class PatientDetailPageTests : SpanishTestContext
         var cut = Render<PatientDetailPage>(p => p.Add(x => x.Id, _patient.Id));
 
         Assert.Equal(sees, cut.FindAll($"a[href='pacientes/{_patient.Id}/odontograma']").Count == 1);
+    }
+
+    [Theory]
+    [InlineData(Roles.Dentist, true)]
+    [InlineData(Roles.Receptionist, false)]
+    [InlineData(Roles.Assistant, false)]
+    public void EveryRoleSeesThePlans_OnlyDentistsStartOne(string role, bool canStart)
+    {
+        AddAuthorization().SetAuthorized("Usuario").SetRoles(role);
+
+        var cut = Render<PatientDetailPage>(p => p.Add(x => x.Id, _patient.Id));
+
+        Assert.Single(cut.FindAll(".plans"));
+        Assert.Equal(canStart, cut.FindAll("a.new-plan").Count == 1);
     }
 }
