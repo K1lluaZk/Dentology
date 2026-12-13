@@ -117,11 +117,32 @@ El punto verde **En vivo** indica que la pantalla está recibiendo cambios.
 Una nota cerrada **no se edita**. Para corregir o agregar algo usa **+ Agregar adenda**: queda con tu nombre y
 la hora. La **Evolución clínica** de la ficha del paciente muestra todas las notas y adendas.
 
+### 4.3 Odontograma
+
+Se abre desde la ficha del paciente (**Abrir odontograma**) o desde la nota de la cita en **Atención**; desde la
+nota, la versión queda ligada a esa cita y **Volver** regresa a la nota. Funciona bien en tableta.
+
+- **Rojo = hallazgo** (por tratar). **Azul = realizado.** Símbolos: X ausente o extracción, círculo corona, línea
+  hacia la raíz endodoncia, IMP implante, zigzag fractura, * otro.
+- Elige la **dentición**: Permanente, Temporal o Mixta (las dos). Las marcas de dientes que no se ven se conservan.
+- **Toca un diente** (o su número) para ver sus marcas. Toca sus **superficies** en el dibujo para elegirlas
+  (M, O, D, V, L, como en los procedimientos).
+- **Agregar marca:** elige la condición (caries, obturación, sellante, fractura, corona, endodoncia, implante,
+  ausente, extracción, otro). El estado se propone solo (caries → hallazgo, obturación → realizado) y se puede
+  cambiar. Caries, obturación y sellante piden superficies; corona, endodoncia, implante, ausente y extracción son
+  del diente completo. Un diente **ausente** no lleva otras marcas.
+- **Guardar versión** guarda todo el odontograma como una versión nueva, con una nota opcional ("qué cambió").
+  Nunca se sobrescribe: las versiones anteriores quedan en **Versión**, y **Ver al día** muestra el odontograma
+  como estaba en una fecha. Las versiones anteriores son solo de lectura.
+- Si otra persona guardó antes que tú, sale un aviso: pulsa **Cargar la versión más reciente** y repite tus cambios.
+- **Descargar PDF** imprime la versión que estás viendo, con la lista de marcas.
+
 ---
 
 ## 5. Asistente
 
-- Ve la agenda, la sala de espera y las notas clínicas (sin poder editarlas).
+- Ve la agenda, la sala de espera y las notas clínicas (sin poder editarlas). También ve el odontograma y su
+  historial, y descarga el PDF, pero no lo cambia (igual que el administrador).
 - Puede registrar alertas médicas y pasar pacientes a atención.
 
 ---
