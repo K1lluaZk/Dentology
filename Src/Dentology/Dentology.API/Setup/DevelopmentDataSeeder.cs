@@ -83,9 +83,9 @@ public static partial class DevelopmentDataSeeder
             return;
         }
 
-        foreach (var (code, name, price) in DemoProcedures)
+        foreach (var (code, name, price, category, unit) in DemoProcedures)
         {
-            context.Add(new Procedure(code, name, price) { ClinicId = clinic.Id });
+            context.Add(new Procedure(code, name, price, category, unit) { ClinicId = clinic.Id });
         }
 
         await context.SaveChangesAsync();
@@ -335,18 +335,23 @@ public static partial class DevelopmentDataSeeder
     private static partial void LogMedicalRecordsSeeded(ILogger logger, int count);
 
     /// <summary>Placeholder prices in DOP until the clinic gives its real list (work plan §20).</summary>
-    private static readonly (string Code, string Name, decimal Price)[] DemoProcedures =
+    private static readonly (string Code, string Name, decimal Price, ProcedureCategory Category, ChargeUnit Unit)[] DemoProcedures =
     [
-        ("CON-01", "Consulta y evaluación", 1500m),
-        ("PRO-01", "Limpieza y profilaxis", 2500m),
-        ("RES-01", "Restauración con resina compuesta", 3500m),
-        ("END-01", "Endodoncia unirradicular", 9000m),
-        ("END-02", "Endodoncia multirradicular", 14000m),
-        ("EXO-01", "Extracción simple", 2500m),
-        ("EXO-02", "Extracción de cordal", 6000m),
-        ("COR-01", "Corona de porcelana", 22000m),
-        ("ORT-01", "Control de ortodoncia", 2500m),
-        ("RX-01", "Radiografía periapical", 500m),
+        ("CON-01", "Consulta y evaluación", 1500m, ProcedureCategory.Diagnostic, ChargeUnit.General),
+        ("RX-01", "Radiografía periapical", 500m, ProcedureCategory.Diagnostic, ChargeUnit.General),
+        ("RX-02", "Radiografía panorámica", 1800m, ProcedureCategory.Diagnostic, ChargeUnit.General),
+        ("PRO-01", "Limpieza y profilaxis", 2500m, ProcedureCategory.Preventive, ChargeUnit.General),
+        ("PRE-01", "Aplicación de flúor", 1000m, ProcedureCategory.Preventive, ChargeUnit.General),
+        ("PRE-02", "Sellante de fosas y fisuras", 900m, ProcedureCategory.Preventive, ChargeUnit.PerTooth),
+        ("RES-01", "Restauración con resina compuesta", 1800m, ProcedureCategory.Restorative, ChargeUnit.PerSurface),
+        ("END-01", "Endodoncia unirradicular", 9000m, ProcedureCategory.Endodontics, ChargeUnit.PerTooth),
+        ("END-02", "Endodoncia multirradicular", 14000m, ProcedureCategory.Endodontics, ChargeUnit.PerTooth),
+        ("PER-01", "Raspado y alisado radicular (por cuadrante)", 3000m, ProcedureCategory.Periodontics, ChargeUnit.General),
+        ("EXO-01", "Extracción simple", 2500m, ProcedureCategory.OralSurgery, ChargeUnit.PerTooth),
+        ("EXO-02", "Extracción de cordal", 6000m, ProcedureCategory.OralSurgery, ChargeUnit.PerTooth),
+        ("COR-01", "Corona de porcelana", 22000m, ProcedureCategory.Prosthodontics, ChargeUnit.PerTooth),
+        ("ORT-01", "Control de ortodoncia", 2500m, ProcedureCategory.Orthodontics, ChargeUnit.General),
+        ("EST-01", "Blanqueamiento dental", 12000m, ProcedureCategory.Cosmetic, ChargeUnit.General),
     ];
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Demo clinic: {Count} procedures in the catalog.")]

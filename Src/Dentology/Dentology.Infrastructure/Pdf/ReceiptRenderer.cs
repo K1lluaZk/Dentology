@@ -25,7 +25,7 @@ public sealed record ReceiptModel(
     string? ReceivedBy,
     decimal BalanceAfter);
 
-public sealed record ReceiptLine(string Code, string Name, int? Tooth, decimal Amount);
+public sealed record ReceiptLine(string Code, string Name, int? Tooth, string? Surfaces, decimal Amount);
 
 public interface IReceiptRenderer
 {
@@ -116,6 +116,7 @@ public sealed class ReceiptRenderer : IReceiptRenderer
             foreach (var line in receipt.Lines)
             {
                 var tooth = line.Tooth is { } number ? " · " + Fill("ToothValue", number) : string.Empty;
+                tooth += line.Surfaces is { Length: > 0 } surfaces ? " " + surfaces : string.Empty;
                 table.Cell().BorderBottom(1).BorderColor("#eceef3").PaddingVertical(4).Text($"{line.Code} {line.Name}{tooth}");
                 table.Cell().BorderBottom(1).BorderColor("#eceef3").PaddingVertical(4).AlignRight().Text(Money(line.Amount));
             }

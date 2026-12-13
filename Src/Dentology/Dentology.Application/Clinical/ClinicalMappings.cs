@@ -7,11 +7,25 @@ namespace Dentology.Application.Clinical;
 
 internal static class ClinicalMappings
 {
-    public static ProcedureDto ToDto(this Procedure procedure)
-        => new(procedure.Id, procedure.Code, procedure.Name, procedure.Price, procedure.IsActive);
+    public static ProcedureDto ToDto(this Procedure procedure) => new(
+        procedure.Id,
+        procedure.Code,
+        procedure.Name,
+        procedure.Category.ToString(),
+        procedure.ChargeUnit.ToString(),
+        procedure.Price,
+        procedure.IsActive,
+        [.. procedure.BranchPrices.Select(p => new ProcedureBranchPriceDto(p.BranchId, p.Price))]);
 
-    public static NoteProcedureDto ToDto(this NoteProcedure line)
-        => new(line.ProcedureId, line.Code, line.Name, line.Tooth, line.Quantity, line.UnitPrice, line.Amount);
+    public static NoteProcedureDto ToDto(this NoteProcedure line) => new(
+        line.ProcedureId,
+        line.Code,
+        line.Name,
+        line.Tooth,
+        ToothSurfaceCodes.FormatOrNull(line.Surfaces),
+        line.Quantity,
+        line.UnitPrice,
+        line.Amount);
 
     /// <summary>The note, or the empty draft of an appointment in treatment when <paramref name="note"/> is null.</summary>
     public static ClinicalNoteDto ToDto(

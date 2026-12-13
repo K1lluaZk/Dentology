@@ -107,7 +107,9 @@ public sealed class FullDayTests(DentologyApp app) : IClassFixture<DentologyApp>
         chairside.Click("button", "+ Agregar procedimiento");
         chairside.Pick(".add-line select", "RES-01");
         chairside.Type(".add-line input.short", "46");
+        chairside.Click(".surface", "Oclusal"); // the demo catalog charges resin per surface
         chairside.Click(".add-line button[type=submit]");
+        chairside.Find(".lines tbody tr", "46 · O");
         chairside.Click("button", "Guardar borrador");
         chairside.Find(".alert-success");
         chairside.Click("button", "Cerrar nota");
@@ -140,7 +142,7 @@ public sealed class FullDayTests(DentologyApp app) : IClassFixture<DentologyApp>
         var account = (await reception.GetFromJsonAsync<PatientAccountDto>($"api/patients/{patient.Id}/account"))!;
         Assert.Equal(0m, account.Balance);
         var visit = Assert.Single(account.Charges);
-        Assert.Equal(("RES-01", 46), (visit.Code, visit.Tooth));
+        Assert.Equal(("RES-01", 46, "O", amount), (visit.Code, visit.Tooth, visit.Surfaces, visit.Amount));
         var appointment = (await reception.GetFromJsonAsync<AppointmentDto>($"api/appointments/{visit.AppointmentId}"))!;
         Assert.Equal("Completed", appointment.Status);
         var closed = (await reception.GetFromJsonAsync<CashRegisterDto>($"api/cash-register?branchId={branchId}"))!.LastClosed!;

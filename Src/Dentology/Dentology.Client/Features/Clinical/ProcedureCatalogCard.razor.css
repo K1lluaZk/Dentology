@@ -94,3 +94,82 @@ h3 {
     font-size: 13px;
     margin-bottom: 8px;
 }
+
+.catalog-form select {
+    height: 36px;
+    box-sizing: border-box;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    padding: 0 8px;
+    font: 400 14px var(--font-sans);
+    background: #fff;
+    min-width: 180px;
+}
+
+.branch-prices {
+    width: 100%;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: #fff;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    align-items: center;
+}
+
+.branch-prices legend {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0 4px;
+}
+
+.branch-prices .hint {
+    width: 100%;
+    margin: 0;
+    font-size: 12px;
+}
+
+.branch-price {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.branch-error {
+    width: 100%;
+    margin: 0;
+    color: var(--color-danger, #b3261e);
+    font-size: 12px;
+}
+
+.catalog-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.catalog-filters input,
+.catalog-filters select {
+    height: 34px;
+    box-sizing: border-box;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    padding: 0 10px;
+    font: 400 13px var(--font-sans);
+    background: #fff;
+}
+
+.catalog-filters .search {
+    flex: 1 1 220px;
+    max-width: 320px;
+}
+
+.branch-note {
+    font-size: 11px;
+    color: var(--color-text-muted);
+    font-weight: 400;
+}

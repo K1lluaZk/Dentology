@@ -208,6 +208,9 @@ namespace Dentology.Persistence.Migrations
                     b.Property<int>("Quantity")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("Surfaces")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int?>("Tooth")
                         .HasColumnType("INTEGER");
 
@@ -435,6 +438,16 @@ namespace Dentology.Persistence.Migrations
             modelBuilder.Entity("Dentology.Domain.Clinical.Procedure", b =>
                 {
                     b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ChargeUnit")
+                        .IsRequired()
+                        .HasMaxLength(16)
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("ClinicId")
@@ -1463,6 +1476,9 @@ namespace Dentology.Persistence.Migrations
                             b1.Property<int>("Quantity")
                                 .HasColumnType("INTEGER");
 
+                            b1.Property<int>("Surfaces")
+                                .HasColumnType("INTEGER");
+
                             b1.Property<int?>("Tooth")
                                 .HasColumnType("INTEGER");
 
@@ -1498,6 +1514,39 @@ namespace Dentology.Persistence.Migrations
                         .HasForeignKey("ClinicalNoteId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Dentology.Domain.Clinical.Procedure", b =>
+                {
+                    b.OwnsMany("Dentology.Domain.Clinical.ProcedureBranchPrice", "BranchPrices", b1 =>
+                        {
+                            b1.Property<Guid>("ProcedureId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("BranchId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("Price")
+                                .HasPrecision(12, 2)
+                                .HasColumnType("TEXT");
+
+                            b1.HasKey("ProcedureId", "BranchId");
+
+                            b1.HasIndex("BranchId");
+
+                            b1.ToTable("ProcedureBranchPrices", (string)null);
+
+                            b1.HasOne("Dentology.Domain.Identity.Branch", null)
+                                .WithMany()
+                                .HasForeignKey("BranchId")
+                                .OnDelete(DeleteBehavior.Restrict)
+                                .IsRequired();
+
+                            b1.WithOwner()
+                                .HasForeignKey("ProcedureId");
+                        });
+
+                    b.Navigation("BranchPrices");
                 });
 
             modelBuilder.Entity("Dentology.Domain.Identity.Branch", b =>

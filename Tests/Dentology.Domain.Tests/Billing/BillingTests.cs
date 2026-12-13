@@ -23,7 +23,7 @@ public class BillingTests
         _appointment.CheckIn(Start);
         _appointment.StartTreatment(Start.AddMinutes(5));
         var note = ClinicalNote.Start(_appointment);
-        note.SaveDraft(new ClinicalNoteContent(null, null, "Hecho"), [new NoteProcedure(Resin, 46, 1), new NoteProcedure(Cleaning, null, 1)], noCharge: false);
+        note.SaveDraft(new ClinicalNoteContent(null, null, "Hecho"), [new NoteProcedure(Resin, Guid.Empty, 46, ToothSurfaces.None, 1), new NoteProcedure(Cleaning, Guid.Empty, null, ToothSurfaces.None, 1)], noCharge: false);
         note.Close(_appointment, Dentist, Start.AddMinutes(40));
         _charges = [.. Charge.ForClosedNote(note, _appointment).OrderBy(c => c.Code, StringComparer.Ordinal)];
         _session = CashSession.Open(_appointment.BranchId, Cashier, 2000m, Start);

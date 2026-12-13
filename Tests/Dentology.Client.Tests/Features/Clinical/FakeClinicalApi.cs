@@ -9,11 +9,31 @@ namespace Dentology.Client.Tests.Features.Clinical;
 /// <summary>One clinical note held in memory, saved and closed like the API does; records every call.</summary>
 internal sealed class FakeClinicalApi : IClinicalApi
 {
-    public static readonly ProcedureDto Resin = new(Guid.NewGuid(), "RES-01", "Restauración con resina", 3500m, true);
-    public static readonly ProcedureDto Cleaning = new(Guid.NewGuid(), "PRO-01", "Limpieza y profilaxis", 2500m, true);
-    public static readonly ProcedureDto Retired = new(Guid.NewGuid(), "OLD-01", "Procedimiento retirado", 100m, false);
+    public static readonly Guid MainBranch = Guid.NewGuid();
+    public static readonly Guid NorthBranch = Guid.NewGuid();
+
+    public static readonly ProcedureDto Resin = Procedure("RES-01", "Restauración con resina", ProcedureCategories.Restorative, ChargeUnits.General, 3500m);
+    public static readonly ProcedureDto Cleaning = Procedure("PRO-01", "Limpieza y profilaxis", ProcedureCategories.Preventive, ChargeUnits.General, 2500m);
+    public static readonly ProcedureDto Retired = Procedure("OLD-01", "Procedimiento retirado", ProcedureCategories.Other, ChargeUnits.General, 100m) with { IsActive = false };
+
+    /// <summary>Charged per surface; the north branch charges 2,000 instead of 1,800.</summary>
+    public static readonly ProcedureDto Filling = Procedure("RES-02", "Resina por superficie", ProcedureCategories.Restorative, ChargeUnits.PerSurface, 1800m)
+        with
+    { BranchPrices = [new ProcedureBranchPriceDto(NorthBranch, 2000m)] };
+
+    public static readonly ProcedureDto Extraction = Procedure("EXO-01", "Extracción simple", ProcedureCategories.OralSurgery, ChargeUnits.PerTooth, 2500m);
+
+    public static ProcedureDto Procedure(string code, string name, string category, string unit, decimal price)
+        => new(Guid.NewGuid(), code, name, category, unit, price, true, []);
 
     public List<ProcedureDto> Procedures { get; } = [Cleaning, Resin, Retired];
+
+    /// <summary>Adds the per-surface and per-tooth procedures to the catalog.</summary>
+    public FakeClinicalApi WithChargeUnits()
+    {
+        Procedures.AddRange([Filling, Extraction]);
+        return this;
+    }
 
     /// <summary>The note returned by GetNoteAsync (and changed by saves); null answers 404.</summary>
     public ClinicalNoteDto? Note { get; set; }
@@ -31,6 +51,19 @@ internal sealed class FakeClinicalApi : IClinicalApi
     /// <summary>Answer for the next save, close or addendum, when set.</summary>
     public ApiError? Error { get; set; }
 
+    /// <summary>An appointment at the north branch (prices of that branch).</summary>
+    public static readonly Guid NorthAppointment = Guid.NewGuid();
+
+    private static ProcedureDto ToDto(Guid id, SaveProcedureRequest request) => new(
+        id,
+        request.Code.Trim().ToUpperInvariant(),
+        request.Name,
+        request.Category,
+        request.ChargeUnit,
+        request.Price,
+        request.IsActive,
+        [.. request.BranchPrices.Select(b => new ProcedureBranchPriceDto(b.BranchId, b.Price))]);
+
     public static ApiError Problem(HttpStatusCode status, string code) => new(status, code, new Dictionary<string, JsonElement>());
 
     public static ClinicalNoteDto EmptyDraft(Guid appointmentId, Guid patientId, Guid dentistId, DateTime now) => new(
@@ -45,7 +78,7 @@ internal sealed class FakeClinicalApi : IClinicalApi
         SavedProcedures.Add((null, request));
         return Task.FromResult(Error is { } error
             ? ApiResult.Fail<ProcedureDto>(error)
-            : ApiResult.Ok(new ProcedureDto(Guid.NewGuid(), request.Code.Trim().ToUpperInvariant(), request.Name, request.Price, request.IsActive)));
+            : ApiResult.Ok(ToDto(Guid.NewGuid(), request)));
     }
 
     public Task<ApiResult<ProcedureDto>> UpdateProcedureAsync(Guid id, SaveProcedureRequest request, CancellationToken cancellationToken = default)
@@ -53,7 +86,7 @@ internal sealed class FakeClinicalApi : IClinicalApi
         SavedProcedures.Add((id, request));
         return Task.FromResult(Error is { } error
             ? ApiResult.Fail<ProcedureDto>(error)
-            : ApiResult.Ok(new ProcedureDto(id, request.Code.Trim().ToUpperInvariant(), request.Name, request.Price, request.IsActive)));
+            : ApiResult.Ok(ToDto(id, request)));
     }
 
     public Task<ApiResult<ClinicalNoteDto>> GetNoteAsync(Guid appointmentId, CancellationToken cancellationToken = default)
@@ -70,7 +103,9 @@ internal sealed class FakeClinicalApi : IClinicalApi
         var lines = request.Procedures.Select(r =>
         {
             var procedure = Procedures.Single(p => p.Id == r.ProcedureId);
-            return new NoteProcedureDto(procedure.Id, procedure.Code, procedure.Name, r.Tooth, r.Quantity, procedure.Price, procedure.Price * r.Quantity);
+            var quantity = r.Surfaces is { Length: > 0 } surfaces ? surfaces.Length : r.Quantity;
+            var price = procedure.PriceAt(Note!.AppointmentId == NorthAppointment ? NorthBranch : MainBranch);
+            return new NoteProcedureDto(procedure.Id, procedure.Code, procedure.Name, r.Tooth, r.Surfaces, quantity, price, price * quantity);
         }).ToList();
         Note = Note! with
         {

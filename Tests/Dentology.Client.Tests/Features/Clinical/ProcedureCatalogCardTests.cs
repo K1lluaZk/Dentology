@@ -1,6 +1,7 @@
 using System.Net;
 using Bunit;
 using Dentology.Client.Features.Clinical;
+using Dentology.Contracts.Dtos.Branches;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Dentology.Client.Tests.Features.Clinical;
@@ -11,16 +12,101 @@ public class ProcedureCatalogCardTests : SpanishTestContext
 
     public ProcedureCatalogCardTests() => Services.AddSingleton<IClinicalApi>(_api);
 
+    private static readonly BranchDto Main = new(FakeClinicalApi.MainBranch, "Sede Central", null, null, "America/Santo_Domingo");
+    private static readonly BranchDto North = new(FakeClinicalApi.NorthBranch, "Sede Norte", null, null, "America/Santo_Domingo");
+
     [Fact]
-    public void ListsTheWholeCatalog_WithPrices()
+    public void ListsTheWholeCatalog_ByCategory_WithUnitsAndPrices()
     {
+        _api.WithChargeUnits();
+        var cut = Render<ProcedureCatalogCard>(p => p.Add(x => x.Branches, [Main, North]));
+
+        var rows = cut.FindAll("tbody tr").Select(r => r.TextContent).ToList();
+        Assert.Equal(5, rows.Count);
+        Assert.Contains("PRO-01", rows[0], StringComparison.Ordinal);
+        Assert.Contains("Prevención", rows[0], StringComparison.Ordinal);
+        Assert.Contains("RES-01", rows[1], StringComparison.Ordinal);
+        Assert.Contains("RD$ 3,500.00", rows[1], StringComparison.Ordinal);
+        Assert.Contains("RES-02", rows[2], StringComparison.Ordinal);
+        Assert.Contains("Por superficie", rows[2], StringComparison.Ordinal);
+        Assert.Contains("Otro precio en 1 de 2 sedes", rows[2], StringComparison.Ordinal);
+        Assert.Contains("EXO-01", rows[3], StringComparison.Ordinal);
+        Assert.Contains("Cirugía oral", rows[3], StringComparison.Ordinal);
+        Assert.Contains("OLD-01", rows[4], StringComparison.Ordinal);
+        Assert.Contains("Inactivo", rows[4], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SearchAndCategory_FilterTheList()
+    {
+        _api.WithChargeUnits();
         var cut = Render<ProcedureCatalogCard>();
 
-        var rows = cut.FindAll("tbody tr");
-        Assert.Equal(3, rows.Count);
-        Assert.Contains("OLD-01", rows[0].TextContent, StringComparison.Ordinal);
-        Assert.Contains("Inactivo", rows[0].TextContent, StringComparison.Ordinal);
-        Assert.Contains("RD$ 3,500.00", rows[2].TextContent, StringComparison.Ordinal);
+        cut.InvokeAsync(() => cut.Find(".catalog-filters input").Input("extraccion"));
+        Assert.Contains("EXO-01", Assert.Single(cut.FindAll("tbody tr")).TextContent, StringComparison.Ordinal);
+
+        cut.InvokeAsync(() => cut.Find(".catalog-filters input").Input(string.Empty));
+        cut.InvokeAsync(() => cut.Find(".catalog-filters select").Change("Restorative"));
+        Assert.Equal(2, cut.FindAll("tbody tr").Count);
+
+        cut.InvokeAsync(() => cut.Find(".catalog-filters input").Input("zzz"));
+        Assert.Equal("Ningún procedimiento coincide con la búsqueda.", cut.Find(".catalog > p.muted:last-child").TextContent);
+    }
+
+    [Fact]
+    public void NewProcedure_SendsCategoryAndUnit()
+    {
+        var cut = Render<ProcedureCatalogCard>();
+        cut.InvokeAsync(() => cut.FindAll("button").First(b => b.TextContent == "+ Nuevo procedimiento").Click());
+
+        cut.InvokeAsync(() => cut.Find(".catalog-form input.code-input").Change("exo-02"));
+        cut.InvokeAsync(() => cut.FindAll(".catalog-form input")[1].Change("Extracción de cordal"));
+        cut.InvokeAsync(() => cut.FindAll(".catalog-form select")[0].Change("OralSurgery"));
+        cut.InvokeAsync(() => cut.FindAll(".catalog-form select")[1].Change("PerTooth"));
+        cut.InvokeAsync(() => cut.Find(".catalog-form input.price-input").Change("6000"));
+
+        Assert.Contains("Cada línea lleva una pieza dental", cut.Find(".catalog-form").TextContent, StringComparison.Ordinal);
+        Assert.Contains("por pieza", cut.Find(".catalog-form").TextContent, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll(".branch-prices"));
+        cut.InvokeAsync(() => cut.Find(".catalog-form").Submit());
+
+        var request = Assert.Single(_api.SavedProcedures).Request;
+        Assert.Equal(("OralSurgery", "PerTooth", 6000m), (request.Category, request.ChargeUnit, request.Price));
+        Assert.Empty(request.BranchPrices);
+    }
+
+    [Fact]
+    public void BranchPrices_StartFromTheSavedOnes_AndOnlyDifferencesAreSent()
+    {
+        _api.WithChargeUnits();
+        var cut = Render<ProcedureCatalogCard>(p => p.Add(x => x.Branches, [Main, North]));
+        cut.InvokeAsync(() => cut.Find("button[aria-label='Editar RES-02']").Click());
+
+        var inputs = cut.FindAll(".branch-price input");
+        Assert.Equal(["Sede Central", "Sede Norte"], cut.FindAll(".branch-price span").Select(s => s.TextContent));
+        Assert.Equal(string.Empty, inputs[0].GetAttribute("value") ?? string.Empty);
+        Assert.Equal("2000", inputs[1].GetAttribute("value"));
+        Assert.Equal("1,800.00", inputs[0].GetAttribute("placeholder"));
+
+        cut.InvokeAsync(() => cut.FindAll(".branch-price input")[0].Change("1800"));
+        cut.InvokeAsync(() => cut.FindAll(".branch-price input")[1].Change("2100"));
+        cut.InvokeAsync(() => cut.Find(".catalog-form").Submit());
+
+        var price = Assert.Single(Assert.Single(_api.SavedProcedures).Request.BranchPrices);
+        Assert.Equal((FakeClinicalApi.NorthBranch, 2100m), (price.BranchId, price.Price));
+    }
+
+    [Fact]
+    public void ABadBranchPrice_IsNotSent()
+    {
+        var cut = Render<ProcedureCatalogCard>(p => p.Add(x => x.Branches, [Main, North]));
+        cut.InvokeAsync(() => cut.Find("button[aria-label='Editar RES-01']").Click());
+
+        cut.InvokeAsync(() => cut.FindAll(".branch-price input")[1].Change("12.345"));
+        cut.InvokeAsync(() => cut.Find(".catalog-form").Submit());
+
+        Assert.Contains("Revisa los precios por sede", cut.Find(".branch-error").TextContent, StringComparison.Ordinal);
+        Assert.Empty(_api.SavedProcedures);
     }
 
     [Fact]

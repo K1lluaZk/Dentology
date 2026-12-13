@@ -1,5 +1,6 @@
 using Dentology.Contracts.Dtos.Clinical;
 using Dentology.Domain.Clinical;
+using Dentology.Domain.Identity;
 using Dentology.Domain.Repository;
 using Dentology.Infrastructure.Exceptions;
 
@@ -14,8 +15,14 @@ public interface IProcedureCatalogService
     Task<ProcedureDto> UpdateAsync(Guid id, SaveProcedureRequest request, CancellationToken cancellationToken = default);
 }
 
-/// <summary>The clinic's procedure catalog (simple: one price per procedure). Codes are unique per clinic.</summary>
-public sealed class ProcedureCatalogService(IClinicalRepository clinical, IUnitOfWork unitOfWork) : IProcedureCatalogService
+/// <summary>
+/// The clinic's procedure catalog: category, charge unit, base price and branch prices. Codes are unique per clinic.
+/// Price changes only reach lines saved afterwards: notes and charges keep the price they were saved with.
+/// </summary>
+public sealed class ProcedureCatalogService(
+    IClinicalRepository clinical,
+    IRepository<Branch> branches,
+    IUnitOfWork unitOfWork) : IProcedureCatalogService
 {
     public async Task<IReadOnlyList<ProcedureDto>> GetAsync(bool includeInactive, CancellationToken cancellationToken = default)
     {
@@ -26,13 +33,16 @@ public sealed class ProcedureCatalogService(IClinicalRepository clinical, IUnitO
     public async Task<ProcedureDto> CreateAsync(SaveProcedureRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+        var (category, unit) = Kind(request);
+        var branchPrices = await BranchPricesAsync(request, cancellationToken).ConfigureAwait(false);
         await EnsureCodeFreeAsync(request.Code, null, cancellationToken).ConfigureAwait(false);
-        var procedure = new Procedure(request.Code, request.Name, Price(request.Price));
+        var procedure = new Procedure(request.Code, request.Name, Price(request.Price), category, unit);
         if (!request.IsActive)
         {
-            procedure.Update(request.Code, request.Name, procedure.Price, isActive: false);
+            procedure.Update(request.Code, request.Name, procedure.Price, isActive: false, category, unit);
         }
 
+        procedure.SetBranchPrices(branchPrices);
         await clinical.AddProcedureAsync(procedure, cancellationToken).ConfigureAwait(false);
         await unitOfWork.CompleteAsync(cancellationToken).ConfigureAwait(false);
         return procedure.ToDto();
@@ -43,10 +53,52 @@ public sealed class ProcedureCatalogService(IClinicalRepository clinical, IUnitO
         ArgumentNullException.ThrowIfNull(request);
         var procedure = await clinical.GetProcedureAsync(id, cancellationToken).ConfigureAwait(false)
             ?? throw new NotFoundException(nameof(Procedure), id);
+        var (category, unit) = Kind(request);
+        var branchPrices = await BranchPricesAsync(request, cancellationToken).ConfigureAwait(false);
         await EnsureCodeFreeAsync(request.Code, id, cancellationToken).ConfigureAwait(false);
-        procedure.Update(request.Code, request.Name, Price(request.Price), request.IsActive);
+        procedure.Update(request.Code, request.Name, Price(request.Price), request.IsActive, category, unit);
+        procedure.SetBranchPrices(branchPrices);
         await unitOfWork.CompleteAsync(cancellationToken).ConfigureAwait(false);
         return procedure.ToDto();
+    }
+
+    private static (ProcedureCategory Category, ChargeUnit Unit) Kind(SaveProcedureRequest request)
+    {
+        // The names listed in Contracts only: Enum.TryParse alone would also take numbers.
+        if (!ProcedureCategories.All.Contains(request.Category)
+            || !Enum.TryParse<ProcedureCategory>(request.Category, ignoreCase: false, out var category))
+        {
+            throw new BusinessRuleException(ClinicalErrorCodes.InvalidCategory, $"'{request.Category}' is not a catalog category.");
+        }
+
+        if (!ChargeUnits.All.Contains(request.ChargeUnit)
+            || !Enum.TryParse<ChargeUnit>(request.ChargeUnit, ignoreCase: false, out var unit))
+        {
+            throw new BusinessRuleException(ClinicalErrorCodes.InvalidChargeUnit, $"'{request.ChargeUnit}' is not a charge unit.");
+        }
+
+        return (category, unit);
+    }
+
+    /// <summary>Prices of the clinic's own branches only; a branch listed twice is refused.</summary>
+    private async Task<Dictionary<Guid, decimal>> BranchPricesAsync(SaveProcedureRequest request, CancellationToken cancellationToken)
+    {
+        var prices = new Dictionary<Guid, decimal>();
+        if (request.BranchPrices.Count == 0)
+        {
+            return prices;
+        }
+
+        var clinicBranches = (await branches.GetAllAsync(cancellationToken).ConfigureAwait(false)).Select(b => b.Id).ToHashSet();
+        foreach (var price in request.BranchPrices)
+        {
+            if (!clinicBranches.Contains(price.BranchId) || !prices.TryAdd(price.BranchId, Price(price.Price)))
+            {
+                throw new BusinessRuleException(ClinicalErrorCodes.InvalidBranchPrice, $"Branch {price.BranchId} is unknown or listed twice.");
+            }
+        }
+
+        return prices;
     }
 
     private async Task EnsureCodeFreeAsync(string code, Guid? exceptId, CancellationToken cancellationToken)

@@ -101,8 +101,13 @@ El punto verde **En vivo** indica que la pantalla está recibiendo cambios.
 - **Atención** muestra tus pacientes en el sillón y los ya atendidos hoy. Pulsa **Abrir nota →**.
 - La nota tiene: motivo de consulta, hallazgos y tratamiento realizado. Las alertas médicas del paciente salen
   arriba en rojo.
-- **+ Agregar procedimiento:** elige del catálogo, la pieza (notación FDI: 11–48, 51–85) y la cantidad. El precio
-  sale del catálogo y queda fijo en la nota.
+- **+ Agregar procedimiento:** elige del catálogo (agrupado por categoría). Lo que pide depende de cómo se cobra:
+  - *Por unidad* (consulta, radiografía, limpieza): pieza opcional y cantidad.
+  - *Por pieza* (extracción, endodoncia, corona): la pieza es obligatoria; una línea por pieza.
+  - *Por superficie* (resinas): la pieza y las superficies tratadas: **M** mesial, **O** oclusal / incisal,
+    **D** distal, **V** vestibular, **L** lingual / palatino. Se cobra cada superficie (MOD = 3).
+  - Las piezas usan notación FDI: 11–48 (permanentes) y 51–85 (temporales).
+  - El precio es el de la sede de la cita y queda fijo en la nota: un cambio de precio posterior no la cambia.
 - **Sin cargo:** para revisiones de cortesía. La cita pasa directo a *Completada* y no va a Caja.
 - **Guardar borrador** en cualquier momento. **Salir sin cerrar** guarda y vuelve a la lista.
 - **Cerrar nota → Sí, cerrar nota:** la nota queda firmada, se crean los cargos y la cita pasa a *Por cobrar*.
@@ -127,8 +132,10 @@ la hora. La **Evolución clínica** de la ficha del paciente muestra todas las n
 
 - **Sillones:** agregar, ordenar y desactivar (un sillón desactivado desaparece de la agenda sin perder historial).
 - **Horarios de los dentistas:** franjas por día y sede. Sin horario, se puede agendar a cualquier hora.
-- **Catálogo de procedimientos:** código, nombre y precio en RD$. **Revisa los precios de ejemplo** antes de
-  empezar a usar el sistema con pacientes reales. Un procedimiento se desactiva, nunca se borra.
+- **Catálogo de procedimientos:** código, nombre, categoría, cómo se cobra (por unidad, por pieza o por superficie)
+  y precio base en RD$. Si la clínica tiene más de una sede, cada sede puede tener su propio precio (vacío = precio
+  base). Usa el buscador y el filtro de categoría para encontrar un procedimiento. **Revisa los precios de ejemplo**
+  antes de empezar a usar el sistema con pacientes reales. Un procedimiento se desactiva, nunca se borra.
 
 ### 6.2 Importar pacientes (una sola vez, al empezar)
 

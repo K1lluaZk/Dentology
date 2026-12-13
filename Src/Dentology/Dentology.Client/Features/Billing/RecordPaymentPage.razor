@@ -86,7 +86,7 @@ else
                                                 <span class="muted partially-paid">@L["Payment_PartiallyPaid", Money.Format(charge.PaidAmount)]</span>
                                             }
                                         </td>
-                                        <td>@(charge.Tooth?.ToString(LocalizationSetup.UiCulture) ?? "—")</td>
+                                        <td>@(charge.Tooth?.ToString(LocalizationSetup.UiCulture) ?? "—")@(charge.Surfaces is null ? null : " · " + charge.Surfaces)</td>
                                         <td>@Formatting.Date(DateOnly.FromDateTime(charge.ChargedAt))</td>
                                         <td class="amount">@Money.Format(charge.Balance)</td>
                                     </tr>

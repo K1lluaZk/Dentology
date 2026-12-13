@@ -1,5 +1,7 @@
-@* Configuración: the clinic's procedure catalog (Admin). The price is copied into a note when the dentist saves it. *@
+@* Configuración: the clinic's procedure catalog (Admin): category, how it is charged, base price and branch prices.
+   The branch's price is copied into a note when the dentist saves it. *@
 @inject IStringLocalizer<SharedResource> L
+@using Dentology.Contracts.Dtos.Branches
 @inject IClinicalApi Api
 
 <section class="card catalog" aria-labelledby="catalog-title">
@@ -31,9 +33,43 @@
             <FormField Label="@L["Catalog_Name"]" Required="true" Error="@_errors.GetValueOrDefault("name")">
                 <input maxlength="120" @bind="_form.Name" />
             </FormField>
-            <FormField Label="@L["Catalog_Price"]" Required="true" Error="@_errors.GetValueOrDefault("price")">
+            <FormField Label="@L["Catalog_Category"]" Required="true">
+                <select @bind="_form.Category">
+                    @foreach (var category in ProcedureCategories.All)
+                    {
+                        <option value="@category">@L["Category_" + category]</option>
+                    }
+                </select>
+            </FormField>
+            <FormField Label="@L["Catalog_ChargeUnit"]" Required="true" Hint="@L["ChargeUnitHint_" + _form.ChargeUnit]">
+                <select @bind="_form.ChargeUnit">
+                    @foreach (var unit in ChargeUnits.All)
+                    {
+                        <option value="@unit">@L["ChargeUnit_" + unit]</option>
+                    }
+                </select>
+            </FormField>
+            <FormField Label="@(HasBranchPrices ? L["Catalog_BasePrice"] : L["Catalog_Price"])" Required="true" Hint="@PriceSuffix(_form.ChargeUnit)" Error="@_errors.GetValueOrDefault("price")">
                 <input class="price-input" type="number" min="0" step="0.01" @bind="_form.Price" />
             </FormField>
+            @if (HasBranchPrices)
+            {
+                <fieldset class="branch-prices">
+                    <legend>@L["Catalog_BranchPrices"]</legend>
+                    <p class="muted hint">@L["Catalog_BranchPricesHint"]</p>
+                    @foreach (var row in _branchRows)
+                    {
+                        <label class="branch-price">
+                            <span>@row.Name</span>
+                            <input class="price-input" type="number" min="0" step="0.01" placeholder="@Amount(_form.Price)" aria-label="@L["Catalog_BranchPrices"] · @row.Name" @bind="row.Price" />
+                        </label>
+                    }
+                    @if (_errors.GetValueOrDefault("branchPrices") is { } branchError)
+                    {
+                        <p class="branch-error" role="alert">@branchError</p>
+                    }
+                </fieldset>
+            }
             <label class="active-check">
                 <input type="checkbox" @bind="_form.IsActive" />
                 @L["Catalog_Active"]
@@ -55,24 +91,50 @@
     }
     else
     {
+        <div class="catalog-filters">
+            <input type="search" class="search" placeholder="@L["Catalog_Search"]" aria-label="@L["Catalog_Search"]" @bind="_search" @bind:event="oninput" />
+            <select aria-label="@L["Catalog_Category"]" @bind="_categoryFilter">
+                <option value="">@L["Catalog_AllCategories"]</option>
+                @foreach (var category in ProcedureCategories.All.Where(c => _procedures.Any(p => p.Category == c)))
+                {
+                    <option value="@category">@L["Category_" + category]</option>
+                }
+            </select>
+        </div>
+        @if (Visible.Count == 0)
+        {
+            <p class="muted">@L["Catalog_NoMatches"]</p>
+        }
+        else
+        {
         <div class="table-wrap">
             <table class="data-table">
                 <thead>
                     <tr>
                         <th>@L["Catalog_Code"]</th>
                         <th>@L["Catalog_Name"]</th>
+                        <th>@L["Catalog_Category"]</th>
+                        <th>@L["Catalog_ChargeUnit"]</th>
                         <th class="number">@L["Catalog_Price"]</th>
                         <th>@L["WaitingRoom_Status"]</th>
                         <th><span class="visually-hidden">@L["Settings_Actions"]</span></th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var procedure in _procedures)
+                    @foreach (var procedure in Visible)
                     {
                         <tr class="@(procedure.IsActive ? null : "inactive")">
                             <td class="code">@procedure.Code</td>
                             <td>@procedure.Name</td>
-                            <td class="number">@Money(procedure.Price)</td>
+                            <td>@L["Category_" + procedure.Category]</td>
+                            <td>@L["ChargeUnit_" + procedure.ChargeUnit]</td>
+                            <td class="number">
+                                @Money(procedure.Price)
+                                @if (OtherBranchPrices(procedure) is > 0 and var count)
+                                {
+                                    <div class="branch-note">@L["Catalog_BranchPriceCount", count, Branches!.Count]</div>
+                                }
+                            </td>
                             <td>@(procedure.IsActive ? L["Catalog_Active"] : L["Catalog_Inactive"])</td>
                             <td class="row-action">
                                 <button type="button" class="btn btn-small" aria-label="@L["Catalog_EditTitle", procedure.Code]" @onclick="() => Edit(procedure)">@L["Catalog_Edit"]</button>
@@ -82,11 +144,15 @@
                 </tbody>
             </table>
         </div>
+        }
     }
 </section>
 
 @code {
     private List<ProcedureDto>? _procedures;
+    private List<BranchPriceRow> _branchRows = [];
+    private string _search = string.Empty;
+    private string _categoryFilter = string.Empty;
     private SaveProcedureRequest? _form;
     private Guid? _editingId;
     private Dictionary<string, string> _errors = [];
@@ -94,8 +160,57 @@
     private bool _saved;
     private bool _busy;
 
+    /// <summary>The clinic's branches; prices per branch are offered when there is more than one.</summary>
+    [Parameter]
+    public IReadOnlyList<BranchDto>? Branches { get; set; }
+
+    private bool HasBranchPrices => Branches is { Count: > 1 };
+
     /// <summary>"RD$ 3,500.00".</summary>
-    public static string Money(decimal amount) => "RD$ " + amount.ToString("#,##0.00", System.Globalization.CultureInfo.InvariantCulture);
+    public static string Money(decimal amount) => "RD$ " + Amount(amount);
+
+    private static string Amount(decimal amount) => amount.ToString("#,##0.00", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Search on code or name (accents and case ignored), then the category filter; by category, then code.</summary>
+    private List<ProcedureDto> Visible
+    {
+        get
+        {
+            var search = Fold(_search);
+            return [.. _procedures!
+                .Where(p => _categoryFilter.Length == 0 || p.Category == _categoryFilter)
+                .Where(p => search.Length == 0 || Fold(p.Code).Contains(search, StringComparison.Ordinal) || Fold(p.Name).Contains(search, StringComparison.Ordinal))
+                .OrderBy(p => CategoryOrder(p.Category))
+                .ThenBy(p => p.Code, StringComparer.Ordinal)];
+        }
+    }
+
+    private static int CategoryOrder(string category)
+    {
+        var index = ProcedureCategories.All.ToList().IndexOf(category);
+        return index < 0 ? int.MaxValue : index;
+    }
+
+    private static string Fold(string text)
+    {
+        var decomposed = text.Trim().ToUpperInvariant().Normalize(System.Text.NormalizationForm.FormD);
+        return new string([.. decomposed.Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)]);
+    }
+
+    private string? PriceSuffix(string unit) => unit == ChargeUnits.General ? null : L["PriceSuffix_" + unit].Value;
+
+    /// <summary>Branches (of those shown) charging something else than the base price.</summary>
+    private int OtherBranchPrices(ProcedureDto procedure)
+        => HasBranchPrices ? procedure.BranchPrices.Count(p => Branches!.Any(b => b.Id == p.BranchId)) : 0;
+
+    private sealed class BranchPriceRow(BranchDto branch, decimal? price)
+    {
+        public Guid BranchId { get; } = branch.Id;
+
+        public string Name { get; } = branch.Name;
+
+        public decimal? Price { get; set; } = price;
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -117,9 +232,14 @@
         {
             Code = procedure?.Code ?? string.Empty,
             Name = procedure?.Name ?? string.Empty,
+            Category = procedure?.Category ?? ProcedureCategories.Other,
+            ChargeUnit = procedure?.ChargeUnit ?? ChargeUnits.General,
             Price = procedure?.Price ?? 0,
             IsActive = procedure?.IsActive ?? true,
         };
+        _branchRows = HasBranchPrices
+            ? [.. Branches!.Select(b => new BranchPriceRow(b, procedure?.BranchPrices.FirstOrDefault(p => p.BranchId == b.Id)?.Price))]
+            : [];
         _errors = [];
         _error = null;
         _saved = false;
@@ -145,10 +265,20 @@
             _errors["price"] = L["Catalog_Error_Price"];
         }
 
+        if (_branchRows.Any(r => r.Price is { } price && (price is < 0 or > 10_000_000 || decimal.Round(price, 2) != price)))
+        {
+            _errors["branchPrices"] = L["Catalog_Error_BranchPrice"];
+        }
+
         if (_errors.Count > 0 || _busy)
         {
             return;
         }
+
+        // A branch left empty (or at the base price) charges the base price.
+        _form.BranchPrices = [.. _branchRows
+            .Where(r => r.Price is { } price && price != _form.Price)
+            .Select(r => new ProcedureBranchPriceRequest { BranchId = r.BranchId, Price = r.Price!.Value })];
 
         _busy = true;
         try
@@ -161,7 +291,7 @@
             }
 
             var saved = result.Value!;
-            _procedures = [.. _procedures!.Where(p => p.Id != saved.Id).Append(saved).OrderBy(p => p.Code, StringComparer.Ordinal)];
+            _procedures = [.. _procedures!.Where(p => p.Id != saved.Id).Append(saved)];
             _form = null;
             _saved = true;
         }

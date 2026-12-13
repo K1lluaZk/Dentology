@@ -36,6 +36,9 @@ public sealed class Charge : BaseEntity, IAuditedEntity
 
     public int? Tooth { get; private set; }
 
+    /// <summary>Surfaces of a per-surface line.</summary>
+    public ToothSurfaces Surfaces { get; private set; }
+
     public int Quantity { get; private set; }
 
     public decimal UnitPrice { get; private set; }
@@ -80,6 +83,7 @@ public sealed class Charge : BaseEntity, IAuditedEntity
                 Code = line.Code,
                 Name = line.Name,
                 Tooth = line.Tooth,
+                Surfaces = line.Surfaces,
                 Quantity = line.Quantity,
                 UnitPrice = line.UnitPrice,
                 Amount = line.Amount,

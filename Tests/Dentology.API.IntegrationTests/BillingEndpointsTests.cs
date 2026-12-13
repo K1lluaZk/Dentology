@@ -294,7 +294,13 @@ public sealed class BillingEndpointsTests : IAsyncLifetime, IDisposable
             .Content.ReadFromJsonAsync<ChairDto>())!;
         var dentistId = Assert.Single((await _reception.GetFromJsonAsync<List<DentistDto>>("/api/dentists"))!).Id;
         var now = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, BranchZone);
-        var start = now.Date.AddMinutes(Math.Floor(now.TimeOfDay.TotalMinutes / 5) * 5).AddMinutes(hour * 10);
+        var slot = now.Date.AddMinutes(Math.Floor(now.TimeOfDay.TotalMinutes / 5) * 5);
+        var start = slot.AddMinutes(hour * 10);
+        if (start.AddMinutes(5) > now.Date.AddDays(1))
+        {
+            // Late at night the later slot is tomorrow: take the same distance earlier today instead.
+            start = slot.AddMinutes(-hour * 10);
+        }
         var booked = await _reception.PostAsJsonAsync("/api/appointments", new CreateAppointmentRequest
         {
             PatientId = _camila.Id,

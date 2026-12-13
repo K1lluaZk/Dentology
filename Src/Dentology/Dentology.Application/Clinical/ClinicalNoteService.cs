@@ -71,7 +71,7 @@ public sealed class ClinicalNoteService(
             throw new BusinessRuleException(ClinicalErrorCodes.NoChargeWithProcedures, "A no-charge note has no procedures.");
         }
 
-        var lines = await LinesAsync(request.Procedures, cancellationToken).ConfigureAwait(false);
+        var lines = await LinesAsync(request.Procedures, appointment.BranchId, cancellationToken).ConfigureAwait(false);
         if (note is null)
         {
             note = ClinicalNote.Start(appointment);
@@ -174,8 +174,11 @@ public sealed class ClinicalNoteService(
         }
     }
 
-    /// <summary>Lines with the catalog's current code, name and price; unknown or inactive procedures are refused.</summary>
-    private async Task<IReadOnlyList<NoteProcedure>> LinesAsync(List<NoteProcedureRequest> requests, CancellationToken cancellationToken)
+    /// <summary>
+    /// Lines with the catalog's current code, name and the branch's price; unknown or inactive procedures are
+    /// refused, and each line must follow its procedure's charge unit (tooth, surfaces, quantity).
+    /// </summary>
+    private async Task<IReadOnlyList<NoteProcedure>> LinesAsync(List<NoteProcedureRequest> requests, Guid branchId, CancellationToken cancellationToken)
     {
         if (requests.Count > ClinicalNote.MaxProcedures)
         {
@@ -202,10 +205,45 @@ public sealed class ClinicalNoteService(
                 throw new BusinessRuleException(ClinicalErrorCodes.InvalidProcedure, $"Quantities go from 1 to {NoteProcedure.MaxQuantity}.");
             }
 
-            lines.Add(new NoteProcedure(procedure, request.Tooth, request.Quantity));
+            var surfaces = Surfaces(procedure, request);
+            if (procedure.ChargeUnit != ChargeUnit.General)
+            {
+                if (request.Tooth is null)
+                {
+                    throw new BusinessRuleException(ClinicalErrorCodes.ToothRequired, $"{procedure.Code} is charged per tooth: name the tooth.");
+                }
+
+                if (request.Quantity != 1)
+                {
+                    throw new BusinessRuleException(ClinicalErrorCodes.InvalidQuantity, $"{procedure.Code} is one line per tooth.");
+                }
+            }
+
+            lines.Add(new NoteProcedure(procedure, branchId, request.Tooth, surfaces, request.Quantity));
         }
 
         return lines;
+    }
+
+    /// <summary>The surfaces a line names: required on per-surface procedures, refused on the others.</summary>
+    private static ToothSurfaces Surfaces(Procedure procedure, NoteProcedureRequest request)
+    {
+        var given = !string.IsNullOrWhiteSpace(request.Surfaces);
+        if (procedure.ChargeUnit != ChargeUnit.PerSurface)
+        {
+            return given
+                ? throw new BusinessRuleException(ClinicalErrorCodes.InvalidSurfaces, $"{procedure.Code} is not charged per surface.")
+                : ToothSurfaces.None;
+        }
+
+        if (!given)
+        {
+            throw new BusinessRuleException(ClinicalErrorCodes.SurfacesRequired, $"{procedure.Code} is charged per surface: mark the surfaces.");
+        }
+
+        return ToothSurfaceCodes.TryParse(request.Surfaces, out var surfaces)
+            ? surfaces
+            : throw new BusinessRuleException(ClinicalErrorCodes.InvalidSurfaces, $"'{request.Surfaces}' are not surfaces (M, O, D, V, L).");
     }
 
     private async Task<ClinicalNoteDto> ToDtoAsync(ClinicalNote? note, Appointment appointment, CancellationToken cancellationToken)

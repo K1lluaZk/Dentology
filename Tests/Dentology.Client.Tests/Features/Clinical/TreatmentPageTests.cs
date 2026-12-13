@@ -136,6 +136,97 @@ public class TreatmentPageTests : SpanishTestContext
 
         var options = cut.FindAll(".add-line option").Select(o => o.TextContent).ToList();
         Assert.Equal(["Elige un procedimiento", "PRO-01 · Limpieza y profilaxis", "RES-01 · Restauración con resina"], options);
+        Assert.Equal(["Prevención", "Restauradora"], cut.FindAll(".add-line optgroup").Select(g => g.GetAttribute("label")));
+    }
+
+    [Fact]
+    public void PerSurfaceProcedure_NeedsToothAndSurfaces_AndSendsTheLetters()
+    {
+        _clinical.WithChargeUnits();
+        var cut = RenderAsAna();
+        Click(cut, "+ Agregar procedimiento");
+        cut.InvokeAsync(() => cut.Find(".add-line select").Change(FakeClinicalApi.Filling.Id.ToString()));
+
+        Assert.Empty(cut.FindAll(".add-line input[type=number]"));
+        Assert.Contains("se cobra cada superficie", cut.Find(".add-line").TextContent, StringComparison.Ordinal);
+        cut.InvokeAsync(() => cut.Find(".add-line").Submit());
+        Assert.Contains("Este procedimiento se cobra por pieza", cut.Find(".add-line").TextContent, StringComparison.Ordinal);
+        Assert.Contains("Marca al menos una superficie.", cut.Find(".add-line").TextContent, StringComparison.Ordinal);
+
+        cut.InvokeAsync(() => cut.Find(".add-line input.short").Change("46"));
+        foreach (var letter in new[] { "D", "M", "O" })
+        {
+            var box = cut.FindAll(".surface").Single(l => l.QuerySelector("b")!.TextContent == letter).QuerySelector("input")!;
+            cut.InvokeAsync(() => box.Change(true));
+        }
+
+        cut.InvokeAsync(() => cut.Find(".add-line").Submit());
+
+        var row = Assert.Single(cut.FindAll(".lines tbody tr"));
+        Assert.Contains("46 · MOD", row.TextContent, StringComparison.Ordinal);
+        Assert.Equal("3", row.QuerySelectorAll("td")[1].TextContent);
+        Click(cut, "Guardar borrador");
+        var line = Assert.Single(Assert.Single(_clinical.Saves).Procedures);
+        Assert.Equal((46, "MOD", 1), (line.Tooth, line.Surfaces, line.Quantity));
+    }
+
+    [Fact]
+    public void UncheckingASurface_TakesItOut()
+    {
+        _clinical.WithChargeUnits();
+        var cut = RenderAsAna();
+        Click(cut, "+ Agregar procedimiento");
+        cut.InvokeAsync(() => cut.Find(".add-line select").Change(FakeClinicalApi.Filling.Id.ToString()));
+        cut.InvokeAsync(() => cut.Find(".add-line input.short").Change("36"));
+        IEnumerable<AngleSharp.Dom.IElement> Box(string letter) => cut.FindAll(".surface").Where(l => l.QuerySelector("b")!.TextContent == letter).Select(l => l.QuerySelector("input")!);
+
+        cut.InvokeAsync(() => Box("O").Single().Change(true));
+        cut.InvokeAsync(() => Box("D").Single().Change(true));
+        cut.InvokeAsync(() => Box("O").Single().Change(false));
+        cut.InvokeAsync(() => cut.Find(".add-line").Submit());
+
+        Assert.Contains("36 · D", Assert.Single(cut.FindAll(".lines tbody tr")).TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void PerToothProcedure_NeedsATooth_AndHasNoQuantity()
+    {
+        _clinical.WithChargeUnits();
+        var cut = RenderAsAna();
+        Click(cut, "+ Agregar procedimiento");
+        cut.InvokeAsync(() => cut.Find(".add-line select").Change(FakeClinicalApi.Extraction.Id.ToString()));
+
+        Assert.Empty(cut.FindAll(".add-line input[type=number]"));
+        Assert.Empty(cut.FindAll(".surface"));
+        cut.InvokeAsync(() => cut.Find(".add-line").Submit());
+        Assert.Contains("Este procedimiento se cobra por pieza", cut.Find(".add-line").TextContent, StringComparison.Ordinal);
+
+        cut.InvokeAsync(() => cut.Find(".add-line input.short").Change("48"));
+        cut.InvokeAsync(() => cut.Find(".add-line").Submit());
+        Click(cut, "Guardar borrador");
+
+        var line = Assert.Single(Assert.Single(_clinical.Saves).Procedures);
+        Assert.Equal((48, null, 1), (line.Tooth, line.Surfaces, line.Quantity));
+    }
+
+    [Fact]
+    public void ASavedPerSurfaceLine_IsResentAsOneToothWithItsLetters()
+    {
+        _clinical.WithChargeUnits();
+        _clinical.Note = _clinical.Note! with
+        {
+            Id = Guid.NewGuid(),
+            Version = 1,
+            Procedures = [new NoteProcedureDto(FakeClinicalApi.Filling.Id, "RES-02", "Resina por superficie", 46, "MO", 2, 1800m, 3600m)],
+        };
+        var cut = RenderAsAna();
+
+        Assert.Contains("46 · MO", Assert.Single(cut.FindAll(".lines tbody tr")).TextContent, StringComparison.Ordinal);
+        cut.InvokeAsync(() => cut.FindAll("textarea")[0].Input("Control"));
+        Click(cut, "Guardar borrador");
+
+        var line = Assert.Single(Assert.Single(_clinical.Saves).Procedures);
+        Assert.Equal((46, "MO", 1), (line.Tooth, line.Surfaces, line.Quantity));
     }
 
     [Theory]
@@ -171,7 +262,7 @@ public class TreatmentPageTests : SpanishTestContext
             Id = Guid.NewGuid(),
             Version = 3,
             SavedAt = FakeSchedulingApi.At(10, 17),
-            Procedures = [new NoteProcedureDto(FakeClinicalApi.Resin.Id, "RES-01", "Restauración con resina", 46, 1, 3500m, 3500m)],
+            Procedures = [new NoteProcedureDto(FakeClinicalApi.Resin.Id, "RES-01", "Restauración con resina", 46, null, 1, 3500m, 3500m)],
         };
         var cut = RenderAsAna();
         Assert.Equal("Borrador · guardado 10:17", cut.Find(".note-state").TextContent);
@@ -303,7 +394,7 @@ public class TreatmentPageTests : SpanishTestContext
             Version = 2,
             TreatmentDone = "Resina en 46",
             ClosedAt = FakeSchedulingApi.At(10, 40),
-            Procedures = [new NoteProcedureDto(FakeClinicalApi.Resin.Id, "RES-01", "Restauración con resina", 46, 1, 3500m, 3500m)],
+            Procedures = [new NoteProcedureDto(FakeClinicalApi.Resin.Id, "RES-01", "Restauración con resina", 46, null, 1, 3500m, 3500m)],
         };
         var cut = RenderAsAna();
         Assert.Empty(cut.FindAll("textarea"));

@@ -46,7 +46,7 @@ public class ClinicalNoteTests
     {
         var note = ClinicalNote.Start(InTreatment());
 
-        note.SaveDraft(Done, [new NoteProcedure(Resin, 46, 2)], noCharge: false);
+        note.SaveDraft(Done, [new NoteProcedure(Resin, Guid.Empty, 46, ToothSurfaces.None, 2)], noCharge: false);
 
         Assert.Equal("Dolor", note.Reason);
         Assert.Null(note.Findings);
@@ -62,9 +62,9 @@ public class ClinicalNoteTests
     public void SaveDraft_ReplacesTheProcedures_AndBumpsTheVersion()
     {
         var note = ClinicalNote.Start(InTreatment());
-        note.SaveDraft(Done, [new NoteProcedure(Resin, 46, 1), new NoteProcedure(Resin, 36, 1)], noCharge: false);
+        note.SaveDraft(Done, [new NoteProcedure(Resin, Guid.Empty, 46, ToothSurfaces.None, 1), new NoteProcedure(Resin, Guid.Empty, 36, ToothSurfaces.None, 1)], noCharge: false);
 
-        note.SaveDraft(Done, [new NoteProcedure(Resin, 36, 1)], noCharge: false);
+        note.SaveDraft(Done, [new NoteProcedure(Resin, Guid.Empty, 36, ToothSurfaces.None, 1)], noCharge: false);
 
         Assert.Equal(36, Assert.Single(note.Procedures).Tooth);
         Assert.Equal(2, note.Version);
@@ -75,9 +75,9 @@ public class ClinicalNoteTests
     {
         var procedure = new Procedure("EXO-01", "Extracción", 2500m);
         var note = ClinicalNote.Start(InTreatment());
-        note.SaveDraft(Done, [new NoteProcedure(procedure, 48, 1)], noCharge: false);
+        note.SaveDraft(Done, [new NoteProcedure(procedure, Guid.Empty, 48, ToothSurfaces.None, 1)], noCharge: false);
 
-        procedure.Update("EXO-01", "Extracción", 3000m, isActive: true);
+        procedure.Update("EXO-01", "Extracción", 3000m, isActive: true, ProcedureCategory.Other, ChargeUnit.General);
 
         Assert.Equal(2500m, note.Total);
     }
@@ -85,14 +85,14 @@ public class ClinicalNoteTests
     [Fact]
     public void NoCharge_WithProcedures_IsRefused()
         => Assert.Throws<InvalidOperationException>(
-            () => ClinicalNote.Start(InTreatment()).SaveDraft(Done, [new NoteProcedure(Resin, null, 1)], noCharge: true));
+            () => ClinicalNote.Start(InTreatment()).SaveDraft(Done, [new NoteProcedure(Resin, Guid.Empty, null, ToothSurfaces.None, 1)], noCharge: true));
 
     [Fact]
     public void Close_SendsTheAppointmentToBilling()
     {
         var appointment = InTreatment();
         var note = ClinicalNote.Start(appointment);
-        note.SaveDraft(Done, [new NoteProcedure(Resin, 46, 1)], noCharge: false);
+        note.SaveDraft(Done, [new NoteProcedure(Resin, Guid.Empty, 46, ToothSurfaces.None, 1)], noCharge: false);
 
         var history = note.Close(appointment, Dentist, Start.AddHours(1));
 
@@ -181,9 +181,9 @@ public class ClinicalNoteTests
     public void InactiveProcedures_CannotBeAdded()
     {
         var old = new Procedure("OLD-01", "Antiguo", 100m);
-        old.Update("OLD-01", "Antiguo", 100m, isActive: false);
+        old.Update("OLD-01", "Antiguo", 100m, isActive: false, ProcedureCategory.Other, ChargeUnit.General);
 
-        Assert.Throws<ArgumentException>(() => new NoteProcedure(old, null, 1));
+        Assert.Throws<ArgumentException>(() => new NoteProcedure(old, Guid.Empty, null, ToothSurfaces.None, 1));
     }
 
     [Theory]
@@ -201,7 +201,7 @@ public class ClinicalNoteTests
 
     [Fact]
     public void NoteLines_RefuseTeethOutsideFdi()
-        => Assert.Throws<ArgumentOutOfRangeException>(() => new NoteProcedure(Resin, 19, 1));
+        => Assert.Throws<ArgumentOutOfRangeException>(() => new NoteProcedure(Resin, Guid.Empty, 19, ToothSurfaces.None, 1));
 
     [Theory]
     [InlineData(-1)]
