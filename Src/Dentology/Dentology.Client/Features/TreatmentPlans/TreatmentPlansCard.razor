@@ -35,11 +35,15 @@
                     </a>
                     <div class="muted plan-meta">
                         @L["Plans_Meta", Formatting.Date(plan.CreatedAt), plan.DentistName, plan.Items, ProcedureCatalogCard.Money(plan.Total)]
-                        @if (plan.Status is TreatmentPlanStatuses.Approved or TreatmentPlanStatuses.PartiallyApproved)
+                        @if (plan.Status is TreatmentPlanStatuses.Approved or TreatmentPlanStatuses.PartiallyApproved or TreatmentPlanStatuses.Completed)
                         {
                             <span> · @L["Plans_Approved", ProcedureCatalogCard.Money(plan.ApprovedTotal)]</span>
                         }
                     </div>
+                    @if (plan.AcceptedCount > 0 && plan.Status is not TreatmentPlanStatuses.Rejected)
+                    {
+                        <PlanProgress Done="plan.DoneCount" Accepted="plan.AcceptedCount" Progress="plan.Progress" Compact="true" />
+                    }
                 </li>
             }
         </ul>

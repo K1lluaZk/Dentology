@@ -2586,4 +2586,46 @@
   <data name="ClinicalError_invalid_plan_phases" xml:space="preserve">
     <value>Un plan tiene de 1 a 10 fases y como máximo 100 procedimientos.</value>
   </data>
+  <data name="PlanStatus_Completed" xml:space="preserve">
+    <value>Completado</value>
+  </data>
+  <data name="PlanItemStatus_Done" xml:space="preserve">
+    <value>Realizado</value>
+  </data>
+  <data name="PlanProgress_Label" xml:space="preserve">
+    <value>Avance del plan</value>
+  </data>
+  <data name="PlanProgress_Text" xml:space="preserve">
+    <value>{0} de {1} realizados · {2}%</value>
+  </data>
+  <data name="Plan_CompletedOn" xml:space="preserve">
+    <value>Completado el {0}: todo lo aprobado está realizado.</value>
+  </data>
+  <data name="Plan_DoneTotal" xml:space="preserve">
+    <value>Realizado</value>
+  </data>
+  <data name="Treatment_PlanTitle" xml:space="preserve">
+    <value>Plan de tratamiento</value>
+  </data>
+  <data name="Treatment_PlanHint" xml:space="preserve">
+    <value>Lo aprobado por el paciente que falta por hacer. Marca lo que hiciste hoy: entra a la nota con el precio aprobado y, al cerrar la nota, el avance del plan se actualiza.</value>
+  </data>
+  <data name="Treatment_PlanDoToday" xml:space="preserve">
+    <value>Hecho hoy</value>
+  </data>
+  <data name="Treatment_PlanDoLabel" xml:space="preserve">
+    <value>Hecho hoy: {0} {1}</value>
+  </data>
+  <data name="Treatment_PlanInNote" xml:space="preserve">
+    <value>En esta nota</value>
+  </data>
+  <data name="Treatment_PlanTag" xml:space="preserve">
+    <value>Del plan de tratamiento, al precio aprobado</value>
+  </data>
+  <data name="ClinicalError_invalid_plan_item" xml:space="preserve">
+    <value>Ese procedimiento del plan ya no está pendiente o no es de este paciente. Recarga la nota.</value>
+  </data>
+  <data name="ClinicalError_plan_item_unavailable" xml:space="preserve">
+    <value>Un procedimiento del plan ya se hizo en otra cita o su plan fue anulado. Quítalo de la nota y agrégalo desde el catálogo si lo hiciste.</value>
+  </data>
 </root>

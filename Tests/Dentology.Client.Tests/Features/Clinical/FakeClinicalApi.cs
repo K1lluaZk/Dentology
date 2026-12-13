@@ -48,6 +48,9 @@ internal sealed class FakeClinicalApi : IClinicalApi
 
     public List<(Guid? Id, SaveProcedureRequest Request)> SavedProcedures { get; } = [];
 
+    /// <summary>Plan items the API copies into note lines (by item id), with their plan's number.</summary>
+    public Dictionary<Guid, (string PlanNumber, Contracts.Dtos.Treatment.TreatmentPlanItemDto Item)> PlanItems { get; } = [];
+
     /// <summary>Answer for the next save, close or addendum, when set.</summary>
     public ApiError? Error { get; set; }
 
@@ -102,6 +105,16 @@ internal sealed class FakeClinicalApi : IClinicalApi
 
         var lines = request.Procedures.Select(r =>
         {
+            if (r.PlanItemId is { } itemId)
+            {
+                var (number, item) = PlanItems[itemId];
+                return new NoteProcedureDto(item.ProcedureId, item.Code, item.Name, item.Tooth, item.Surfaces, item.Quantity, item.UnitPrice, item.Amount)
+                {
+                    PlanItemId = item.Id,
+                    PlanNumber = number,
+                };
+            }
+
             var procedure = Procedures.Single(p => p.Id == r.ProcedureId);
             var quantity = r.Surfaces is { Length: > 0 } surfaces ? surfaces.Length : r.Quantity;
             var price = procedure.PriceAt(Note!.AppointmentId == NorthAppointment ? NorthBranch : MainBranch);

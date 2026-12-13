@@ -280,4 +280,47 @@ public class TreatmentPlanPageTests : SpanishTestContext
 
         Assert.Equal("Ese plan de tratamiento no existe.", cut.Find(".alert-error").TextContent);
     }
+
+    [Fact]
+    public void AnApprovedPlan_ShowsItsProgress_AndWhenEachItemWasDone()
+    {
+        var plan = SeedPlan();
+        _api.Approve(plan.Id, [.. plan.Items.Select(i => i.Id)]);
+        _api.MarkDone(plan.Id, plan.Items[0].Id);
+
+        var cut = RenderAs(Roles.Receptionist, plan.Id);
+
+        Assert.Equal("1 de 2 realizados · 50%", cut.Find(".plan-status .progress-text").TextContent);
+        Assert.Equal("50", cut.Find(".plan-status [role=progressbar]").GetAttribute("aria-valuenow"));
+        var done = cut.Find(".item-status.done");
+        Assert.Equal("Realizado", done.TextContent);
+        Assert.Equal("20 dic 2026", cut.Find(".done-on").TextContent);
+        Assert.Contains("RD$ 2,500.00", cut.Find(".plan-totals .done-total").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AFinishedPlan_IsCompleted()
+    {
+        var plan = SeedPlan();
+        _api.Approve(plan.Id, [plan.Items[1].Id]);
+        _api.MarkDone(plan.Id, plan.Items[1].Id);
+
+        var cut = RenderAs(Roles.Dentist, plan.Id);
+
+        Assert.Equal("Completado", cut.Find(".plan-status .status-badge").TextContent);
+        Assert.Contains("Completado el 20 dic 2026", cut.Find(".plan-status").TextContent, StringComparison.Ordinal);
+        Assert.Equal("1 de 1 realizados · 100%", cut.Find(".progress-text").TextContent);
+        Assert.Empty(cut.FindAll(".present-card"));
+        Assert.Empty(cut.FindAll(".cancel-card"));
+    }
+
+    [Fact]
+    public void ADraft_HasNoProgressYet()
+    {
+        var plan = SeedPlan();
+
+        var cut = RenderAs(Roles.Dentist, plan.Id);
+
+        Assert.Empty(cut.FindAll(".plan-progress"));
+    }
 }

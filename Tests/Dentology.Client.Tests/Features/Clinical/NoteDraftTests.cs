@@ -1,5 +1,6 @@
 using Dentology.Client.Features.Clinical;
 using Dentology.Contracts.Dtos.Clinical;
+using Dentology.Contracts.Dtos.Treatment;
 
 namespace Dentology.Client.Tests.Features.Clinical;
 
@@ -78,6 +79,28 @@ public class NoteDraftTests
         Assert.Equal(("46 · MOD", 3, 1), (line.ToothText, line.Units, line.Quantity));
         Assert.Equal("MOD", Assert.Single(draft.ToRequest().Procedures).Surfaces);
         draft.Lines[0] = line with { Surfaces = "MO" };
+        Assert.True(draft.IsDirty);
+    }
+
+    [Fact]
+    public void APlanItem_IsAddedOnce_AndSentByItsId()
+    {
+        var draft = new NoteDraft(FakeClinicalApi.EmptyDraft(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), new DateTime(2026, 12, 13, 10, 0, 0)));
+        var item = new TreatmentPlanItemDto(Guid.NewGuid(), 1, FakeClinicalApi.Filling.Id, "RES-02", "Resina por superficie", 16, "MO", 2, 1800m, 3600m, null, PlanItemStatuses.Approved);
+        var plan = new TreatmentPlanDto(
+            Guid.NewGuid(), Guid.NewGuid(), "PT-00007", null, TreatmentPlanStatuses.Approved, 2, Guid.NewGuid(), "Sede", Guid.NewGuid(), "Dra.", DateTime.UtcNow,
+            [new TreatmentPhaseDto(1, null)], [item], 3600m, 3600m, DateTime.UtcNow, null, null, null);
+        draft.NoCharge = true;
+
+        Assert.True(draft.AddPlanItem(plan, item));
+        Assert.False(draft.AddPlanItem(plan, item));
+
+        Assert.False(draft.NoCharge);
+        Assert.True(draft.Does(item.Id));
+        var line = Assert.Single(draft.Lines);
+        Assert.Equal(("16 · MO", 2, "PT-00007"), (line.ToothText, line.Units, line.PlanNumber));
+        var sent = Assert.Single(draft.ToRequest().Procedures);
+        Assert.Equal((item.Id, FakeClinicalApi.Filling.Id), (sent.PlanItemId, sent.ProcedureId));
         Assert.True(draft.IsDirty);
     }
 }

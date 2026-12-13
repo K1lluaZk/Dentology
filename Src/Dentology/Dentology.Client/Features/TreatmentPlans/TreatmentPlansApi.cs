@@ -11,6 +11,9 @@ public interface ITreatmentPlansApi
 
     Task<ApiResult<TreatmentPlanDto>> GetAsync(Guid planId, CancellationToken cancellationToken = default);
 
+    /// <summary>The patient's approved plans with items still to do (what a visit can carry out).</summary>
+    Task<ApiResult<List<TreatmentPlanDto>>> GetActiveAsync(Guid patientId, CancellationToken cancellationToken = default);
+
     Task<ApiResult<TreatmentPlanDto>> CreateAsync(Guid patientId, SaveTreatmentPlanRequest request, CancellationToken cancellationToken = default);
 
     Task<ApiResult<TreatmentPlanDto>> SaveAsync(Guid planId, SaveTreatmentPlanRequest request, CancellationToken cancellationToken = default);
@@ -31,6 +34,9 @@ public sealed class TreatmentPlansApi(HttpClient http, ISessionService session) 
 
     public Task<ApiResult<TreatmentPlanDto>> GetAsync(Guid planId, CancellationToken cancellationToken = default)
         => GetAsync<TreatmentPlanDto>($"api/treatment-plans/{planId}", cancellationToken);
+
+    public Task<ApiResult<List<TreatmentPlanDto>>> GetActiveAsync(Guid patientId, CancellationToken cancellationToken = default)
+        => GetAsync<List<TreatmentPlanDto>>($"api/patients/{patientId}/treatment-plans/active", cancellationToken);
 
     public Task<ApiResult<TreatmentPlanDto>> CreateAsync(Guid patientId, SaveTreatmentPlanRequest request, CancellationToken cancellationToken = default)
         => PostAsync<TreatmentPlanDto>($"api/patients/{patientId}/treatment-plans", request, cancellationToken);

@@ -1,4 +1,5 @@
 using Dentology.Contracts.Dtos.Clinical;
+using Dentology.Contracts.Dtos.Treatment;
 
 namespace Dentology.Client.Features.Clinical;
 
@@ -25,15 +26,25 @@ public sealed class NoteDraft
         _saved = Snapshot();
     }
 
-    /// <summary>A procedure line; <c>Surfaces</c> ("MOD") only on per-surface procedures, sent as the request asks.</summary>
-    public sealed record Line(Guid ProcedureId, string Code, string Name, int? Tooth, int Quantity, string? Surfaces = null)
+    /// <summary>
+    /// A procedure line; <c>Surfaces</c> ("MOD") only on per-surface procedures, sent as the request asks. A line with
+    /// <c>PlanItemId</c> does an item of a treatment plan: the API copies the item (at its approved price).
+    /// </summary>
+    public sealed record Line(Guid ProcedureId, string Code, string Name, int? Tooth, int Quantity, string? Surfaces = null, Guid? PlanItemId = null, string? PlanNumber = null)
     {
         public static Line From(NoteProcedureDto saved)
         {
             ArgumentNullException.ThrowIfNull(saved);
 
             // A per-surface line is saved with one unit per surface; the request sends quantity 1 and the letters.
-            return new(saved.ProcedureId, saved.Code, saved.Name, saved.Tooth, saved.Surfaces is null ? saved.Quantity : 1, saved.Surfaces);
+            return new(saved.ProcedureId, saved.Code, saved.Name, saved.Tooth, saved.Surfaces is null ? saved.Quantity : 1, saved.Surfaces, saved.PlanItemId, saved.PlanNumber);
+        }
+
+        public static Line From(TreatmentPlanDto plan, TreatmentPlanItemDto item)
+        {
+            ArgumentNullException.ThrowIfNull(plan);
+            ArgumentNullException.ThrowIfNull(item);
+            return new(item.ProcedureId, item.Code, item.Name, item.Tooth, item.Surfaces is null ? item.Quantity : 1, item.Surfaces, item.Id, plan.Number);
         }
 
         /// <summary>"46 · MOD", "46" or "—".</summary>
@@ -68,6 +79,23 @@ public sealed class NoteDraft
     /// <summary>A note closes with at least one procedure, or as "no charge".</summary>
     public bool HasChargeDecision => Lines.Count > 0 || NoCharge;
 
+    /// <summary>Whether the note already does this plan item.</summary>
+    public bool Does(Guid planItemId) => Lines.Any(l => l.PlanItemId == planItemId);
+
+    /// <summary>Adds the plan item as a line (once); false when the note already has it or is full.</summary>
+    public bool AddPlanItem(TreatmentPlanDto plan, TreatmentPlanItemDto item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (Does(item.Id) || Lines.Count >= MaxProcedures)
+        {
+            return false;
+        }
+
+        Lines.Add(Line.From(plan, item));
+        NoCharge = false;
+        return true;
+    }
+
     public SaveClinicalNoteRequest ToRequest() => new()
     {
         BaseVersion = Version,
@@ -75,7 +103,7 @@ public sealed class NoteDraft
         Findings = Blank(Findings),
         TreatmentDone = Blank(TreatmentDone),
         NoCharge = NoCharge,
-        Procedures = [.. Lines.Select(l => new NoteProcedureRequest { ProcedureId = l.ProcedureId, Tooth = l.Tooth, Surfaces = l.Surfaces, Quantity = l.Quantity })],
+        Procedures = [.. Lines.Select(l => new NoteProcedureRequest { ProcedureId = l.ProcedureId, Tooth = l.Tooth, Surfaces = l.Surfaces, Quantity = l.Quantity, PlanItemId = l.PlanItemId })],
     };
 
     /// <summary>FDI notation: quadrants 1–4 hold teeth 1–8, quadrants 5–8 (primary teeth) hold 1–5.</summary>
@@ -96,5 +124,5 @@ public sealed class NoteDraft
     private string Snapshot()
         => string.Join(
             '\u001f',
-            [Reason.Trim(), Findings.Trim(), TreatmentDone.Trim(), NoCharge.ToString(), .. Lines.Select(l => $"{l.ProcedureId}/{l.Tooth}/{l.Surfaces}/{l.Quantity}")]);
+            [Reason.Trim(), Findings.Trim(), TreatmentDone.Trim(), NoCharge.ToString(), .. Lines.Select(l => $"{l.ProcedureId}/{l.Tooth}/{l.Surfaces}/{l.Quantity}/{l.PlanItemId}")]);
 }

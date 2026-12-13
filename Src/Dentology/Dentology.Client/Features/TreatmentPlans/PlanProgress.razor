@@ -1,0 +1,23 @@
+@* "1 de 2 realizados · 50%" with a bar: done items over the items the patient accepted. *@
+@inject IStringLocalizer<SharedResource> L
+
+<div class="plan-progress @(Compact ? "compact" : null)">
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Progress" aria-label="@L["PlanProgress_Label"]">
+        <span style="width: @(Progress)%"></span>
+    </div>
+    <span class="progress-text">@L["PlanProgress_Text", Done, Accepted, Progress]</span>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public int Done { get; set; }
+
+    [Parameter, EditorRequired]
+    public int Accepted { get; set; }
+
+    [Parameter, EditorRequired]
+    public int Progress { get; set; }
+
+    [Parameter]
+    public bool Compact { get; set; }
+}
