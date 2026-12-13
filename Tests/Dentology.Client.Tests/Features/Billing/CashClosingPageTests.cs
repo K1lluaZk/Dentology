@@ -1,5 +1,6 @@
 using Bunit;
 using Dentology.Client.Features.Billing;
+using Dentology.Client.Shared;
 using Dentology.Contracts.Auth;
 using Dentology.Contracts.Dtos.Billing;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,7 +14,7 @@ public class CashClosingPageTests : SpanishTestContext
     public CashClosingPageTests()
     {
         Services.AddSingleton<IBillingApi>(_api);
-        JSInterop.SetupVoid(ReceiptFiles.SaveFunction, _ => true);
+        JSInterop.SetupVoid(BrowserFiles.SaveFunction, _ => true);
         JSInterop.SetupVoid("print");
         AddAuthorization().SetAuthorized("Laura Peña").SetRoles(Roles.Receptionist);
     }

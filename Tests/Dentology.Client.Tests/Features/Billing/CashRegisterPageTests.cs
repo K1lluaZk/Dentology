@@ -1,6 +1,7 @@
 using System.Net;
 using Bunit;
 using Dentology.Client.Features.Billing;
+using Dentology.Client.Shared;
 using Dentology.Contracts.Auth;
 using Dentology.Contracts.Dtos.Billing;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,7 +15,7 @@ public class CashRegisterPageTests : SpanishTestContext
     public CashRegisterPageTests()
     {
         Services.AddSingleton<IBillingApi>(_api);
-        JSInterop.SetupVoid(ReceiptFiles.SaveFunction, _ => true);
+        JSInterop.SetupVoid(BrowserFiles.SaveFunction, _ => true);
         AddAuthorization().SetAuthorized("Laura Peña").SetRoles(Roles.Receptionist);
     }
 
@@ -49,7 +50,7 @@ public class CashRegisterPageTests : SpanishTestContext
         cut.InvokeAsync(() => cut.Find(".payments-table button").Click());
 
         Assert.Equal([payment.Id], _api.ReceiptRequests);
-        Assert.Equal("recibo-RC-000007.pdf", JSInterop.VerifyInvoke(ReceiptFiles.SaveFunction).Arguments[0]);
+        Assert.Equal("recibo-RC-000007.pdf", JSInterop.VerifyInvoke(BrowserFiles.SaveFunction).Arguments[0]);
     }
 
     [Fact]

@@ -156,6 +156,19 @@ public class PatientListPageTests : SpanishTestContext
         Assert.Equal(shown, cut.FindAll("a[href='pacientes/nuevo']").Count == 1);
     }
 
+    [Theory]
+    [InlineData(Roles.Admin, true)]
+    [InlineData(Roles.Dentist, false)]
+    [InlineData(Roles.Receptionist, false)]
+    public void ImportButton_OnlyForTheAdmin(string role, bool shown)
+    {
+        AddAuthorization().SetAuthorized("Usuario").SetRoles(role);
+
+        var cut = RenderList();
+
+        Assert.Equal(shown, cut.FindAll("a[href='pacientes/importar']").Count == 1);
+    }
+
     [Fact]
     public void PatientsWithAlerts_AreMarked_WithText()
     {

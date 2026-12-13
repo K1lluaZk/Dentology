@@ -32,6 +32,7 @@ builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredServ
 builder.Services.AddScoped<ISessionService>(sp => sp.GetRequiredService<JwtAuthenticationStateProvider>());
 
 builder.Services.AddScoped<IPatientsApi, PatientsApi>();
+builder.Services.AddScoped<IPatientImportApi, PatientImportApi>();
 builder.Services.AddScoped<IMedicalRecordsApi, MedicalRecordsApi>();
 builder.Services.AddScoped<ISchedulingApi, SchedulingApi>();
 builder.Services.AddScoped<IClinicalApi, ClinicalApi>();

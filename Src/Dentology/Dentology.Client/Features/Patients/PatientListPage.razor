@@ -8,6 +8,10 @@
 <PageHeader Eyebrow="@L["Patients_Eyebrow"]" Title="@L["Nav_Patients"]" Subtitle="@L["Patients_Subtitle"]">
     <Actions>
         <AuthorizeView>
+            @if (context.User.Can(Permissions.Settings))
+            {
+                <a class="btn" href="pacientes/importar">@L["Import_Title"]</a>
+            }
             @if (context.User.Can(Permissions.PatientsManage))
             {
                 <a class="btn btn-primary" href="pacientes/nuevo">@L["Patients_New"]</a>
