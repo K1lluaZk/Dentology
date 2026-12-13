@@ -15,31 +15,41 @@ internal static class PatientValidation
     /// <summary>The first broken rule's code, or null with the normalized details.</summary>
     public static string? Check(SavePatientRequest request, DateOnly today, out ValidPatientDetails? details)
     {
+        var problems = Problems(request, today, out details);
+        return problems.Count > 0 ? problems[0] : null;
+    }
+
+    /// <summary>Every broken rule's code, in field order; empty with the normalized details.</summary>
+    public static IReadOnlyList<string> Problems(SavePatientRequest request, DateOnly today, out ValidPatientDetails? details)
+    {
         details = null;
+        var problems = new List<string>();
         if (!NationalId.IsValid(request.NationalId))
         {
-            return PatientErrorCodes.InvalidNationalId;
+            problems.Add(PatientErrorCodes.InvalidNationalId);
         }
 
         if (string.IsNullOrWhiteSpace(request.Phone) || !PhoneNumber.IsValid(request.Phone))
         {
-            return PatientErrorCodes.InvalidPhone;
+            problems.Add(PatientErrorCodes.InvalidPhone);
         }
 
         if (request.BirthDate is { } birth && (birth > today || birth < today.AddYears(-130)))
         {
-            return PatientErrorCodes.InvalidBirthDate;
+            problems.Add(PatientErrorCodes.InvalidBirthDate);
         }
 
         Sex? sex = null;
         if (!string.IsNullOrEmpty(request.Sex))
         {
-            if (!Enum.GetNames<Sex>().Contains(request.Sex))
+            if (Enum.GetNames<Sex>().Contains(request.Sex))
             {
-                return PatientErrorCodes.InvalidSex;
+                sex = Enum.Parse<Sex>(request.Sex);
             }
-
-            sex = Enum.Parse<Sex>(request.Sex);
+            else
+            {
+                problems.Add(PatientErrorCodes.InvalidSex);
+            }
         }
 
         EmergencyContact? contact = null;
@@ -49,13 +59,19 @@ internal static class PatientValidation
         {
             if (!hasName || !hasPhone || !PhoneNumber.IsValid(request.EmergencyContactPhone))
             {
-                return PatientErrorCodes.IncompleteEmergencyContact;
+                problems.Add(PatientErrorCodes.IncompleteEmergencyContact);
             }
-
-            contact = new EmergencyContact(request.EmergencyContactName!, request.EmergencyContactRelationship, request.EmergencyContactPhone!);
+            else
+            {
+                contact = new EmergencyContact(request.EmergencyContactName!, request.EmergencyContactRelationship, request.EmergencyContactPhone!);
+            }
         }
 
-        details = new ValidPatientDetails(NationalId.Normalize(request.NationalId), sex, contact);
-        return null;
+        if (problems.Count == 0)
+        {
+            details = new ValidPatientDetails(NationalId.Normalize(request.NationalId), sex, contact);
+        }
+
+        return problems;
     }
 }

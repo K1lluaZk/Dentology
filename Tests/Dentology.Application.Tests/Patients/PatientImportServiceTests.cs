@@ -77,6 +77,16 @@ public class PatientImportServiceTests
         Assert.Contains(code, row.Errors);
     }
 
+    [Fact]
+    public async Task ARowWithSeveralProblems_ShowsThemAll()
+    {
+        var preview = await PreviewAsync("Nombre;Apellido;Nacimiento;Telefono;Email", "Juan;Pérez;31/02/1990;555;no-es-correo");
+
+        Assert.Equal(
+            [PatientErrorCodes.InvalidBirthDate, ImportRowErrors.InvalidEmail, PatientErrorCodes.InvalidPhone],
+            Assert.Single(preview.Rows).Errors);
+    }
+
     [Theory]
     [InlineData("Privado")]
     [InlineData("N/A")]

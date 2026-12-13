@@ -108,11 +108,8 @@ public sealed class PatientImportService(
             }
 
             var (request, errors, insurance, providerId) = ToRequest(Cell, providers);
-            ValidPatientDetails? details = null;
-            if (errors.Count == 0 && PatientValidation.Check(request, today, out details) is { } code)
-            {
-                errors.Add(code);
-            }
+            // The form's rules run even when the row already has problems, so the clinic sees them all at once.
+            errors.AddRange(PatientValidation.Problems(request, today, out var details).Where(code => !errors.Contains(code)));
 
             string? existing = null;
             if (errors.Count == 0)
