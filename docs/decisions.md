@@ -407,3 +407,35 @@ Decided while reviewing the first designs. Design canvas: https://claude.ai/arti
 - **Staff guide** `docs/guia-del-personal.md` is written in **Spanish** on purpose: its readers are the clinic
   staff. It is the one exception to "docs in English".
 - **Release branch:** `release/0.9.0` is left for the owner to cut from `dev` after merging Sprints 7 and 8.
+
+## 2026-12-13 — Sprint 9: full procedure catalog
+
+- **Category** per procedure: Diagnóstico, Prevención, Restauradora, Endodoncia, Periodoncia, Cirugía oral, Prótesis,
+  Ortodoncia, Estética, Otros. It groups the catalog in Configuración and the procedure picker in Atención.
+- **Charge unit** per procedure, which also decides what a note line asks for:
+  - *General* (por unidad): tooth optional, quantity 1–32. This is how every Sprint 6 procedure worked, so existing
+    procedures migrate as General / Otros and behave exactly as before.
+  - *Per tooth* (por pieza): tooth required, one line per tooth (quantity 1, else 400 `invalid_quantity`).
+  - *Per surface* (por superficie): tooth and surfaces required; the line's quantity is the number of surfaces, so
+    MOD costs three times the price. Surfaces are the five letters M, O (occlusal / incisal), D, V, L (lingual /
+    palatal), stored as flags and written in that order ("MOD"); I, B and P are read as O, V and L.
+  - Errors: 400 `tooth_required`, `surfaces_required`, `invalid_surfaces` (letters, or surfaces on a procedure
+    that is not per surface).
+  - Per quadrant / per arch units are not added; "Raspado (por cuadrante)" is a general procedure with a quantity.
+- **Branch prices:** a procedure has a base price and may have a different price per branch
+  (`ProcedureBranchPrices`). A note line takes the price of the **appointment's branch**. Only the clinic's own
+  branches are accepted (400 `invalid_branch_price`), and a branch price equal to the base price is not stored.
+  The branch price inputs appear only when the clinic has more than one branch.
+- **Price changes never reach what was saved** (sprint acceptance): note lines and charges keep the code, name,
+  unit price, tooth and surfaces they were saved with. Tested in Domain, Application and API. Treatment plans
+  (Sprint 12) will take the same snapshot when approved.
+  A draft line is re-priced when the draft is saved again, as in Sprint 6; if the admin changes a procedure's
+  charge unit while a draft uses it, the next save asks for the missing tooth or surfaces.
+- Charges, the payment screen, the evolution card and the PDF receipt show the surfaces ("Pieza 46 MOD").
+- The demo catalog has 15 procedures with categories and units (resin per surface, extractions, root canals and
+  crowns per tooth). Placeholder prices, as before; an existing database keeps its catalog.
+- **Pilot feedback:** the clinic pilot has not started (Sprints 7–9 are not merged yet), so there is no feedback to
+  act on in this sprint. The Sprint 6 question about PendingPayment holding the slot is still open.
+- **Test fix:** the billing integration helper booked "now + 10 minutes", which is tomorrow after 23:50 branch time;
+  it now books earlier in the day instead.
+- No new library.
