@@ -1,0 +1,270 @@
+@page "/pacientes/importar"
+@attribute [Authorize(Roles = Roles.Admin)]
+@inject IStringLocalizer<SharedResource> L
+@inject IPatientImportApi Api
+@inject IJSRuntime JS
+
+<PageTitle>@L["Import_Title"] · @L["AppName"]</PageTitle>
+
+<PageHeader Eyebrow="@L["Patients_Eyebrow"]" Title="@L["Import_Title"]" Subtitle="@L["Import_Subtitle"]">
+    <Actions>
+        <a class="btn" href="pacientes">@L["Import_BackToPatients"]</a>
+    </Actions>
+</PageHeader>
+
+@if (_result is { } result)
+{
+    <section class="card import-done" role="status">
+        <h2>@L["Import_Done", result.Created]</h2>
+        @if (result.Created > 0)
+        {
+            <p>@L["Import_DoneRange", result.FirstRecordNumber!, result.LastRecordNumber!]</p>
+        }
+        @if (result.Skipped > 0)
+        {
+            <p class="muted">@L["Import_DoneSkipped", result.Skipped]</p>
+        }
+        <div class="form-buttons">
+            <button type="button" class="btn" @onclick="Restart">@L["Import_Another"]</button>
+            <a class="btn btn-primary" href="pacientes">@L["Import_ViewPatients"]</a>
+        </div>
+    </section>
+}
+else
+{
+    <section class="card import-file" aria-label="@L["Import_PickTitle"]">
+        <h2>@L["Import_PickTitle"]</h2>
+        <p class="card-hint">@L["Import_PickHint"]</p>
+        <ul class="columns-help">
+            <li><strong>@L["Import_Required"]</strong> @L["Import_RequiredColumns"]</li>
+            <li><strong>@L["Import_Optional"]</strong> @L["Import_OptionalColumns"]</li>
+        </ul>
+        <div class="file-row">
+            <label class="btn btn-primary file-button">
+                @L["Import_Choose"]
+                <InputFile class="visually-hidden" accept=".csv,.xlsx,.xls" OnChange="OnFilePickedAsync" disabled="@_busy" />
+            </label>
+            <button type="button" class="btn" @onclick="DownloadTemplateAsync">@L["Import_Template"]</button>
+            @if (_fileName is not null)
+            {
+                <span class="file-name">@_fileName</span>
+            }
+        </div>
+        @if (_busy)
+        {
+            <p class="muted">@L["Import_Checking"]</p>
+        }
+        @if (_error is not null)
+        {
+            <div class="alert alert-error" role="alert">@_error</div>
+        }
+    </section>
+
+    @if (_preview is { } preview)
+    {
+        <div class="kpi-row">
+            <div class="card kpi">
+                <span class="kpi-label">@L["Import_Ready"]</span>
+                <strong class="kpi-value balanced">@preview.ReadyCount</strong>
+            </div>
+            <div class="card kpi">
+                <span class="kpi-label">@L["Import_Errors"]</span>
+                <strong class="kpi-value @(preview.ErrorCount > 0 ? "unbalanced" : null)">@preview.ErrorCount</strong>
+            </div>
+            <div class="card kpi">
+                <span class="kpi-label">@L["Import_Duplicates"]</span>
+                <strong class="kpi-value">@preview.DuplicateCount</strong>
+            </div>
+        </div>
+
+        <section class="card import-columns" aria-label="@L["Import_ColumnsTitle"]">
+            <h2>@L["Import_ColumnsTitle"]</h2>
+            <ul>
+                @foreach (var column in preview.Columns)
+                {
+                    <li class="@(column.Field is null ? "ignored" : null)">
+                        <span class="header">@column.Header</span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                        <span>@(column.Field is { } field ? L["ImportField_" + field] : L["Import_Ignored"])</span>
+                    </li>
+                }
+            </ul>
+        </section>
+
+        <section class="card billing-list import-rows" aria-label="@L["Import_RowsTitle"]">
+            <div class="rows-toolbar">
+                <h2>@L["Import_RowsTitle"]</h2>
+                <div class="segmented filters" role="group" aria-label="@L["Import_RowsTitle"]">
+                    @foreach (var (filter, label) in Filters)
+                    {
+                        <button type="button" class="btn btn-small" aria-pressed="@(_filter == filter ? "true" : "false")" @onclick="() => _filter = filter">@label</button>
+                    }
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>@L["Import_Line"]</th>
+                            <th>@L["Agenda_Patient"]</th>
+                            <th>@L["Import_NationalId"]</th>
+                            <th>@L["Cash_Phone"]</th>
+                            <th>@L["WaitingRoom_Status"]</th>
+                            <th>@L["Import_Detail"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Shown)
+                        {
+                            <tr class="row-@row.Status.ToLowerInvariant()">
+                                <td>@row.Line</td>
+                                <td>@(string.IsNullOrEmpty(row.FullName) ? "—" : row.FullName)</td>
+                                <td>@(row.NationalId ?? "—")</td>
+                                <td>@(string.IsNullOrEmpty(row.Phone) ? "—" : row.Phone)</td>
+                                <td><span class="badge @StatusClass(row.Status)">@L["ImportStatus_" + row.Status]</span></td>
+                                <td class="detail">@Detail(row)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (Filtered.Count() > MaxShownRows)
+            {
+                <p class="muted">@L["Import_MoreRows", MaxShownRows, Filtered.Count()]</p>
+            }
+        </section>
+
+        <section class="card confirm-card">
+            <p class="card-hint">@L["Import_ConfirmHint"]</p>
+            <div class="form-buttons">
+                <button type="button" class="btn" @onclick="Restart">@L["Import_Another"]</button>
+                <button type="button" class="btn btn-primary" disabled="@(_busy || preview.ReadyCount == 0)" @onclick="ImportAsync">
+                    @L["Import_Confirm", preview.ReadyCount]
+                </button>
+            </div>
+        </section>
+    }
+}
+
+@code {
+    private const int MaxShownRows = 300;
+    private const string AllRows = "All";
+
+    /// <summary>Header row of the template, in the order the clinic usually has them.</summary>
+    public const string Template = "Nombre;Apellidos;Cédula;Fecha de nacimiento;Sexo;Teléfono;Correo;Dirección;ARS;Póliza;Contacto de emergencia;Parentesco;Teléfono de emergencia\r\n"
+        + "Camila;Vargas Peña;402-2345678-1;14/03/1992;F;809-555-0101;camila@correo.do;Calle 5, Los Prados;Privado;;Rosa Peña;Madre;809-555-0199\r\n";
+
+    private byte[]? _content;
+    private string? _fileName;
+    private PatientImportPreviewDto? _preview;
+    private PatientImportResultDto? _result;
+    private string _filter = AllRows;
+    private bool _busy;
+    private string? _error;
+
+    private IEnumerable<(string Filter, string Label)> Filters =>
+    [
+        (AllRows, L["Import_FilterAll"]),
+        (ImportRowStatus.Error, L["Import_Errors"]),
+        (ImportRowStatus.Duplicate, L["Import_Duplicates"]),
+        (ImportRowStatus.Ready, L["Import_Ready"]),
+    ];
+
+    private IEnumerable<ImportRowDto> Filtered => _preview is null ? [] : _preview.Rows.Where(r => _filter == AllRows || r.Status == _filter);
+
+    private IEnumerable<ImportRowDto> Shown => Filtered.Take(MaxShownRows);
+
+    private static string StatusClass(string status) => status switch
+    {
+        ImportRowStatus.Error => "badge-severe",
+        ImportRowStatus.Duplicate => "badge-muted",
+        _ => "badge-ready",
+    };
+
+    private string Detail(ImportRowDto row) => row.Status switch
+    {
+        ImportRowStatus.Duplicate => L["Import_Existing", row.ExistingRecordNumber ?? "—"],
+        ImportRowStatus.Error => string.Join(" ", row.Errors.Select(ErrorText)),
+        _ => string.Empty,
+    };
+
+    private string ErrorText(string code)
+    {
+        var text = L["ImportError_" + code];
+        return text.ResourceNotFound ? L["Common_SaveError"] : text;
+    }
+
+    private async Task OnFilePickedAsync(InputFileChangeEventArgs e)
+    {
+        Restart();
+        if (e.File.Size > PatientImportLimits.MaxFileBytes)
+        {
+            _error = L["ImportError_import_file_too_large"];
+            return;
+        }
+
+        _busy = true;
+        using var buffer = new MemoryStream();
+        await using (var stream = e.File.OpenReadStream(PatientImportLimits.MaxFileBytes))
+        {
+            await stream.CopyToAsync(buffer);
+        }
+
+        _content = buffer.ToArray();
+        _fileName = e.File.Name;
+        var result = await Api.PreviewAsync(_content, _fileName);
+        _busy = false;
+        if (result.Error is { } error)
+        {
+            _error = FileError(error);
+            return;
+        }
+
+        _preview = result.Value!;
+        _filter = _preview.ErrorCount > 0 ? ImportRowStatus.Error : AllRows;
+    }
+
+    private async Task ImportAsync()
+    {
+        _busy = true;
+        var result = await Api.ImportAsync(_content!, _fileName!);
+        _busy = false;
+        if (result.Error is { } error)
+        {
+            _error = FileError(error);
+            return;
+        }
+
+        _result = result.Value!;
+    }
+
+    private string FileError(ApiError error)
+    {
+        if (error.Code is { } code && L["ImportError_" + code] is { ResourceNotFound: false } text)
+        {
+            return text;
+        }
+
+        return PatientsErrorText(error);
+    }
+
+    private string PatientsErrorText(ApiError error) => error.IsNetwork
+        ? L["Common_NetworkError"]
+        : error.Status == System.Net.HttpStatusCode.Forbidden ? L["Common_Forbidden"] : L["Common_SaveError"];
+
+    private void Restart()
+    {
+        _content = null;
+        _fileName = null;
+        _preview = null;
+        _result = null;
+        _error = null;
+        _filter = AllRows;
+    }
+
+    private async Task DownloadTemplateAsync()
+    {
+        var bytes = System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(Template)).ToArray();
+        await BrowserFiles.SaveAsync(JS, "plantilla-pacientes.csv", "text/csv", bytes);
+    }
+}

@@ -1,0 +1,194 @@
+# Guía del personal — Dentology (piloto 0.9)
+
+Guía de capacitación para el personal de la clínica. Está en español porque es para los usuarios; el resto de la
+documentación técnica está en inglés (ver `docs/decisions.md`, Sprint 8).
+
+Cada rol ve solo lo que le toca. Si un botón de esta guía no aparece, es porque tu rol no lo tiene.
+
+| Rol | Menú |
+|---|---|
+| Recepción | Inicio, Agenda, Sala de espera, Pacientes, Caja |
+| Dentista | Inicio, Agenda, Sala de espera, Atención, Pacientes |
+| Asistente | Inicio, Agenda, Sala de espera, Atención (solo lectura), Pacientes |
+| Administrador | Todo, más Configuración e Importar pacientes |
+
+---
+
+## 1. Entrar y salir
+
+1. Abre la dirección de Dentology en el navegador y escribe tu correo y contraseña.
+2. Arriba a la derecha está tu nombre y **Cerrar sesión**. Cierra sesión al terminar el turno, sobre todo en
+   computadoras compartidas.
+3. Si la sesión vence, el sistema te devuelve a la pantalla de entrada; vuelve a entrar y sigue donde estabas.
+
+---
+
+## 2. Un día en la clínica (resumen)
+
+```
+Agenda ─► Sala de espera ─► Atención (nota clínica) ─► Caja ─► Cierre de caja
+ cita      llegada y sillón    el dentista cierra la nota   cobro    al final del turno
+```
+
+| Momento | Quién | Pantalla | Qué hace |
+|---|---|---|---|
+| Al abrir | Recepción | **Caja** | Abre el turno con el fondo inicial |
+| Antes de la cita | Recepción | **Agenda** | Agenda o confirma la cita |
+| Llega el paciente | Recepción | **Sala de espera** | Registrar llegada (o llegada sin cita) |
+| Pasa al sillón | Recepción o asistente | **Sala de espera** | Pasar a atención → |
+| En el sillón | Dentista | **Atención** | Escribe la nota, agrega procedimientos, cierra la nota |
+| Sale el paciente | Recepción | **Caja** | Registrar pago (total o abono) y recibo |
+| Al cerrar | Recepción | **Caja → Cierre de caja** | Cuenta el efectivo y confirma el cierre |
+
+Los cambios se ven al instante en todas las pantallas (agenda, sala de espera y atención): no hace falta recargar.
+El punto verde **En vivo** indica que la pantalla está recibiendo cambios.
+
+---
+
+## 3. Recepción
+
+### 3.1 Pacientes
+
+- **Buscar:** por nombre (en cualquier orden, sin importar acentos), cédula o teléfono.
+- **Nuevo paciente:** nombre, apellidos y teléfono son obligatorios. La cédula es opcional (menores, extranjeros),
+  pero si se escribe debe tener 11 dígitos y no puede repetirse: el sistema avisa y enlaza al expediente existente.
+- **Alertas médicas** (alergias, enfermedades): cualquiera puede registrarlas; se muestran en rojo en la ficha y
+  en la nota clínica. Solo el dentista puede desactivarlas.
+
+### 3.2 Agenda
+
+- Cada columna es un sillón. Haz clic en un espacio libre o usa **+ Nueva cita**.
+- La agenda no deja agendar dos citas a la vez para el mismo dentista o sillón, ni fuera del horario del dentista.
+- En el panel de la cita: **Confirmar**, **Mover**, **Cancelar cita…** (pide el motivo), **No asistió**.
+- **Bloquear horario:** para mantenimiento, reuniones, etc.
+- Una cita **Por cobrar** muestra el botón **Registrar pago**, que lleva a la Caja con esos cargos marcados.
+
+### 3.3 Sala de espera
+
+- **Próximas citas → Registrar llegada** cuando el paciente llega. Empieza el contador de espera.
+- **Llegada sin cita:** botón **+ Registrar llegada**; busca al paciente y elige *Sin cita previa*.
+- **Asignar / Asignar sillón:** si falta el dentista o el sillón.
+- **Pasar a atención →** cuando el paciente entra al sillón.
+
+### 3.4 Caja: cobrar
+
+1. **Caja → Abrir turno** con el efectivo que hay en la caja (fondo inicial). Sin turno abierto no se puede cobrar.
+2. En **Por cobrar** aparecen los pacientes con saldo. Pulsa **Cobrar →**.
+3. Marca los cargos que cubre el pago. El monto se llena con el total; bájalo para un **abono parcial**: la cita
+   queda *Completada* y el resto queda como saldo del paciente.
+4. Elige **Efectivo**, **Tarjeta** (pide número de aprobación) o **Transferencia** (pide referencia).
+5. Con **Imprimir recibo al registrar** marcado se descarga el recibo PDF (RC-000001…). También se puede volver
+   a descargar desde **Pagos del turno**.
+
+> El recibo **no es un comprobante fiscal (NCF)**. La facturación con NCF llega en la Fase 2.
+> Un pago registrado no se puede anular todavía: revisa monto y método antes de confirmar.
+
+### 3.5 Caja: cierre del turno
+
+1. **Caja → Cierre de caja →**.
+2. Revisa los cobros por método. **Efectivo esperado** = fondo inicial + cobros en efectivo.
+3. Cuenta el efectivo y escríbelo en **Efectivo contado**. Si hay diferencia (sobra o falta), escribe la
+   explicación en **Observaciones**: es obligatoria.
+4. **Confirmar cierre**. Después del cierre no se puede cobrar en ese turno; el cierre queda a tu nombre.
+5. **Imprimir resumen** imprime la pantalla del cierre.
+
+---
+
+## 4. Dentista
+
+### 4.1 Atención
+
+- **Atención** muestra tus pacientes en el sillón y los ya atendidos hoy. Pulsa **Abrir nota →**.
+- La nota tiene: motivo de consulta, hallazgos y tratamiento realizado. Las alertas médicas del paciente salen
+  arriba en rojo.
+- **+ Agregar procedimiento:** elige del catálogo, la pieza (notación FDI: 11–48, 51–85) y la cantidad. El precio
+  sale del catálogo y queda fijo en la nota.
+- **Sin cargo:** para revisiones de cortesía. La cita pasa directo a *Completada* y no va a Caja.
+- **Guardar borrador** en cualquier momento. **Salir sin cerrar** guarda y vuelve a la lista.
+- **Cerrar nota → Sí, cerrar nota:** la nota queda firmada, se crean los cargos y la cita pasa a *Por cobrar*.
+
+### 4.2 Correcciones
+
+Una nota cerrada **no se edita**. Para corregir o agregar algo usa **+ Agregar adenda**: queda con tu nombre y
+la hora. La **Evolución clínica** de la ficha del paciente muestra todas las notas y adendas.
+
+---
+
+## 5. Asistente
+
+- Ve la agenda, la sala de espera y las notas clínicas (sin poder editarlas).
+- Puede registrar alertas médicas y pasar pacientes a atención.
+
+---
+
+## 6. Administrador
+
+### 6.1 Configuración
+
+- **Sillones:** agregar, ordenar y desactivar (un sillón desactivado desaparece de la agenda sin perder historial).
+- **Horarios de los dentistas:** franjas por día y sede. Sin horario, se puede agendar a cualquier hora.
+- **Catálogo de procedimientos:** código, nombre y precio en RD$. **Revisa los precios de ejemplo** antes de
+  empezar a usar el sistema con pacientes reales. Un procedimiento se desactiva, nunca se borra.
+
+### 6.2 Importar pacientes (una sola vez, al empezar)
+
+1. **Pacientes → Importar pacientes**. Acepta Excel (.xlsx, .xls) o CSV, hasta 5,000 pacientes y 5 MB.
+2. La primera fila debe tener los títulos. Obligatorias: **Nombre** y **Apellidos** (o **Nombre completo**) y
+   **Teléfono**. Opcionales: Cédula, Fecha de nacimiento, Sexo, Correo, Dirección, ARS, Póliza, Contacto de
+   emergencia, Parentesco, Teléfono de emergencia. **Descargar plantilla** trae un ejemplo.
+3. El sistema revisa el archivo **sin guardar nada** y muestra:
+   - **Listos para importar**,
+   - **Con errores** (con el motivo de cada fila: teléfono inválido, fecha inválida, ARS que no existe…),
+   - **Ya existen** (misma cédula, o mismo nombre y teléfono).
+4. **Importar N pacientes** crea solo los listos, con expedientes consecutivos. Corrige las filas con error en el
+   archivo y vuelve a importarlo: los ya importados aparecerán como *Ya existen* y no se duplican.
+
+Consejos:
+- Fechas como día/mes/año (14/03/1992) o como fecha de Excel.
+- Si Excel quitó los ceros a la izquierda de la cédula, el sistema los repone.
+- La ARS debe existir con el mismo nombre en el sistema; "Privado", "Ninguno" o vacío = sin seguro.
+
+### 6.3 Usuarios y ARS
+
+En esta versión los usuarios nuevos y las ARS se crean desde el equipo técnico (no hay pantalla todavía).
+
+---
+
+## 7. Problemas frecuentes
+
+| Mensaje o situación | Qué hacer |
+|---|---|
+| Al agendar sale "El dentista ya tiene otra cita en ese horario", "El sillón ya está ocupado…", "Ese horario está bloqueado" o "…fuera del horario de trabajo del dentista" | Elige otra hora, otro sillón u otro dentista; los bloqueos y horarios los cambia el administrador en **Configuración**. |
+| No aparece **Registrar llegada** | La cita es de otro día, o ya llegó (mira la pestaña *En sala de espera*). |
+| "No hay un turno de caja abierto en esta sede" | Abre el turno en **Caja** antes de cobrar. |
+| "El monto supera el saldo de los cargos seleccionados" | Marca más cargos o baja el monto. |
+| "Explica la diferencia en las observaciones antes de cerrar" | El efectivo contado no coincide: escribe el motivo. |
+| Un pago se registró mal | Anótalo en las observaciones del cierre y avisa al administrador (las anulaciones llegan en la Fase 2). |
+| La pantalla no se actualiza sola | Si el punto **En vivo** no está verde, recarga la página (F5). |
+
+---
+
+## 8. Plan de capacitación del piloto
+
+| Sesión | Quién | Duración | Práctica guiada |
+|---|---|:-:|---|
+| 1 | Administrador | 1 h | Configurar sillones, horarios y precios; importar la lista de pacientes |
+| 2 | Recepción | 1.5 h | Pacientes, agenda, sala de espera; abrir turno, cobro total y abono; cierre con y sin diferencia |
+| 3 | Dentistas y asistentes | 1 h | Atención, nota clínica, procedimientos, "Sin cargo", cierre de nota y adendas |
+| 4 | Todos | 1 h | Simulacro del día completo con pacientes de prueba (sección 9) |
+
+Usar los usuarios de demostración en una copia de prueba, nunca con pacientes reales.
+
+---
+
+## 9. Verificación en la clínica (criterio de aceptación del piloto)
+
+Marcar cada paso en el simulacro de la sesión 4:
+
+- [ ] Recepción agenda una cita para un paciente de prueba.
+- [ ] Recepción registra la llegada; el dentista ve el cambio en su pantalla sin recargar.
+- [ ] Recepción pasa al paciente a atención.
+- [ ] El dentista escribe la nota, agrega un procedimiento y la cierra; la cita queda *Por cobrar*.
+- [ ] Recepción cobra un abono parcial y descarga el recibo PDF; la cita queda *Completada* con saldo.
+- [ ] Recepción cobra el resto con tarjeta (con número de aprobación).
+- [ ] Recepción cierra la caja y la diferencia es RD$ 0.00.

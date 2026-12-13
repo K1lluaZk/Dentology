@@ -1,14 +1,13 @@
+using Dentology.Client.Shared;
 using Dentology.Client.Shared.Api;
 using Dentology.Contracts.Dtos.Billing;
 using Microsoft.JSInterop;
 
 namespace Dentology.Client.Features.Billing;
 
-/// <summary>Downloads a payment's PDF receipt through the browser (dentology.saveFile in index.html).</summary>
+/// <summary>Downloads a payment's PDF receipt through the browser.</summary>
 public static class ReceiptFiles
 {
-    public const string SaveFunction = "dentology.saveFile";
-
     public static string FileName(PaymentDto payment)
     {
         ArgumentNullException.ThrowIfNull(payment);
@@ -27,7 +26,7 @@ public static class ReceiptFiles
             return error;
         }
 
-        await js.InvokeVoidAsync(SaveFunction, FileName(payment), "application/pdf", result.Value);
+        await BrowserFiles.SaveAsync(js, FileName(payment), "application/pdf", result.Value!);
         return null;
     }
 }

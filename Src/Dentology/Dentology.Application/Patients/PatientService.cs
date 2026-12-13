@@ -100,54 +100,22 @@ public sealed class PatientService(
         return await GetAsync(id, cancellationToken).ConfigureAwait(false);
     }
 
-    private sealed record ValidDetails(string? NationalId, Sex? Sex, EmergencyContact? EmergencyContact);
-
     /// <summary>Checks the fields the domain would reject, so the client gets a precise error code.</summary>
-    private ValidDetails Validate(SavePatientRequest request)
+    private ValidPatientDetails Validate(SavePatientRequest request)
     {
-        if (!NationalId.IsValid(request.NationalId))
+        var code = PatientValidation.Check(request, ClinicClock.Today(timeProvider), out var details);
+        return code switch
         {
-            throw new BusinessRuleException(PatientErrorCodes.InvalidNationalId, "A cédula has 11 digits (000-0000000-0).");
-        }
-
-        if (string.IsNullOrWhiteSpace(request.Phone) || !PhoneNumber.IsValid(request.Phone))
-        {
-            throw new BusinessRuleException(PatientErrorCodes.InvalidPhone, "A phone number has 10 digits (809-555-0118).");
-        }
-
-        var today = ClinicClock.Today(timeProvider);
-        if (request.BirthDate is { } birth && (birth > today || birth < today.AddYears(-130)))
-        {
-            throw new BusinessRuleException(PatientErrorCodes.InvalidBirthDate, "The birth date is out of range.");
-        }
-
-        Sex? sex = null;
-        if (!string.IsNullOrEmpty(request.Sex))
-        {
-            sex = Enum.GetNames<Sex>().Contains(request.Sex)
-                ? Enum.Parse<Sex>(request.Sex)
-                : throw new BusinessRuleException(PatientErrorCodes.InvalidSex, $"Unknown sex '{request.Sex}'.");
-        }
-
-        EmergencyContact? contact = null;
-        var hasName = !string.IsNullOrWhiteSpace(request.EmergencyContactName);
-        var hasPhone = !string.IsNullOrWhiteSpace(request.EmergencyContactPhone);
-        if (hasName || hasPhone || !string.IsNullOrWhiteSpace(request.EmergencyContactRelationship))
-        {
-            if (!hasName || !hasPhone || !PhoneNumber.IsValid(request.EmergencyContactPhone))
-            {
-                throw new BusinessRuleException(
-                    PatientErrorCodes.IncompleteEmergencyContact,
-                    "The emergency contact needs a name and a valid phone.");
-            }
-
-            contact = new EmergencyContact(request.EmergencyContactName!, request.EmergencyContactRelationship, request.EmergencyContactPhone!);
-        }
-
-        return new ValidDetails(NationalId.Normalize(request.NationalId), sex, contact);
+            null => details!,
+            PatientErrorCodes.InvalidNationalId => throw new BusinessRuleException(code, "A cédula has 11 digits (000-0000000-0)."),
+            PatientErrorCodes.InvalidPhone => throw new BusinessRuleException(code, "A phone number has 10 digits (809-555-0118)."),
+            PatientErrorCodes.InvalidBirthDate => throw new BusinessRuleException(code, "The birth date is out of range."),
+            PatientErrorCodes.InvalidSex => throw new BusinessRuleException(code, $"Unknown sex '{request.Sex}'."),
+            _ => throw new BusinessRuleException(code, "The emergency contact needs a name and a valid phone."),
+        };
     }
 
-    private void Apply(Patient patient, SavePatientRequest request, ValidDetails details)
+    private void Apply(Patient patient, SavePatientRequest request, ValidPatientDetails details)
         => patient.SetDetails(
             details.NationalId,
             request.BirthDate,

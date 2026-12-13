@@ -24,6 +24,14 @@ public abstract class ApiClient(HttpClient http, ISessionService session)
     protected Task<ApiResult<bool>> DeleteAsync(string url, CancellationToken cancellationToken = default)
         => SendAsync<bool>(HttpMethod.Delete, url, null, cancellationToken);
 
+    /// <summary>POST of one file as multipart/form-data (field <c>file</c>).</summary>
+    protected Task<ApiResult<T>> PostFileAsync<T>(string url, byte[] content, string fileName, CancellationToken cancellationToken = default)
+    {
+        var file = new ByteArrayContent(content);
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+        return SendAsync<T>(HttpMethod.Post, url, new MultipartFormDataContent { { file, "file", fileName } }, cancellationToken);
+    }
+
     /// <summary>GET of a file (e.g. a PDF): the value is the response body.</summary>
     protected Task<ApiResult<byte[]>> GetBytesAsync(string url, CancellationToken cancellationToken = default)
         => SendAsync(HttpMethod.Get, url, null, async (response, ct) => await response.Content.ReadAsByteArrayAsync(ct), cancellationToken);

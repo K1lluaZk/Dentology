@@ -1755,4 +1755,196 @@
   <data name="Lifecycle_RecordPayment" xml:space="preserve">
     <value>Registrar pago</value>
   </data>
+  <data name="Import_Title" xml:space="preserve">
+    <value>Importar pacientes</value>
+  </data>
+  <data name="Import_Subtitle" xml:space="preserve">
+    <value>Trae la lista de pacientes de tu sistema anterior desde Excel o CSV.</value>
+  </data>
+  <data name="Import_BackToPatients" xml:space="preserve">
+    <value>← Volver a pacientes</value>
+  </data>
+  <data name="Import_PickTitle" xml:space="preserve">
+    <value>1. Elige el archivo</value>
+  </data>
+  <data name="Import_PickHint" xml:space="preserve">
+    <value>Un paciente por fila y los nombres de las columnas en la primera fila. Revisaremos el archivo antes de importar nada.</value>
+  </data>
+  <data name="Import_Required" xml:space="preserve">
+    <value>Obligatorias:</value>
+  </data>
+  <data name="Import_RequiredColumns" xml:space="preserve">
+    <value>Nombre y Apellidos (o Nombre completo) y Teléfono.</value>
+  </data>
+  <data name="Import_Optional" xml:space="preserve">
+    <value>Opcionales:</value>
+  </data>
+  <data name="Import_OptionalColumns" xml:space="preserve">
+    <value>Cédula, Fecha de nacimiento, Sexo, Correo, Dirección, ARS, Póliza, Contacto de emergencia, Parentesco, Teléfono de emergencia.</value>
+  </data>
+  <data name="Import_Choose" xml:space="preserve">
+    <value>Elegir archivo (.xlsx, .xls o .csv)</value>
+  </data>
+  <data name="Import_Template" xml:space="preserve">
+    <value>Descargar plantilla</value>
+  </data>
+  <data name="Import_Checking" xml:space="preserve">
+    <value>Revisando el archivo…</value>
+  </data>
+  <data name="Import_Ready" xml:space="preserve">
+    <value>Listos para importar</value>
+  </data>
+  <data name="Import_Errors" xml:space="preserve">
+    <value>Con errores</value>
+  </data>
+  <data name="Import_Duplicates" xml:space="preserve">
+    <value>Ya existen</value>
+  </data>
+  <data name="Import_FilterAll" xml:space="preserve">
+    <value>Todas</value>
+  </data>
+  <data name="Import_ColumnsTitle" xml:space="preserve">
+    <value>2. Columnas reconocidas</value>
+  </data>
+  <data name="Import_Ignored" xml:space="preserve">
+    <value>Se ignora</value>
+  </data>
+  <data name="Import_RowsTitle" xml:space="preserve">
+    <value>3. Revisa las filas</value>
+  </data>
+  <data name="Import_Line" xml:space="preserve">
+    <value>Fila</value>
+  </data>
+  <data name="Import_NationalId" xml:space="preserve">
+    <value>Cédula</value>
+  </data>
+  <data name="Import_Detail" xml:space="preserve">
+    <value>Detalle</value>
+  </data>
+  <data name="Import_MoreRows" xml:space="preserve">
+    <value>Se muestran las primeras {0} de {1} filas.</value>
+  </data>
+  <data name="Import_Existing" xml:space="preserve">
+    <value>Ya existe como {0}. No se importa.</value>
+  </data>
+  <data name="Import_ConfirmHint" xml:space="preserve">
+    <value>Solo se importan las filas listas. Las filas con errores y los pacientes que ya existen se omiten; puedes corregir el archivo e importarlo de nuevo.</value>
+  </data>
+  <data name="Import_Confirm" xml:space="preserve">
+    <value>Importar {0} pacientes</value>
+  </data>
+  <data name="Import_Another" xml:space="preserve">
+    <value>Elegir otro archivo</value>
+  </data>
+  <data name="Import_Done" xml:space="preserve">
+    <value>Se importaron {0} pacientes</value>
+  </data>
+  <data name="Import_DoneRange" xml:space="preserve">
+    <value>Expedientes {0} a {1}.</value>
+  </data>
+  <data name="Import_DoneSkipped" xml:space="preserve">
+    <value>Se omitieron {0} filas (con errores o ya existentes).</value>
+  </data>
+  <data name="Import_ViewPatients" xml:space="preserve">
+    <value>Ver pacientes</value>
+  </data>
+  <data name="ImportStatus_Ready" xml:space="preserve">
+    <value>Lista</value>
+  </data>
+  <data name="ImportStatus_Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="ImportStatus_Duplicate" xml:space="preserve">
+    <value>Ya existe</value>
+  </data>
+  <data name="ImportField_FullName" xml:space="preserve">
+    <value>Nombre completo</value>
+  </data>
+  <data name="ImportField_FirstName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="ImportField_LastName" xml:space="preserve">
+    <value>Apellidos</value>
+  </data>
+  <data name="ImportField_NationalId" xml:space="preserve">
+    <value>Cédula</value>
+  </data>
+  <data name="ImportField_BirthDate" xml:space="preserve">
+    <value>Fecha de nacimiento</value>
+  </data>
+  <data name="ImportField_Sex" xml:space="preserve">
+    <value>Sexo</value>
+  </data>
+  <data name="ImportField_Phone" xml:space="preserve">
+    <value>Teléfono</value>
+  </data>
+  <data name="ImportField_Email" xml:space="preserve">
+    <value>Correo</value>
+  </data>
+  <data name="ImportField_Address" xml:space="preserve">
+    <value>Dirección</value>
+  </data>
+  <data name="ImportField_EmergencyContactName" xml:space="preserve">
+    <value>Contacto de emergencia</value>
+  </data>
+  <data name="ImportField_EmergencyContactRelationship" xml:space="preserve">
+    <value>Parentesco</value>
+  </data>
+  <data name="ImportField_EmergencyContactPhone" xml:space="preserve">
+    <value>Teléfono de emergencia</value>
+  </data>
+  <data name="ImportField_Insurance" xml:space="preserve">
+    <value>ARS</value>
+  </data>
+  <data name="ImportField_PolicyNumber" xml:space="preserve">
+    <value>Póliza</value>
+  </data>
+  <data name="ImportError_missing_name" xml:space="preserve">
+    <value>Falta el nombre o los apellidos.</value>
+  </data>
+  <data name="ImportError_invalid_national_id" xml:space="preserve">
+    <value>Cédula inválida (11 dígitos).</value>
+  </data>
+  <data name="ImportError_invalid_phone" xml:space="preserve">
+    <value>Teléfono inválido o vacío (10 dígitos).</value>
+  </data>
+  <data name="ImportError_invalid_birth_date" xml:space="preserve">
+    <value>Fecha de nacimiento inválida (usa día/mes/año).</value>
+  </data>
+  <data name="ImportError_invalid_sex" xml:space="preserve">
+    <value>Sexo no reconocido (usa F o M).</value>
+  </data>
+  <data name="ImportError_incomplete_emergency_contact" xml:space="preserve">
+    <value>Al contacto de emergencia le falta el nombre o un teléfono válido.</value>
+  </data>
+  <data name="ImportError_invalid_email" xml:space="preserve">
+    <value>Correo inválido.</value>
+  </data>
+  <data name="ImportError_too_long" xml:space="preserve">
+    <value>Algún dato es demasiado largo.</value>
+  </data>
+  <data name="ImportError_unknown_insurance" xml:space="preserve">
+    <value>ARS no encontrada en Configuración.</value>
+  </data>
+  <data name="ImportError_duplicate_in_file" xml:space="preserve">
+    <value>Repetido en el archivo (misma cédula o mismo nombre y teléfono).</value>
+  </data>
+  <data name="ImportError_import_unsupported_file" xml:space="preserve">
+    <value>Solo se pueden importar archivos .xlsx, .xls o .csv.</value>
+  </data>
+  <data name="ImportError_import_unreadable_file" xml:space="preserve">
+    <value>No se pudo leer el archivo. Ábrelo en Excel y guárdalo de nuevo como .xlsx o .csv.</value>
+  </data>
+  <data name="ImportError_import_empty_file" xml:space="preserve">
+    <value>El archivo no tiene pacientes debajo de la fila de títulos.</value>
+  </data>
+  <data name="ImportError_import_too_many_rows" xml:space="preserve">
+    <value>El archivo tiene más de 5,000 pacientes. Divídelo en varios archivos.</value>
+  </data>
+  <data name="ImportError_import_file_too_large" xml:space="preserve">
+    <value>El archivo pesa más de 5 MB.</value>
+  </data>
+  <data name="ImportError_import_missing_columns" xml:space="preserve">
+    <value>Faltan columnas obligatorias: Nombre y Apellidos (o Nombre completo) y Teléfono.</value>
+  </data>
 </root>

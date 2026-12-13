@@ -1,0 +1,124 @@
+.import-file,
+.import-columns,
+.import-done,
+.confirm-card {
+    margin-bottom: 20px;
+}
+
+h2 {
+    margin: 0 0 6px;
+    font-size: 16px;
+}
+
+.columns-help {
+    margin: 0 0 16px;
+    padding-left: 18px;
+    font-size: 13px;
+    line-height: 20px;
+}
+
+.file-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.file-button {
+    cursor: pointer;
+}
+
+.file-name {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.import-file .alert,
+.import-file > p {
+    margin: 14px 0 0;
+}
+
+.import-columns ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.import-columns li {
+    display: flex;
+    gap: 6px;
+    padding: 4px 10px;
+    font-size: 13px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-primary-soft);
+}
+
+.import-columns li.ignored {
+    background: #f3f4f7;
+    color: var(--color-text-muted);
+}
+
+.import-columns .header {
+    font-weight: 600;
+}
+
+.rows-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 16px;
+}
+
+.rows-toolbar h2 {
+    margin: 0;
+}
+
+.filters {
+    grid-template-columns: repeat(4, auto);
+}
+
+.filters .btn[aria-pressed="true"] {
+    border-color: var(--color-primary);
+    background: var(--color-primary-soft);
+    color: var(--color-primary-text);
+}
+
+.badge-ready {
+    background: #e7f4e8;
+    color: #24552a;
+}
+
+.detail {
+    font-size: 13px;
+    color: var(--color-text-muted);
+}
+
+.row-error .detail {
+    color: var(--color-danger);
+}
+
+.import-done {
+    border-color: #8cc492;
+    background: #f3faf4;
+}
+
+.import-done p {
+    margin: 4px 0 0;
+}
+
+.form-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.confirm-card .card-hint {
+    margin: 0;
+}

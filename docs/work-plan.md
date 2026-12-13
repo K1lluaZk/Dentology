@@ -111,7 +111,9 @@ These rules go into the repo's `AGENTS.md` and `CLAUDE.md` on day 1:
 | ~~**Stateless**~~ *(not used — Sprint 5 uses a tested transition table, see decisions.md 2026-12-12)* | Appointment state machine | Transitions and guards declared in one place, easy to test and to diagram | Manual `switch`: logic gets scattered and rules get bypassed |
 | **Hangfire** (SQL Server storage) *(not added yet — No-Show is manual since Sprint 5)* | 24h reminders, automatic No-Show, low-stock alerts | Retries, persistence and dashboard built in | `BackgroundService`: you'd have to build retries and persistence |
 | **QuestPDF** *(added in Sprint 7 for receipts, see decisions.md 2026-12-12)* | Quotes, receipts, prescriptions, consent forms | Code-first PDFs with consistent layout | HTML → PDF: fragile and heavy. Community license: free under USD 1M annual revenue (checked in Sprint 7) |
+| **ExcelDataReader** *(added in Sprint 8, see decisions.md 2026-12-13)* | Patient import from `.xlsx`/`.xls` | Reads both Excel formats without Office; MIT | ClosedXML / OpenXML SDK: heavier, no `.xls` or much more code |
 | **Moq** (tests only) | Repository mocks in Application tests | Standard with xUnit | Hand-written fakes everywhere |
+| **Selenium.WebDriver** (tests only, *added in Sprint 8*) | End-to-end test of the full visit in a real browser | Standard WebDriver client, Apache-2.0 | Playwright: fine too, but the plan (§15) already chose Selenium |
 | **Testcontainers** (tests only) | Real SQL Server in integration tests | Tests real migrations and queries | EF InMemory: doesn't behave like SQL Server |
 
 **Frontend (Blazor WebAssembly)**

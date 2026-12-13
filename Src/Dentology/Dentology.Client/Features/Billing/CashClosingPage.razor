@@ -119,13 +119,13 @@ else
             {
                 <div class="form-grid">
                     <FormField Label="@L["Closing_Counted"]" Required Error="@_countedError">
-                        <input inputmode="decimal" @bind="_counted" @bind:event="oninput" />
+                        <input inputmode="decimal" @bind="_counted" @bind:event="oninput" @bind:after="() => _countedError = null" />
                     </FormField>
                     <FormField Label="@L["Closing_Difference"]">
                         <input class="@DifferenceClass(Difference)" value="@(Difference is { } d ? Money.Format(d) : "—")" readonly />
                     </FormField>
                     <FormField Label="@L["Closing_Notes"]" Required="@(Difference is { } diff && diff != 0)" Error="@_notesError" Wide>
-                        <textarea maxlength="500" placeholder="@L["Closing_NotesPlaceholder"]" @bind="_notes" @bind:event="oninput"></textarea>
+                        <textarea maxlength="500" placeholder="@L["Closing_NotesPlaceholder"]" @bind="_notes" @bind:event="oninput" @bind:after="() => _notesError = null"></textarea>
                     </FormField>
                 </div>
             }

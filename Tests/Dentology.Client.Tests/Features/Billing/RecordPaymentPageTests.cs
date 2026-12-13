@@ -1,6 +1,7 @@
 using System.Net;
 using Bunit;
 using Dentology.Client.Features.Billing;
+using Dentology.Client.Shared;
 using Dentology.Contracts.Auth;
 using Dentology.Contracts.Dtos.Billing;
 using Microsoft.AspNetCore.Components;
@@ -15,7 +16,7 @@ public class RecordPaymentPageTests : SpanishTestContext
     public RecordPaymentPageTests()
     {
         Services.AddSingleton<IBillingApi>(_api);
-        JSInterop.SetupVoid(ReceiptFiles.SaveFunction, _ => true);
+        JSInterop.SetupVoid(BrowserFiles.SaveFunction, _ => true);
         AddAuthorization().SetAuthorized("Laura Peña").SetRoles(Roles.Receptionist);
     }
 
@@ -92,7 +93,7 @@ public class RecordPaymentPageTests : SpanishTestContext
         Assert.Null(request.Reference);
         cut.WaitForAssertion(() => Assert.Contains("Pago registrado · RC-000001", cut.Find(".payment-done").TextContent, StringComparison.Ordinal));
         Assert.Contains("Saldo del paciente: RD$ 3,000.00", cut.Find(".payment-done").TextContent, StringComparison.Ordinal);
-        var download = JSInterop.VerifyInvoke(ReceiptFiles.SaveFunction);
+        var download = JSInterop.VerifyInvoke(BrowserFiles.SaveFunction);
         Assert.Equal("recibo-RC-000001.pdf", download.Arguments[0]);
         Assert.Equal("application/pdf", download.Arguments[1]);
     }

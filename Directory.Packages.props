@@ -15,6 +15,8 @@
   <ItemGroup Label="Documents">
     <!-- PDF receipts (Sprint 7). Community license: free below USD 1M annual revenue; see docs/decisions.md. -->
     <PackageVersion Include="QuestPDF" Version="2026.9.2" />
+    <!-- Patient import from Excel (Sprint 8): read-only .xlsx/.xls reader, MIT, no dependencies. -->
+    <PackageVersion Include="ExcelDataReader" Version="3.9.0" />
   </ItemGroup>
 
   <ItemGroup Label="Persistence">
@@ -31,5 +33,7 @@
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
     <PackageVersion Include="Moq" Version="4.20.72" />
     <PackageVersion Include="bunit" Version="2.15.2" />
+    <!-- End-to-end tests (Sprint 8), as planned in work plan §7. Apache-2.0. -->
+    <PackageVersion Include="Selenium.WebDriver" Version="4.55.0" />
   </ItemGroup>
 </Project>

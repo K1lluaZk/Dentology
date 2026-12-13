@@ -37,7 +37,7 @@ jobs:
       - name: Unit and integration tests
         run: >
           dotnet test $SOLUTION -c Release --no-build
-          --filter "FullyQualifiedName!~Dentology.Client.Tests"
+          --filter "FullyQualifiedName!~Dentology.Client.Tests&FullyQualifiedName!~Dentology.E2E.Tests"
           --collect:"XPlat Code Coverage" --results-directory TestResults/api
 
       - name: Start API
