@@ -2264,6 +2264,10 @@
                   "const catalog = pm.response.json();",
                   "pm.test('demo catalog is seeded', () => pm.expect(catalog.length).to.be.above(0));",
                   "pm.test('only active procedures', () => pm.expect(catalog.every(p => p.isActive)).to.be.true);",
+                  "pm.test('every procedure has a category and a charge unit', () => pm.expect(catalog.every(p => p.category && ['General','PerTooth','PerSurface'].includes(p.chargeUnit))).to.be.true);",
+                  "const perSurface = catalog.find(p => p.chargeUnit === 'PerSurface');",
+                  "pm.test('demo resin is charged per surface', () => pm.expect(perSurface).to.be.an('object'));",
+                  "pm.collectionVariables.set('perSurfaceProcedureId', perSurface.id);",
                   "pm.collectionVariables.set('procedureId', catalog[0].id);"
                 ]
               }
@@ -2319,7 +2323,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"{{procedureCode}}\",\n  \"name\": \"Sellante de fosas y fisuras\",\n  \"price\": 1200.5\n}"
+              "raw": "{\n  \"code\": \"{{procedureCode}}\",\n  \"name\": \"Sellante de fosas y fisuras\",\n  \"category\": \"Preventive\",\n  \"chargeUnit\": \"General\",\n  \"price\": 1200.5\n}"
             }
           },
           "event": [
@@ -2341,7 +2345,41 @@
                   "const p = pm.response.json();",
                   "pm.test('code is normalized', () => pm.expect(p.code).to.eql(pm.collectionVariables.get('procedureCode').toUpperCase()));",
                   "pm.test('price kept', () => pm.expect(p.price).to.eql(1200.5));",
+                  "pm.test('category and unit kept', () => { pm.expect(p.category).to.eql('Preventive'); pm.expect(p.chargeUnit).to.eql('General'); pm.expect(p.branchPrices).to.eql([]); });",
                   "pm.collectionVariables.set('newProcedureId', p.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Branch price for an unknown branch is refused",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/procedures",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"BP-{{$randomInt}}\",\n  \"name\": \"Precio por sede\",\n  \"price\": 100,\n  \"branchPrices\": [{ \"branchId\": \"00000000-0000-0000-0000-000000000001\", \"price\": 120 }]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code is invalid_branch_price', () => pm.expect(pm.response.json().code).to.eql('invalid_branch_price'));"
                 ]
               }
             }
@@ -2491,6 +2529,105 @@
                 "exec": [
                   "pm.test('status is 400', () => pm.response.to.have.status(400));",
                   "pm.test('code is invalid_tooth', () => pm.expect(pm.response.json().code).to.eql('invalid_tooth'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Per-surface procedure needs a tooth",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/appointments/{{walkInId}}/clinical-note",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{freeDentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 0,\n  \"procedures\": [{ \"procedureId\": \"{{perSurfaceProcedureId}}\", \"surfaces\": \"MO\", \"quantity\": 1 }]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code is tooth_required', () => pm.expect(pm.response.json().code).to.eql('tooth_required'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Per-surface procedure needs its surfaces",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/appointments/{{walkInId}}/clinical-note",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{freeDentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 0,\n  \"procedures\": [{ \"procedureId\": \"{{perSurfaceProcedureId}}\", \"tooth\": 46, \"quantity\": 1 }]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code is surfaces_required', () => pm.expect(pm.response.json().code).to.eql('surfaces_required'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Surfaces only on per-surface procedures",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/appointments/{{walkInId}}/clinical-note",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{freeDentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 0,\n  \"procedures\": [{ \"procedureId\": \"{{newProcedureId}}\", \"tooth\": 46, \"surfaces\": \"O\", \"quantity\": 1 }]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code is invalid_surfaces', () => pm.expect(pm.response.json().code).to.eql('invalid_surfaces'));"
                 ]
               }
             }
@@ -3579,6 +3716,10 @@
     },
     {
       "key": "paymentId",
+      "value": ""
+    },
+    {
+      "key": "perSurfaceProcedureId",
       "value": ""
     }
   ]
