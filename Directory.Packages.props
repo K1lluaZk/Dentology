@@ -33,5 +33,7 @@
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
     <PackageVersion Include="Moq" Version="4.20.72" />
     <PackageVersion Include="bunit" Version="2.15.2" />
+    <!-- End-to-end tests (Sprint 8), as planned in work plan §7. Apache-2.0. -->
+    <PackageVersion Include="Selenium.WebDriver" Version="4.55.0" />
   </ItemGroup>
 </Project>

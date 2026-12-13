@@ -1,0 +1,43 @@
+name: E2E
+
+# Selenium end-to-end flows (Tests/Dentology.E2E.Tests). Slow, so they do not block pull requests
+# (work plan §7): they run every night and on demand.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 7 * * *'
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  e2e:
+    name: Selenium E2E (schedule → check-in → treatment → payment → closing)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: |
+          dotnet build Src/Dentology/Dentology.API
+          dotnet build Src/Dentology/Dentology.Client
+          dotnet build Tests/Dentology.E2E.Tests
+
+      - name: E2E tests
+        # The runner image ships Chrome and a matching ChromeDriver (CHROMEWEBDRIVER).
+        # The test starts the API (fresh SQLite, demo data, random password) and the SPA itself.
+        run: >
+          E2E_CHROMEDRIVER="$CHROMEWEBDRIVER/chromedriver" E2E_ARTIFACTS="$GITHUB_WORKSPACE/TestResults/e2e/screens"
+          dotnet test Tests/Dentology.E2E.Tests --no-build --logger "trx" --results-directory TestResults/e2e
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-results
+          path: TestResults/e2e
