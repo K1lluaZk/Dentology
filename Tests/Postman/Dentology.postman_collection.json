@@ -3190,6 +3190,270 @@
       ]
     },
     {
+      "name": "Treatment plans (signed in)",
+      "item": [
+        {
+          "name": "Dentist creates a plan from findings",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/treatment-plans",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 0,\n  \"title\": \"Rehabilitación\",\n  \"phases\": [\n    {\n      \"name\": \"Restauradora\",\n      \"items\": [\n        {\n          \"procedureId\": \"{{perSurfaceProcedureId}}\",\n          \"tooth\": 16,\n          \"surfaces\": \"MO\",\n          \"quantity\": 1\n        },\n        {\n          \"procedureId\": \"{{perSurfaceProcedureId}}\",\n          \"tooth\": 36,\n          \"surfaces\": \"OD\",\n          \"quantity\": 1,\n          \"note\": \"Revisar contacto\"\n        }\n      ]\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "const plan = pm.response.json();",
+                  "pm.test('draft PT number, version 1', () => { pm.expect(plan.number).to.match(/^PT-\\d{5}$/); pm.expect(plan.status).to.eql('Draft'); pm.expect(plan.version).to.eql(1); });",
+                  "pm.test('per-surface items priced by surface', () => { pm.expect(plan.items).to.have.length(2); pm.expect(plan.items[0].quantity).to.eql(2); pm.expect(plan.items[0].amount).to.eql(plan.items[0].unitPrice * 2); });",
+                  "pm.test('total adds the items', () => pm.expect(plan.total).to.eql(plan.items.reduce((s, i) => s + i.amount, 0)));",
+                  "pm.collectionVariables.set('planId', plan.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Receptionist cannot create a plan",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/treatment-plans",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 0,\n  \"phases\": [\n    {\n      \"items\": []\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Saving over an old version is a conflict",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/treatment-plans/{{planId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 0,\n  \"phases\": [\n    {\n      \"items\": []\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code', () => pm.expect(pm.response.json().code).to.eql('treatment_plan_outdated'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dentist splits the plan into phases",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/treatment-plans/{{planId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 1,\n  \"title\": \"Rehabilitación\",\n  \"phases\": [\n    {\n      \"name\": \"Urgencia\",\n      \"items\": [\n        {\n          \"procedureId\": \"{{perSurfaceProcedureId}}\",\n          \"tooth\": 16,\n          \"surfaces\": \"MO\",\n          \"quantity\": 1\n        }\n      ]\n    },\n    {\n      \"name\": \"Restauradora\",\n      \"items\": [\n        {\n          \"procedureId\": \"{{perSurfaceProcedureId}}\",\n          \"tooth\": 36,\n          \"surfaces\": \"OD\",\n          \"quantity\": 1,\n          \"note\": \"Revisar contacto\"\n        }\n      ]\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const plan = pm.response.json();",
+                  "pm.test('version 2, two phases', () => { pm.expect(plan.version).to.eql(2); pm.expect(plan.phases.map(p => p.number)).to.eql([1, 2]); });",
+                  "pm.test('items keep their phase', () => pm.expect(plan.items.map(i => i.phase)).to.eql([1, 2]));",
+                  "pm.collectionVariables.set('planItemId', plan.items[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reception records a partial approval",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/treatment-plans/{{planId}}/approve",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 2,\n  \"itemIds\": [\n    \"{{planItemId}}\"\n  ],\n  \"note\": \"El resto en enero\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const plan = pm.response.json();",
+                  "pm.test('partially approved', () => pm.expect(plan.status).to.eql('PartiallyApproved'));",
+                  "pm.test('item statuses', () => pm.expect(plan.items.map(i => i.status)).to.eql(['Approved', 'Declined']));",
+                  "pm.test('approved total is the chosen item', () => pm.expect(plan.approvedTotal).to.eql(plan.items[0].amount));",
+                  "pm.test('decision recorded', () => { pm.expect(plan.decidedBy).to.be.a('string'); pm.expect(plan.decisionNote).to.eql('El resto en enero'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A decided plan cannot be edited",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/treatment-plans/{{planId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 3,\n  \"phases\": [\n    {\n      \"items\": []\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code', () => pm.expect(pm.response.json().code).to.eql('treatment_plan_not_draft'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Quote PDF",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/treatment-plans/{{planId}}/quote",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('is a PDF', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf'));",
+                  "pm.test('named after the plan', () => pm.expect(pm.response.headers.get('Content-Disposition')).to.match(/presupuesto-PT-\\d{5}\\.pdf/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Patient record lists the plan",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/treatment-plans",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('plan listed', () => pm.expect(pm.response.json().map(p => p.id)).to.include(pm.collectionVariables.get('planId')));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Billing (signed in)",
       "item": [
         {
@@ -4021,6 +4285,14 @@
     },
     {
       "key": "perSurfaceProcedureId",
+      "value": ""
+    },
+    {
+      "key": "planId",
+      "value": ""
+    },
+    {
+      "key": "planItemId",
       "value": ""
     }
   ]
