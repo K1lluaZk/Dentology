@@ -439,3 +439,36 @@ Decided while reviewing the first designs. Design canvas: https://claude.ai/arti
 - **Test fix:** the billing integration helper booked "now + 10 minutes", which is tomorrow after 23:50 branch time;
   it now books earlier in the day instead.
 - No new library.
+
+## 2026-12-13 — Sprints 10–11: interactive odontogram
+
+- **Model:** each save is a new `OdontogramVersion` of the patient (number 1, 2, 3…, unique per patient) holding
+  the whole chart: dentition and every mark. A mark is tooth (FDI) + optional surfaces + condition + status
+  (*Finding* red / *Done* blue) + optional note. Versions are never updated or deleted (work plan §10). Version 0
+  is the empty chart before the first save.
+- **Conditions and their rules:** caries, filling and sealant need surfaces; crown, root canal, implant, missing
+  and extraction are whole-tooth; fracture and "other" take either. One mark per tooth, condition and status
+  (400 `duplicate_mark`); a missing tooth has no other marks (400 `missing_tooth_marked`). Up to 300 marks.
+- **Dentition** (permanent, primary, mixed) only decides which teeth are drawn. Marks on teeth that are not shown
+  are kept, so switching back and forth loses nothing.
+- **Saving:** `PUT /api/patients/{id}/odontogram` sends the whole chart with the version it was loaded at; a newer
+  version saved meanwhile is a 409 `odontogram_outdated` (same pattern as the clinical note). Saving an unchanged
+  chart (marks in any order, note ignored) creates no version and returns the current one. A save may name the
+  visit it was charted in (`appointmentId`, 400 `invalid_appointment` if it is not this patient's).
+- **Permissions:** viewing (chart, versions, PDF) is `ClinicalRecordsView` (Dentist, Assistant, Admin); saving is
+  `ClinicalRecordsEdit` (Dentist). Any dentist of the clinic may edit, not only the treating one: the chart belongs
+  to the patient, not to a visit. Receptionist gets 403. Another clinic's patient is 404.
+- **"View the odontogram as of any date"** (acceptance): the versions list carries each version's time (UTC); the
+  screen picks the newest version recorded on or before the chosen day in the browser's time zone and loads it.
+  No date endpoint was added.
+- **One drawing for screen and PDF:** the chart geometry and the mark symbols live in `Dentology.Contracts`
+  (`OdontogramDrawing`), as plain shapes. The client renders them as SVG elements (with tap targets); the
+  Application layer writes them as an SVG string that the Infrastructure PDF renderer embeds with QuestPDF's
+  `.Svg()`. Infrastructure cannot reference Contracts, so it only receives the finished SVG and text lines.
+- **Tablet:** surfaces and tooth numbers are tap targets, buttons are at least 40 px, the chart scales to the
+  width, and the side panel drops below the chart under 1100 px. Checked on an iPad viewport (landscape and
+  portrait).
+- **PDF:** A4 landscape with the chart, a color legend, the list of marks and page numbers, in the branch's time
+  zone (the visit's branch, else the clinic's first). File name `odontograma-HC-XXXX-vN.pdf`.
+- Not in this sprint: periodontogram (later sprint), linking marks to treatment-plan items (Sprint 12).
+- No new library.

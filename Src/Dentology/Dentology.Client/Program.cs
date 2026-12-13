@@ -36,6 +36,7 @@ builder.Services.AddScoped<IPatientImportApi, PatientImportApi>();
 builder.Services.AddScoped<IMedicalRecordsApi, MedicalRecordsApi>();
 builder.Services.AddScoped<ISchedulingApi, SchedulingApi>();
 builder.Services.AddScoped<IClinicalApi, ClinicalApi>();
+builder.Services.AddScoped<IOdontogramApi, OdontogramApi>();
 builder.Services.AddScoped<IBillingApi, BillingApi>();
 builder.Services.AddScoped<IScheduleLiveUpdates>(sp => new ScheduleLiveUpdates(
     sp.GetRequiredService<ISessionService>(),

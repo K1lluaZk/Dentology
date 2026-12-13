@@ -261,6 +261,7 @@ else
                     <dd>@(_patient?.Insurance?.InsuranceName ?? L["Treatment_NoInsurance"])</dd>
                 </dl>
                 <a class="record-link" href="@($"pacientes/{_appointment.PatientId}")">@L["Treatment_ViewRecord"]</a>
+                <a class="record-link odontogram-link" href="@($"pacientes/{_appointment.PatientId}/odontograma?cita={AppointmentId}")">@L["Odontogram_Open"]</a>
             </section>
 
             @if (_appointment.Status == "InTreatment" && _appointment.TreatmentStartedAt is { } started)

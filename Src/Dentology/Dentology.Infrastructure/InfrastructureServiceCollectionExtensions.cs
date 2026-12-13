@@ -23,8 +23,10 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IMedicalRecordRepository, MedicalRecordRepository>();
         services.AddScoped<ISchedulingRepository, SchedulingRepository>();
         services.AddScoped<IClinicalRepository, ClinicalRepository>();
+        services.AddScoped<IOdontogramRepository, OdontogramRepository>();
         services.AddScoped<IBillingRepository, BillingRepository>();
         services.AddSingleton<IReceiptRenderer, ReceiptRenderer>();
+        services.AddSingleton<IOdontogramRenderer, OdontogramRenderer>();
         services.AddSingleton<ITabularFileReader, TabularFileReader>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();

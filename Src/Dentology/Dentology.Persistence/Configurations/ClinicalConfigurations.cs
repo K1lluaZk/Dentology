@@ -76,3 +76,28 @@ internal sealed class ClinicalNoteAddendumConfiguration : IEntityTypeConfigurati
         builder.HasIndex(a => new { a.ClinicalNoteId, a.AddedAt });
     }
 }
+
+internal sealed class OdontogramVersionConfiguration : IEntityTypeConfiguration<OdontogramVersion>
+{
+    public void Configure(EntityTypeBuilder<OdontogramVersion> builder)
+    {
+        builder.Property(v => v.Dentition).HasConversion<string>().HasMaxLength(16);
+        builder.Property(v => v.Note).HasMaxLength(OdontogramVersion.NoteMaxLength);
+        builder.HasOne<Patient>().WithMany().HasForeignKey(v => v.PatientId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Appointment>().WithMany().HasForeignKey(v => v.AppointmentId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(v => new { v.PatientId, v.Number }).IsUnique();
+
+        // A version's marks are part of it and never change.
+        builder.OwnsMany(v => v.Marks, mark =>
+        {
+            mark.ToTable("OdontogramMarks");
+            mark.WithOwner().HasForeignKey("OdontogramVersionId");
+            mark.Property<int>("Id");
+            mark.HasKey("Id");
+            mark.Property(m => m.Condition).HasConversion<string>().HasMaxLength(16);
+            mark.Property(m => m.Status).HasConversion<string>().HasMaxLength(16);
+            mark.Property(m => m.Note).HasMaxLength(ToothMark.NoteMaxLength);
+        });
+        builder.Navigation(v => v.Marks).HasField("_marks");
+    }
+}

@@ -2889,6 +2889,307 @@
       ]
     },
     {
+      "name": "Odontogram (signed in)",
+      "item": [
+        {
+          "name": "Empty chart before the first version",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/odontogram",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const o = pm.response.json();",
+                  "pm.test('version 0, permanent, no marks', () => { pm.expect(o.version).to.eql(0); pm.expect(o.dentition).to.eql('Permanent'); pm.expect(o.marks).to.eql([]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Receptionist cannot read the odontogram",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/odontogram",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Caries needs its surfaces",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/odontogram",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 0,\n  \"dentition\": \"Permanent\",\n  \"marks\": [\n    {\n      \"tooth\": 16,\n      \"condition\": \"Caries\",\n      \"status\": \"Finding\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code is surfaces_required', () => pm.expect(pm.response.json().code).to.eql('surfaces_required'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Save the first version",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/odontogram",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 0,\n  \"dentition\": \"Permanent\",\n  \"marks\": [\n    {\n      \"tooth\": 16,\n      \"surfaces\": \"MO\",\n      \"condition\": \"Caries\",\n      \"status\": \"Finding\"\n    },\n    {\n      \"tooth\": 11,\n      \"condition\": \"Crown\",\n      \"status\": \"Done\"\n    }\n  ],\n  \"note\": \"Primera evaluación\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const o = pm.response.json();",
+                  "pm.test('version 1 with both marks', () => { pm.expect(o.version).to.eql(1); pm.expect(o.latestVersion).to.eql(1); pm.expect(o.marks.length).to.eql(2); });",
+                  "pm.test('recorded by the dentist', () => pm.expect(o.recordedBy).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Saving over an old version is a conflict",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/odontogram",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 0,\n  \"dentition\": \"Permanent\",\n  \"marks\": [\n    {\n      \"tooth\": 11,\n      \"condition\": \"Crown\",\n      \"status\": \"Done\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code is odontogram_outdated', () => pm.expect(pm.response.json().code).to.eql('odontogram_outdated'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A missing tooth has no other marks",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/odontogram",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 1,\n  \"dentition\": \"Permanent\",\n  \"marks\": [\n    {\n      \"tooth\": 16,\n      \"condition\": \"Missing\",\n      \"status\": \"Done\"\n    },\n    {\n      \"tooth\": 16,\n      \"surfaces\": \"MO\",\n      \"condition\": \"Caries\",\n      \"status\": \"Finding\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code is missing_tooth_marked', () => pm.expect(pm.response.json().code).to.eql('missing_tooth_marked'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Save the second version (caries filled)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/odontogram",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 1,\n  \"dentition\": \"Permanent\",\n  \"marks\": [\n    {\n      \"tooth\": 16,\n      \"surfaces\": \"MO\",\n      \"condition\": \"Filling\",\n      \"status\": \"Done\"\n    },\n    {\n      \"tooth\": 11,\n      \"condition\": \"Crown\",\n      \"status\": \"Done\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('version 2', () => pm.expect(pm.response.json().version).to.eql(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Version history, newest first",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/odontogram/versions",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const v = pm.response.json();",
+                  "pm.test('two versions, newest first', () => pm.expect(v.map(x => x.version)).to.eql([2, 1]));",
+                  "pm.test('counts findings and done work', () => { pm.expect(v[1].findings).to.eql(1); pm.expect(v[0].findings).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The first version is kept as it was",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/odontogram?version=1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const o = pm.response.json();",
+                  "pm.test('still shows the caries', () => pm.expect(o.marks.some(m => m.condition === 'Caries' && m.tooth === 16)).to.be.true);",
+                  "pm.test('knows the latest version', () => pm.expect(o.latestVersion).to.eql(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Odontogram PDF",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/odontogram/pdf?version=2",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{dentistToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('is a PDF', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Billing (signed in)",
       "item": [
         {

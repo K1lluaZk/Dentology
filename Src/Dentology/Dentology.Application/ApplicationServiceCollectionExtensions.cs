@@ -29,6 +29,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<IScheduleSetupService, ScheduleSetupService>();
         services.AddScoped<IProcedureCatalogService, ProcedureCatalogService>();
         services.AddScoped<IClinicalNoteService, ClinicalNoteService>();
+        services.AddScoped<IOdontogramService, OdontogramService>();
         services.AddScoped<IBillingService, BillingService>();
         services.AddScoped<ICashRegisterService, CashRegisterService>();
         return services;

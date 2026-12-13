@@ -49,6 +49,12 @@ else
                     <MedicalHistoryCard PatientId="_patient.Id" Versions="_history" CanEdit="@_user.Can(Permissions.ClinicalRecordsEdit)" />
                 }
 
+                <section class="card odontogram-card" aria-labelledby="odontogram-title">
+                    <h2 id="odontogram-title">@L["Odontogram_Card"]</h2>
+                    <p class="muted">@L["Odontogram_CardHint"]</p>
+                    <a class="btn" href="pacientes/@_patient.Id/odontograma">@L["Odontogram_Open"]</a>
+                </section>
+
                 <ClinicalEvolutionCard PatientId="_patient.Id" />
             }
 

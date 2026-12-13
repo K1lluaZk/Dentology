@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Odontograma</value>
+  </data>
+  <data name="VersionOn" xml:space="preserve">
+    <value>Versión {0} · {1} · {2}</value>
+  </data>
+  <data name="NoVersion" xml:space="preserve">
+    <value>Sin registros todavía</value>
+  </data>
+  <data name="DentitionValue" xml:space="preserve">
+    <value>Dentición: {0}</value>
+  </data>
+  <data name="Dentition_Permanent" xml:space="preserve">
+    <value>permanente</value>
+  </data>
+  <data name="Dentition_Primary" xml:space="preserve">
+    <value>temporal</value>
+  </data>
+  <data name="Dentition_Mixed" xml:space="preserve">
+    <value>mixta</value>
+  </data>
+  <data name="LegendFinding" xml:space="preserve">
+    <value>Hallazgo (por tratar)</value>
+  </data>
+  <data name="LegendDone" xml:space="preserve">
+    <value>Realizado</value>
+  </data>
+  <data name="NoteValue" xml:space="preserve">
+    <value>Nota: {0}</value>
+  </data>
+  <data name="NoMarks" xml:space="preserve">
+    <value>Sin hallazgos ni tratamientos registrados.</value>
+  </data>
+  <data name="Tooth" xml:space="preserve">
+    <value>Pieza</value>
+  </data>
+  <data name="Surfaces" xml:space="preserve">
+    <value>Superficies</value>
+  </data>
+  <data name="Condition" xml:space="preserve">
+    <value>Condición</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="Note" xml:space="preserve">
+    <value>Nota</value>
+  </data>
+  <data name="Printed" xml:space="preserve">
+    <value>Impreso el {0}</value>
+  </data>
+  <data name="Condition_Caries" xml:space="preserve">
+    <value>Caries</value>
+  </data>
+  <data name="Condition_Filling" xml:space="preserve">
+    <value>Obturación / resina</value>
+  </data>
+  <data name="Condition_Sealant" xml:space="preserve">
+    <value>Sellante</value>
+  </data>
+  <data name="Condition_Fracture" xml:space="preserve">
+    <value>Fractura</value>
+  </data>
+  <data name="Condition_Crown" xml:space="preserve">
+    <value>Corona</value>
+  </data>
+  <data name="Condition_RootCanal" xml:space="preserve">
+    <value>Endodoncia</value>
+  </data>
+  <data name="Condition_Implant" xml:space="preserve">
+    <value>Implante</value>
+  </data>
+  <data name="Condition_Missing" xml:space="preserve">
+    <value>Ausente</value>
+  </data>
+  <data name="Condition_Extraction" xml:space="preserve">
+    <value>Extracción</value>
+  </data>
+  <data name="Condition_Other" xml:space="preserve">
+    <value>Otro</value>
+  </data>
+  <data name="Status_Finding" xml:space="preserve">
+    <value>Hallazgo</value>
+  </data>
+  <data name="Status_Done" xml:space="preserve">
+    <value>Realizado</value>
+  </data>
+</root>
