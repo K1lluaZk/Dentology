@@ -1,6 +1,7 @@
 using Dentology.Application.Scheduling;
 using Dentology.Contracts.Dtos.Billing;
 using Dentology.Domain.Billing;
+using Dentology.Domain.Clinical;
 using Dentology.Domain.Identity;
 using Dentology.Domain.Patients;
 using Dentology.Domain.Scheduling;
@@ -16,6 +17,7 @@ internal static class BillingMappings
         charge.Code,
         charge.Name,
         charge.Tooth,
+        ToothSurfaceCodes.FormatOrNull(charge.Surfaces),
         charge.Quantity,
         charge.Amount,
         charge.PaidAmount,
@@ -42,8 +44,8 @@ internal static class BillingMappings
         payment.CashSessionId,
         payment.BalanceAfter,
         [.. payment.Allocations.Select(a => charges.TryGetValue(a.ChargeId, out var charge)
-            ? new PaymentAllocationDto(a.ChargeId, charge.Code, charge.Name, charge.Tooth, a.Amount)
-            : new PaymentAllocationDto(a.ChargeId, string.Empty, string.Empty, null, a.Amount))]);
+            ? new PaymentAllocationDto(a.ChargeId, charge.Code, charge.Name, charge.Tooth, ToothSurfaceCodes.FormatOrNull(charge.Surfaces), a.Amount)
+            : new PaymentAllocationDto(a.ChargeId, string.Empty, string.Empty, null, null, a.Amount))]);
 
     public static CashSessionDto ToDto(
         this CashSession session,

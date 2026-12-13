@@ -45,7 +45,7 @@ internal sealed class FakeBillingApi : IBillingApi
     public static ApiError Problem(HttpStatusCode status, string code) => new(status, code, new Dictionary<string, JsonElement>());
 
     public static ChargeDto Charge(Guid appointmentId, string code, string name, int? tooth, decimal amount, decimal paid)
-        => new(Guid.NewGuid(), appointmentId, "CT-0001", code, name, tooth, 1, amount, paid, amount - paid, Now.AddDays(-1));
+        => new(Guid.NewGuid(), appointmentId, "CT-0001", code, name, tooth, null, 1, amount, paid, amount - paid, Now.AddDays(-1));
 
     public static CashSessionDto OpenSession(decimal openingFloat, decimal cash, decimal card, decimal transfer)
     {

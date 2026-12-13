@@ -171,7 +171,7 @@ public class TreatmentPageTests : SpanishTestContext
             Id = Guid.NewGuid(),
             Version = 3,
             SavedAt = FakeSchedulingApi.At(10, 17),
-            Procedures = [new NoteProcedureDto(FakeClinicalApi.Resin.Id, "RES-01", "Restauración con resina", 46, 1, 3500m, 3500m)],
+            Procedures = [new NoteProcedureDto(FakeClinicalApi.Resin.Id, "RES-01", "Restauración con resina", 46, null, 1, 3500m, 3500m)],
         };
         var cut = RenderAsAna();
         Assert.Equal("Borrador · guardado 10:17", cut.Find(".note-state").TextContent);
@@ -303,7 +303,7 @@ public class TreatmentPageTests : SpanishTestContext
             Version = 2,
             TreatmentDone = "Resina en 46",
             ClosedAt = FakeSchedulingApi.At(10, 40),
-            Procedures = [new NoteProcedureDto(FakeClinicalApi.Resin.Id, "RES-01", "Restauración con resina", 46, 1, 3500m, 3500m)],
+            Procedures = [new NoteProcedureDto(FakeClinicalApi.Resin.Id, "RES-01", "Restauración con resina", 46, null, 1, 3500m, 3500m)],
         };
         var cut = RenderAsAna();
         Assert.Empty(cut.FindAll("textarea"));

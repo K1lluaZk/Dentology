@@ -10,7 +10,7 @@ public class NoteDraftTests
         Id = Guid.NewGuid(),
         Version = 4,
         Reason = "Dolor",
-        Procedures = [new NoteProcedureDto(FakeClinicalApi.Resin.Id, "RES-01", "Resina", 46, 1, 3500m, 3500m)],
+        Procedures = [new NoteProcedureDto(FakeClinicalApi.Resin.Id, "RES-01", "Resina", 46, null, 1, 3500m, 3500m)],
     };
 
     [Fact]

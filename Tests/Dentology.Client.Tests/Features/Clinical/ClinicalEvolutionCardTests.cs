@@ -21,7 +21,7 @@ public class ClinicalEvolutionCardTests : SpanishTestContext
             Id = Guid.NewGuid(),
             Status = "Closed",
             TreatmentDone = "Resina en 46",
-            Procedures = [new NoteProcedureDto(FakeClinicalApi.Resin.Id, "RES-01", "Restauración con resina", 46, 2, 3500m, 7000m)],
+            Procedures = [new NoteProcedureDto(FakeClinicalApi.Resin.Id, "RES-01", "Restauración con resina", 46, null, 2, 3500m, 7000m)],
             Addenda = [new ClinicalNoteAddendumDto(Guid.NewGuid(), "Corrección", DateTime.Today, "Dra. Ana Gómez")],
         });
 

@@ -1,8 +1,8 @@
 namespace Dentology.Domain.Clinical;
 
 /// <summary>
-/// A procedure done in the visit, as written on the note. Code, name and price are copied from the
-/// catalog when the line is saved, so later catalog changes never alter a note (or what was charged).
+/// A procedure done in the visit, as written on the note. Code, name and price (the branch's price) are copied from
+/// the catalog when the line is saved, so later catalog changes never alter a note (or what was charged).
 /// </summary>
 public sealed class NoteProcedure
 {
@@ -12,7 +12,12 @@ public sealed class NoteProcedure
     {
     }
 
-    public NoteProcedure(Procedure procedure, int? tooth, int quantity)
+    /// <summary>
+    /// Follows the procedure's charge unit: general lines take an optional tooth and a quantity; per-tooth lines
+    /// need a tooth (quantity 1); per-surface lines need a tooth and its surfaces, and their quantity is the number
+    /// of surfaces.
+    /// </summary>
+    public NoteProcedure(Procedure procedure, Guid branchId, int? tooth, ToothSurfaces surfaces, int quantity)
     {
         ArgumentNullException.ThrowIfNull(procedure);
         if (!procedure.IsActive)
@@ -27,13 +32,36 @@ public sealed class NoteProcedure
 
         ArgumentOutOfRangeException.ThrowIfLessThan(quantity, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(quantity, MaxQuantity);
+        if ((surfaces & ~AllSurfaces) != 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(surfaces));
+        }
+
+        switch (procedure.ChargeUnit)
+        {
+            case ChargeUnit.General when surfaces != ToothSurfaces.None:
+                throw new ArgumentException("Only per-surface procedures take surfaces.", nameof(surfaces));
+            case ChargeUnit.PerTooth or ChargeUnit.PerSurface when tooth is null:
+                throw new ArgumentException("This procedure is charged per tooth: name the tooth.", nameof(tooth));
+            case ChargeUnit.PerTooth or ChargeUnit.PerSurface when quantity != 1:
+                throw new ArgumentException("Per-tooth and per-surface lines are one tooth each.", nameof(quantity));
+            case ChargeUnit.PerTooth when surfaces != ToothSurfaces.None:
+                throw new ArgumentException("Only per-surface procedures take surfaces.", nameof(surfaces));
+            case ChargeUnit.PerSurface when surfaces == ToothSurfaces.None:
+                throw new ArgumentException("This procedure is charged per surface: mark the surfaces.", nameof(surfaces));
+        }
+
         ProcedureId = procedure.Id;
         Code = procedure.Code;
         Name = procedure.Name;
-        UnitPrice = procedure.Price;
+        UnitPrice = procedure.PriceAt(branchId);
         Tooth = tooth;
-        Quantity = quantity;
+        Surfaces = surfaces;
+        Quantity = procedure.ChargeUnit == ChargeUnit.PerSurface ? ToothSurfaceCodes.Count(surfaces) : quantity;
     }
+
+    private const ToothSurfaces AllSurfaces =
+        ToothSurfaces.Mesial | ToothSurfaces.Occlusal | ToothSurfaces.Distal | ToothSurfaces.Vestibular | ToothSurfaces.Lingual;
 
     public Guid ProcedureId { get; private set; }
 
@@ -44,6 +72,10 @@ public sealed class NoteProcedure
     /// <summary>FDI tooth number, or null when the procedure is not tied to one tooth.</summary>
     public int? Tooth { get; private set; }
 
+    /// <summary>Surfaces treated (per-surface procedures only).</summary>
+    public ToothSurfaces Surfaces { get; private set; }
+
+    /// <summary>Units charged: the quantity, or the number of surfaces of a per-surface line.</summary>
     public int Quantity { get; private set; }
 
     public decimal UnitPrice { get; private set; }

@@ -182,7 +182,7 @@ public sealed class BillingService(
             dto.PaidAt,
             dto.PatientName,
             dto.PatientRecordNumber,
-            [.. dto.Allocations.Select(a => new ReceiptLine(a.Code, a.Name, a.Tooth, a.Amount))],
+            [.. dto.Allocations.Select(a => new ReceiptLine(a.Code, a.Name, a.Tooth, a.Surfaces, a.Amount))],
             dto.Amount,
             dto.Method,
             dto.Reference,

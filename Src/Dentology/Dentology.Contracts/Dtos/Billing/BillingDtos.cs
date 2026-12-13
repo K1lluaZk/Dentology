@@ -24,13 +24,14 @@ public sealed record ChargeDto(
     string Code,
     string Name,
     int? Tooth,
+    string? Surfaces,
     int Quantity,
     decimal Amount,
     decimal PaidAmount,
     decimal Balance,
     DateTime ChargedAt);
 
-public sealed record PaymentAllocationDto(Guid ChargeId, string Code, string Name, int? Tooth, decimal Amount);
+public sealed record PaymentAllocationDto(Guid ChargeId, string Code, string Name, int? Tooth, string? Surfaces, decimal Amount);
 
 /// <summary>A recorded payment; <c>Number</c> is the receipt number ("RC-000001"), times are local.</summary>
 public sealed record PaymentDto(

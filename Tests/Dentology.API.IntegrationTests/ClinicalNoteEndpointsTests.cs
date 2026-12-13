@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Dentology.Contracts.Dtos.Billing;
 using Dentology.Contracts.Dtos.Clinical;
 using Dentology.Contracts.Dtos.Patients;
 using Dentology.Contracts.Dtos.Scheduling;
@@ -137,6 +138,74 @@ public sealed class ClinicalNoteEndpointsTests : IAsyncLifetime, IDisposable
         var note = (await _dentist.GetFromJsonAsync<ClinicalNoteDto>(NoteUrl))!;
 
         Assert.Equal(3500m, note.Total);
+    }
+
+    [Fact]
+    public async Task Catalog_KeepsCategoryUnitAndBranchPrices_OfTheClinicsOwnBranches()
+    {
+        var request = new SaveProcedureRequest
+        {
+            Code = "RES-02",
+            Name = "Resina por superficie",
+            Category = ProcedureCategories.Restorative,
+            ChargeUnit = ChargeUnits.PerSurface,
+            Price = 1800,
+            BranchPrices = [new ProcedureBranchPriceRequest { BranchId = _data.BranchB.Id, Price = 2000 }],
+        };
+
+        var otherClinicsBranch = await _admin.PostAsJsonAsync("/api/procedures", request);
+        request.Category = "Magic";
+        var unknownCategory = await _admin.PostAsJsonAsync("/api/procedures", request);
+        request.Category = ProcedureCategories.Restorative;
+        request.BranchPrices = [new ProcedureBranchPriceRequest { BranchId = _data.BranchA.Id, Price = 2000 }];
+        var created = await _admin.PostAsJsonAsync("/api/procedures", request);
+
+        Assert.Equal(ClinicalErrorCodes.InvalidBranchPrice, await CodeAsync(otherClinicsBranch));
+        Assert.Equal(ClinicalErrorCodes.InvalidCategory, await CodeAsync(unknownCategory));
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var read = (await _dentist.GetFromJsonAsync<List<ProcedureDto>>("/api/procedures"))!.Single(p => p.Code == "RES-02");
+        Assert.Equal((ProcedureCategories.Restorative, ChargeUnits.PerSurface, 1800m), (read.Category, read.ChargeUnit, read.Price));
+        Assert.Equal(2000m, read.PriceAt(_data.BranchA.Id));
+        Assert.Equal(ProcedureCategories.Other, (await _reception.GetFromJsonAsync<List<ProcedureDto>>("/api/procedures"))!.Single(p => p.Code == "RES-01").Category);
+    }
+
+    [Fact]
+    public async Task PerSurfaceVisit_ChargesTheBranchPrice_AndLaterPriceChangesDoNotReachIt()
+    {
+        var filling = await SaveProcedureAsync(null, new SaveProcedureRequest
+        {
+            Code = "RES-02",
+            Name = "Resina por superficie",
+            Category = ProcedureCategories.Restorative,
+            ChargeUnit = ChargeUnits.PerSurface,
+            Price = 1800,
+            BranchPrices = [new ProcedureBranchPriceRequest { BranchId = _data.BranchA.Id, Price = 2000 }],
+        });
+        var request = Draft(0);
+        request.Procedures = [new NoteProcedureRequest { ProcedureId = filling.Id, Tooth = 46, Surfaces = "OM" }];
+
+        var noTooth = await _dentist.PutAsJsonAsync(NoteUrl, new SaveClinicalNoteRequest
+        {
+            Procedures = [new NoteProcedureRequest { ProcedureId = filling.Id, Surfaces = "O" }],
+        });
+        var saved = await SaveAsync(request);
+        Assert.Equal(HttpStatusCode.OK, (await _dentist.PostAsJsonAsync($"{NoteUrl}/close", new CloseClinicalNoteRequest { Version = 1 })).StatusCode);
+        await SaveProcedureAsync(filling.Id, new SaveProcedureRequest
+        {
+            Code = "RES-02",
+            Name = "Resina",
+            Category = ProcedureCategories.Restorative,
+            ChargeUnit = ChargeUnits.PerSurface,
+            Price = 2500,
+            BranchPrices = [new ProcedureBranchPriceRequest { BranchId = _data.BranchA.Id, Price = 2800 }],
+        });
+
+        Assert.Equal(ClinicalErrorCodes.ToothRequired, await CodeAsync(noTooth));
+        var line = Assert.Single(saved.Procedures);
+        Assert.Equal(("MO", 2, 2000m, 4000m), (line.Surfaces, line.Quantity, line.UnitPrice, line.Amount));
+        var charge = Assert.Single((await _reception.GetFromJsonAsync<PatientAccountDto>($"/api/patients/{_camila.Id}/account"))!.Charges);
+        Assert.Equal(("Resina por superficie", 46, "MO", 4000m), (charge.Name, charge.Tooth, charge.Surfaces, charge.Amount));
+        Assert.Equal(4000m, (await _dentist.GetFromJsonAsync<ClinicalNoteDto>(NoteUrl))!.Total);
     }
 
     [Fact]
@@ -313,6 +382,15 @@ public sealed class ClinicalNoteEndpointsTests : IAsyncLifetime, IDisposable
         var response = await _dentist.PutAsJsonAsync(NoteUrl, request);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<ClinicalNoteDto>())!;
+    }
+
+    private async Task<ProcedureDto> SaveProcedureAsync(Guid? id, SaveProcedureRequest request)
+    {
+        var response = id is { } existing
+            ? await _admin.PutAsJsonAsync($"/api/procedures/{existing}", request)
+            : await _admin.PostAsJsonAsync("/api/procedures", request);
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<ProcedureDto>())!;
     }
 
     private async Task<ProcedureDto> CreateProcedureAsync(string code, string name, decimal price)

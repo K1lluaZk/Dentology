@@ -20,12 +20,14 @@ public class ClinicalNoteServiceTests
     private readonly List<ClinicalNoteAddendum> _addenda = [];
     private readonly Procedure _resin = new("RES-01", "Restauración con resina", 3500m);
     private readonly Procedure _old = new("OLD-01", "Antiguo", 100m);
+    private readonly Procedure _filling = new("RES-02", "Resina por superficie", 1800m, ProcedureCategory.Restorative, ChargeUnit.PerSurface);
+    private readonly Procedure _extraction = new("EXO-01", "Extracción simple", 2500m, ProcedureCategory.OralSurgery, ChargeUnit.PerTooth);
     private readonly Appointment _appointment;
 
     public ClinicalNoteServiceTests()
     {
-        _old.Update("OLD-01", "Antiguo", 100m, isActive: false);
-        IReadOnlyList<Procedure> catalog = [_resin, _old];
+        _old.Update("OLD-01", "Antiguo", 100m, isActive: false, ProcedureCategory.Other, ChargeUnit.General);
+        IReadOnlyList<Procedure> catalog = [_resin, _old, _filling, _extraction];
         _clinical.Setup(c => c.GetProceduresAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((IEnumerable<Guid> ids, CancellationToken _) => [.. catalog.Where(p => ids.Contains(p.Id))]);
         _clinical.Setup(c => c.GetNoteByAppointmentAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
@@ -233,5 +235,54 @@ public class ClinicalNoteServiceTests
         var error = await Assert.ThrowsAsync<ConflictException>(() => Service().AddAddendumAsync(_appointment.Id, new AddAddendumRequest { Text = "x" }));
 
         Assert.Equal(ClinicalErrorCodes.NoteNotClosed, error.Code);
+    }
+
+    [Fact]
+    public async Task SaveDraft_PerSurface_ChargesEachSurface_AtTheBranchPrice()
+    {
+        _filling.SetBranchPrices(new Dictionary<Guid, decimal> { [_clinic.Branch.Id] = 2000m });
+        var request = Draft();
+        request.Procedures = [new NoteProcedureRequest { ProcedureId = _filling.Id, Tooth = 46, Surfaces = "dom" }];
+
+        var line = Assert.Single((await Service().SaveDraftAsync(_appointment.Id, request)).Procedures);
+
+        Assert.Equal(("MOD", 3, 2000m, 6000m), (line.Surfaces, line.Quantity, line.UnitPrice, line.Amount));
+    }
+
+    [Theory]
+    [InlineData("RES-02", null, "MOD", 1, ClinicalErrorCodes.ToothRequired)]
+    [InlineData("RES-02", 46, null, 1, ClinicalErrorCodes.SurfacesRequired)]
+    [InlineData("RES-02", 46, "MXZ", 1, ClinicalErrorCodes.InvalidSurfaces)]
+    [InlineData("RES-02", 46, "MOD", 2, ClinicalErrorCodes.InvalidQuantity)]
+    [InlineData("EXO-01", null, null, 1, ClinicalErrorCodes.ToothRequired)]
+    [InlineData("EXO-01", 48, "O", 1, ClinicalErrorCodes.InvalidSurfaces)]
+    [InlineData("EXO-01", 48, null, 2, ClinicalErrorCodes.InvalidQuantity)]
+    [InlineData("RES-01", 46, "O", 1, ClinicalErrorCodes.InvalidSurfaces)]
+    public async Task SaveDraft_FollowsTheChargeUnit(string code, int? tooth, string? surfaces, int quantity, string expected)
+    {
+        var procedure = new[] { _resin, _filling, _extraction }.Single(p => p.Code == code);
+        var request = Draft();
+        request.Procedures = [new NoteProcedureRequest { ProcedureId = procedure.Id, Tooth = tooth, Surfaces = surfaces, Quantity = quantity }];
+
+        var error = await Assert.ThrowsAsync<BusinessRuleException>(() => Service().SaveDraftAsync(_appointment.Id, request));
+
+        Assert.Equal(expected, error.Code);
+        Assert.Empty(_notes);
+    }
+
+    [Fact]
+    public async Task Close_ChargesKeepTheSurfaces_AndIgnoreLaterPriceChanges()
+    {
+        var request = Draft();
+        request.Procedures = [new NoteProcedureRequest { ProcedureId = _filling.Id, Tooth = 36, Surfaces = "OD" }];
+        await Service().SaveDraftAsync(_appointment.Id, request);
+        await Service().CloseAsync(_appointment.Id, new CloseClinicalNoteRequest { Version = 1 });
+
+        _filling.Update("RES-02", "Resina", 2500m, true, ProcedureCategory.Restorative, ChargeUnit.PerSurface);
+        var note = await Service().GetAsync(_appointment.Id);
+
+        var charge = Assert.Single(_charges);
+        Assert.Equal((36, ToothSurfaces.Occlusal | ToothSurfaces.Distal, 3600m), (charge.Tooth, charge.Surfaces, charge.Amount));
+        Assert.Equal(3600m, note.Total);
     }
 }
