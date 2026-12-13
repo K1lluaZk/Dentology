@@ -4035,6 +4035,409 @@
       ]
     },
     {
+      "name": "Plan progress (signed in)",
+      "item": [
+        {
+          "name": "Admin adds the plan visit's dentist",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{planDentistEmail}}\",\n  \"fullName\": \"Dr. Plan Newman\",\n  \"role\": \"Dentist\",\n  \"password\": \"Clave1234\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('planDentistEmail', `plan${Date.now()}@dentology.local`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('planDentistId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin adds the plan visit's chair",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/chairs",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"name\": \"Sillón Plan {{$timestamp}}\",\n  \"sortOrder\": 98\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('planChairId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in as the plan visit's dentist",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{planDentistEmail}}\",\n  \"password\": \"Clave1234\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('planDentistToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Active plans offer what is left to do",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/treatment-plans/active",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{planDentistToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const plan = pm.response.json().find(p => p.id === pm.collectionVariables.get('planId'));",
+                  "pm.test('the partially approved plan is active', () => pm.expect(plan).to.be.an('object'));",
+                  "pm.test('nothing done yet', () => { pm.expect(plan.progress).to.eql(0); pm.expect(plan.acceptedCount).to.eql(1); pm.expect(plan.doneCount).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Book the plan visit",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patientId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"dentistId\": \"{{planDentistId}}\",\n  \"chairId\": \"{{planChairId}}\",\n  \"start\": \"{{planVisitStart}}\",\n  \"durationMinutes\": 5,\n  \"reason\": \"Tratamiento del plan\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 10 minutes from now on the branch's clock (America/Santo_Domingo, UTC-4), on a 5-minute step.",
+                  "const local = new Date(Date.now() - 4 * 3600e3 + 10 * 60e3);",
+                  "local.setUTCMinutes(Math.floor(local.getUTCMinutes() / 5) * 5, 0, 0);",
+                  "pm.collectionVariables.set('planVisitStart', local.toISOString().slice(0, 19));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('planVisitId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Check in the plan visit",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/{{planVisitId}}/check-in",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start the plan visit",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/{{planVisitId}}/start-treatment",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A declined item cannot be done",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/appointments/{{planVisitId}}/clinical-note",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{planDentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 0,\n  \"treatmentDone\": \"x\",\n  \"procedures\": [\n    {\n      \"planItemId\": \"{{declinedPlanItemId}}\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The plan's second item was declined in 'Reception records a partial approval'.",
+                  "pm.sendRequest({ url: pm.variables.replaceIn('{{baseUrl}}/api/treatment-plans/{{planId}}'), header: { Authorization: 'Bearer ' + pm.collectionVariables.get('receptionToken') } }, (err, res) => {",
+                  "  pm.collectionVariables.set('declinedPlanItemId', res.json().items.find(i => i.status === 'Declined').id);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code', () => pm.expect(pm.response.json().code).to.eql('invalid_plan_item'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Note does the approved plan item",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/appointments/{{planVisitId}}/clinical-note",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{planDentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"baseVersion\": 0,\n  \"reason\": \"Control del plan\",\n  \"treatmentDone\": \"Resina 16 MO según plan\",\n  \"procedures\": [\n    {\n      \"planItemId\": \"{{planItemId}}\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const line = pm.response.json().procedures[0];",
+                  "pm.test('copied from the plan', () => { pm.expect(line.planItemId).to.eql(pm.collectionVariables.get('planItemId')); pm.expect(line.planNumber).to.match(/^PT-\\d{5}$/); pm.expect(line.tooth).to.eql(16); pm.expect(line.surfaces).to.eql('MO'); });",
+                  "pm.collectionVariables.set('planVisitNoteVersion', pm.response.json().version);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Close the plan visit's note",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/{{planVisitId}}/clinical-note/close",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{planDentistToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": \"{{planVisitNoteVersion}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('closed', () => pm.expect(pm.response.json().status).to.eql('Closed'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Closing the note completed the plan",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/treatment-plans/{{planId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{receptionToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const plan = pm.response.json();",
+                  "pm.test('progress 100%, completed', () => { pm.expect(plan.progress).to.eql(100); pm.expect(plan.doneCount).to.eql(1); pm.expect(plan.status).to.eql('Completed'); pm.expect(plan.completedAt).to.be.a('string'); });",
+                  "const item = plan.items.find(i => i.id === pm.collectionVariables.get('planItemId'));",
+                  "pm.test('item done in the visit', () => { pm.expect(item.status).to.eql('Done'); pm.expect(item.doneInAppointmentId).to.eql(pm.collectionVariables.get('planVisitId')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A completed plan is no longer active",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/treatment-plans/active",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{planDentistToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('not offered', () => pm.expect(pm.response.json().map(p => p.id)).to.not.include(pm.collectionVariables.get('planId')));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Patient import (signed in)",
       "item": [
         {
@@ -4293,6 +4696,38 @@
     },
     {
       "key": "planItemId",
+      "value": ""
+    },
+    {
+      "key": "planDentistId",
+      "value": ""
+    },
+    {
+      "key": "planDentistEmail",
+      "value": ""
+    },
+    {
+      "key": "planDentistToken",
+      "value": ""
+    },
+    {
+      "key": "planChairId",
+      "value": ""
+    },
+    {
+      "key": "planVisitId",
+      "value": ""
+    },
+    {
+      "key": "planVisitNoteVersion",
+      "value": ""
+    },
+    {
+      "key": "declinedPlanItemId",
+      "value": ""
+    },
+    {
+      "key": "planVisitStart",
       "value": ""
     }
   ]
