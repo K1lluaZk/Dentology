@@ -121,7 +121,7 @@ public static class OdontogramDrawing
         {
             var toothMarks = byTooth[slot.Tooth].ToList();
             DrawTooth(shapes, slot, toothMarks);
-            var labelY = slot.Upper ? slot.Y - 8 : slot.Y + Box + 16;
+            var labelY = slot.Upper ? slot.Y - 11 : slot.Y + Box + 19;
             var selected = slot.Tooth == selectedTooth;
             shapes.Add(new TextShape(slot.X + (Box / 2), labelY, Number(slot.Tooth), 11, selected ? SelectedColor : LabelColor, selected, slot.Tooth));
             if (selected)
@@ -148,7 +148,7 @@ public static class OdontogramDrawing
         {
             var color = Color(mark.Status);
             var (cx, cy) = (x + (Box / 2), y + (Box / 2));
-            var rootEnd = slot.Upper ? y - 10 : y + Box + 10;
+            var rootEnd = slot.Upper ? y - 6 : y + Box + 6;
             switch (mark.Condition)
             {
                 case ToothConditionNames.Missing or ToothConditionNames.Extraction:
