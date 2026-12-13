@@ -1,0 +1,4 @@
+Nombre;Apellidos;Cédula;Fecha de nacimiento;Sexo;Teléfono;ARS
+Importada;Postman Uno;;14/03/1992;F;809-555-7101;Privado
+Importado;Postman Dos;;02/05/1980;M;829-555-7102;
+Sin;Telefono;;;;;
