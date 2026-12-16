@@ -15,6 +15,7 @@ public class UserServiceTests
     private readonly Mock<IRepository<Branch>> _branches = new();
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
     private readonly Mock<ICurrentUserContext> _currentUser = new();
+    private readonly Mock<IRefreshTokenRepository> _refreshTokens = new();
     private readonly IdentityPasswordHasher _hasher = new();
 
     [Fact]
@@ -104,6 +105,42 @@ public class UserServiceTests
             new UpdateUserRequest { FullName = "X", Role = "Dentist" }));
     }
 
+    [Fact]
+    public async Task ResetPassword_SetsTheHash_Unlocks_AndSignsOutEverywhere()
+    {
+        var user = new User("dra@clinica.do", "Dra. Bloqueada", UserRole.Dentist);
+        user.SetPasswordHash("old");
+        user.RegisterFailedSignIn(DateTime.UtcNow, 1, TimeSpan.FromHours(1));
+        var token = new RefreshToken(user.Id, "hash", DateTime.UtcNow.AddDays(1), isPersistent: true);
+        _users.Setup(u => u.GetByIdAsync(user.Id, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _refreshTokens.Setup(r => r.GetActiveForUserAsync(user.Id, It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync([token]);
+
+        var dto = await CreateService().ResetPasswordAsync(user.Id, new ResetPasswordRequest { NewPassword = "Nueva1234" });
+
+        Assert.True(_hasher.Verify(user, "Nueva1234"));
+        Assert.False(dto.IsLockedOut);
+        Assert.NotNull(token.RevokedAt);
+        _unitOfWork.Verify(u => u.CompleteAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ResetPassword_WithAWeakPassword_IsRefused()
+    {
+        var user = new User("dra@clinica.do", "Dra. X", UserRole.Dentist);
+        _users.Setup(u => u.GetByIdAsync(user.Id, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        var error = await Assert.ThrowsAsync<BusinessRuleException>(() => CreateService().ResetPasswordAsync(user.Id, new ResetPasswordRequest { NewPassword = "corta" }));
+
+        Assert.Equal(PasswordPolicy.WeakPasswordCode, error.Code);
+        _unitOfWork.Verify(u => u.CompleteAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ResetPassword_UnknownUser_IsNotFound()
+    {
+        await Assert.ThrowsAsync<NotFoundException>(() => CreateService().ResetPasswordAsync(Guid.NewGuid(), new ResetPasswordRequest { NewPassword = "Nueva1234" }));
+    }
+
     private static CreateUserRequest NewUser() => new()
     {
         Email = "nuevo@clinica.do",
@@ -113,5 +150,5 @@ public class UserServiceTests
     };
 
     private UserService CreateService()
-        => new(_users.Object, _branches.Object, _unitOfWork.Object, _hasher, _currentUser.Object);
+        => new(_users.Object, _branches.Object, _unitOfWork.Object, _hasher, _refreshTokens.Object, _currentUser.Object, TimeProvider.System);
 }

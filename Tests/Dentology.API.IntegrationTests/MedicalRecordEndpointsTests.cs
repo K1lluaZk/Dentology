@@ -97,7 +97,6 @@ public sealed class MedicalRecordEndpointsTests : IAsyncLifetime, IDisposable
     }
 
     [Theory]
-    [InlineData(UserRole.Admin)]
     [InlineData(UserRole.Receptionist)]
     [InlineData(UserRole.Assistant)]
     public async Task History_OnlyTheDentistEdits(UserRole role)
@@ -174,8 +173,20 @@ public sealed class MedicalRecordEndpointsTests : IAsyncLifetime, IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    [Fact]
+    public async Task Admin_HoldsEveryPermission_EditsHistory_AndDeactivatesAlerts()
+    {
+        var alert = await AddAlertAsync(_reception, "Anticoagulantes", AlertSeverities.Caution);
+        using var admin = await TestData.SignedInClientAsync(_factory, UserRole.Admin);
+
+        var history = await admin.PutAsJsonAsync(HistoryUrl, new SaveMedicalHistoryRequest { Medications = "Ninguno" });
+        var deactivate = await admin.PostAsJsonAsync($"{AlertsUrl}/{alert.Id}/deactivate", new DeactivateMedicalAlertRequest { Reason = "Ya no aplica" });
+
+        Assert.Equal(HttpStatusCode.OK, history.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, deactivate.StatusCode);
+    }
+
     [Theory]
-    [InlineData(UserRole.Admin)]
     [InlineData(UserRole.Receptionist)]
     [InlineData(UserRole.Assistant)]
     public async Task Deactivate_OnlyTheDentist(UserRole role)

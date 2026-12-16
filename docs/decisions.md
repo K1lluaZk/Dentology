@@ -573,3 +573,22 @@ Decided while reviewing the first designs. Design canvas: https://claude.ai/arti
   Receptionist): the day's shifts at a branch, one shift, its invoices and its report PDF (totals by method, cash
   count, payments, voids, invoices with the NCF range used, signature lines).
 - No new library (PDFs use QuestPDF, already in place).
+
+## 2026-12-13 — Admin console: the admin holds every permission
+
+- **Owner decision:** the Admin can do everything. `Permissions.RolesByPermission` adds `Admin` to every permission,
+  so the admin now also edits clinical notes, the anamnesis and the odontogram, creates treatment plans and
+  deactivates medical alerts (before: dentist only). The "own appointments only" limit applies to dentists, not to
+  the admin. Clinical records keep their author: the note stays the appointment dentist's; the audit fields record
+  that the admin changed it. Work plan §12 updated.
+- **Admin console** (`/administracion`, Admin only, new menu entry): users with role, branch and state (active,
+  inactive, locked out), search and role filters, create, edit (role, branch, active) and reset password; and a
+  read-only matrix of roles × permissions built from `Permissions.All`.
+- **Roles stay fixed** (Admin, Dentist, Receptionist, Assistant): what a person can do is changed by changing their
+  role. Editable permissions per role (custom roles stored per clinic) are not done: they would move authorization
+  from code to the database and need permission claims in the token. Revisit if the clinic asks for it.
+- **New endpoint** `POST /api/users/{id}/password` (`settings`): sets a new password (same policy as creation),
+  lifts a lockout and revokes the user's refresh tokens (signed out everywhere; an access token already issued lasts
+  until it expires). `UserDto` gains `IsLockedOut`. An admin still cannot change their own role or deactivate
+  themselves.
+- No new library.

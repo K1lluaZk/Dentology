@@ -256,9 +256,25 @@ Consejos:
 - Si Excel quitó los ceros a la izquierda de la cédula, el sistema los repone.
 - La ARS debe existir con el mismo nombre en el sistema; "Privado", "Ninguno" o vacío = sin seguro.
 
-### 6.3 Usuarios y ARS
+### 6.3 Usuarios y roles (Administración)
 
-En esta versión los usuarios nuevos y las ARS se crean desde el equipo técnico (no hay pantalla todavía).
+El administrador tiene **todos los permisos**: puede hacer todo lo que hacen los demás roles (cobrar, anular,
+escribir notas clínicas y odontogramas, crear planes, cerrar cualquier turno). Lo que hace queda registrado a su
+nombre.
+
+En el menú, **Administración** abre la pantalla de usuarios y roles:
+
+- **Tarjetas de arriba:** cuántas personas activas hay en cada rol. Toca una para ver solo ese rol.
+- **Nuevo usuario:** correo, nombre, rol, sede (vacío = todas) y contraseña inicial (mínimo 8 caracteres, con letras
+  y números). Entrégale la contraseña en persona.
+- **Editar:** cambia nombre, rol o sede, o desmarca **Cuenta activa** para que ya no pueda entrar (su historial se
+  conserva; nunca se borra). No puedes cambiar tu propio rol ni desactivarte.
+- **Restablecer contraseña:** pone una contraseña nueva, **desbloquea** la cuenta (estado *Bloqueado* tras varios
+  intentos fallidos) y cierra su sesión en todos sus dispositivos.
+- **Roles y permisos:** la tabla de qué puede hacer cada rol. Para cambiar lo que puede hacer una persona, cambia su
+  rol.
+
+Las ARS todavía se crean desde el equipo técnico.
 
 ---
 

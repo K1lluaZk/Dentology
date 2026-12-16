@@ -15,6 +15,9 @@ public interface IUserService
     Task<UserDto> CreateAsync(CreateUserRequest request, CancellationToken cancellationToken = default);
 
     Task<UserDto> UpdateAsync(Guid id, UpdateUserRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Sets a new password, lifts a lockout and signs the user out of every device.</summary>
+    Task<UserDto> ResetPasswordAsync(Guid id, ResetPasswordRequest request, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Staff accounts of the current clinic (Admin only, enforced by the API).</summary>
@@ -23,7 +26,9 @@ public sealed class UserService(
     IRepository<Branch> branches,
     IUnitOfWork unitOfWork,
     IPasswordHasher passwordHasher,
-    ICurrentUserContext currentUser) : IUserService
+    IRefreshTokenRepository refreshTokens,
+    ICurrentUserContext currentUser,
+    TimeProvider timeProvider) : IUserService
 {
     public const string EmailTakenCode = "email_taken";
     public const string InvalidRoleCode = "invalid_role";
@@ -33,7 +38,7 @@ public sealed class UserService(
     public async Task<IReadOnlyList<UserDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var all = await users.GetAllAsync(cancellationToken).ConfigureAwait(false);
-        return [.. all.OrderBy(u => u.FullName, StringComparer.CurrentCulture).Select(u => u.ToDto())];
+        return [.. all.OrderBy(u => u.FullName, StringComparer.CurrentCulture).Select(ToDto)];
     }
 
     public async Task<UserDto> CreateAsync(CreateUserRequest request, CancellationToken cancellationToken = default)
@@ -52,7 +57,7 @@ public sealed class UserService(
         user.SetPasswordHash(passwordHasher.Hash(user, request.Password));
         await users.AddAsync(user, cancellationToken).ConfigureAwait(false);
         await unitOfWork.CompleteAsync(cancellationToken).ConfigureAwait(false);
-        return user.ToDto();
+        return ToDto(user);
     }
 
     public async Task<UserDto> UpdateAsync(Guid id, UpdateUserRequest request, CancellationToken cancellationToken = default)
@@ -71,8 +76,29 @@ public sealed class UserService(
 
         user.Update(request.FullName, role, request.BranchId, request.IsActive);
         await unitOfWork.CompleteAsync(cancellationToken).ConfigureAwait(false);
-        return user.ToDto();
+        return ToDto(user);
     }
+
+    public async Task<UserDto> ResetPasswordAsync(Guid id, ResetPasswordRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var user = await users.GetByIdAsync(id, cancellationToken).ConfigureAwait(false)
+            ?? throw new NotFoundException(nameof(User), id);
+        PasswordPolicy.EnsureValid(request.NewPassword);
+
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        user.SetPasswordHash(passwordHasher.Hash(user, request.NewPassword));
+        user.Unlock();
+        foreach (var token in await refreshTokens.GetActiveForUserAsync(user.Id, now, cancellationToken).ConfigureAwait(false))
+        {
+            token.Revoke(now);
+        }
+
+        await unitOfWork.CompleteAsync(cancellationToken).ConfigureAwait(false);
+        return ToDto(user);
+    }
+
+    private UserDto ToDto(User user) => user.ToDto() with { IsLockedOut = user.IsLockedOut(timeProvider.GetUtcNow().UtcDateTime) };
 
     /// <summary>Exact role name only (no numbers, no case changes): "Dentist", not "dentist" or "1".</summary>
     private static UserRole ParseRole(string role)

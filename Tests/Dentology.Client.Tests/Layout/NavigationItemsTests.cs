@@ -46,13 +46,18 @@ public class NavigationItemsTests
     }
 
     [Fact]
-    public void Admin_SeesCashRegisterAndSettings_ButNotTreatment()
+    public void Admin_SeesEverything_AndTheAdministrationView()
     {
         var keys = KeysFor(UserInRole(Roles.Admin));
 
-        Assert.Contains("Nav_CashRegister", keys);
-        Assert.Contains("Nav_Settings", keys);
-        Assert.DoesNotContain("Nav_Treatment", keys);
+        Assert.Equal(NavigationItems.All.Select(item => item.ResourceKey), keys);
+        Assert.Contains("Nav_Admin", keys);
+    }
+
+    [Fact]
+    public void OnlyTheAdmin_SeesTheAdministrationView()
+    {
+        Assert.All([Roles.Dentist, Roles.Receptionist, Roles.Assistant], role => Assert.DoesNotContain("Nav_Admin", KeysFor(UserInRole(role))));
     }
 
     [Fact]

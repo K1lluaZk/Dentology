@@ -1,5 +1,5 @@
 @page "/pacientes/{Id:guid}/anamnesis"
-@attribute [Authorize(Roles = Roles.Dentist)]
+@attribute [Authorize(Roles = Roles.Admin + "," + Roles.Dentist)]
 @inject IStringLocalizer<SharedResource> L
 @inject IPatientsApi Patients
 @inject IMedicalRecordsApi Api

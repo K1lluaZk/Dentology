@@ -1,5 +1,6 @@
 using System.Globalization;
 using Dentology.Client;
+using Dentology.Client.Features.Admin;
 using Dentology.Client.Features.Billing;
 using Dentology.Client.Features.Clinical;
 using Dentology.Client.Features.Patients;
@@ -41,6 +42,7 @@ builder.Services.AddScoped<IOdontogramApi, OdontogramApi>();
 builder.Services.AddScoped<ITreatmentPlansApi, TreatmentPlansApi>();
 builder.Services.AddScoped<IBillingApi, BillingApi>();
 builder.Services.AddScoped<IFiscalSettingsApi, FiscalSettingsApi>();
+builder.Services.AddScoped<IUsersApi, UsersApi>();
 builder.Services.AddScoped<IScheduleLiveUpdates>(sp => new ScheduleLiveUpdates(
     sp.GetRequiredService<ISessionService>(),
     new Uri(new Uri(apiBaseUrl), ScheduleHubContract.Path.TrimStart('/'))));

@@ -1,0 +1,443 @@
+@page "/administracion"
+@attribute [Authorize(Roles = Roles.Admin)]
+@using Dentology.Contracts.Dtos.Branches
+@using Dentology.Contracts.Dtos.Users
+@inject IStringLocalizer<SharedResource> L
+@inject IUsersApi Api
+@inject AuthenticationStateProvider Auth
+
+<PageTitle>@L["Nav_Admin"] · @L["AppName"]</PageTitle>
+
+<PageHeader Eyebrow="@L["Nav_Admin"]" Title="@L["Admin_Title"]" Subtitle="@L["Admin_Subtitle"]">
+    <Actions>
+        <button type="button" class="btn btn-primary new-user" @onclick="StartCreate">@L["Admin_NewUser"]</button>
+    </Actions>
+</PageHeader>
+
+@if (_loadError is not null)
+{
+    <div class="alert alert-error" role="alert">@_loadError</div>
+}
+else if (_users is null)
+{
+    <p class="muted">@L["Common_Loading"]</p>
+}
+else
+{
+    <div class="role-summary">
+        @foreach (var role in Roles.All)
+        {
+            <button type="button" class="card role-card @(_roleFilter == role ? "selected" : null)" data-role="@role"
+                    aria-pressed="@(_roleFilter == role ? "true" : "false")" @onclick="() => ToggleRoleFilter(role)">
+                <span class="role-count">@_users.Count(u => u.Role == role && u.IsActive)</span>
+                <span class="role-name">@L["Admin_RolePlural_" + role]</span>
+            </button>
+        }
+    </div>
+
+    @if (_form is not null)
+    {
+        <section class="card user-form" aria-labelledby="user-form-title">
+            <h2 id="user-form-title">@(_form.Id is null ? L["Admin_NewUser"] : L["Admin_EditUser", _form.FullName])</h2>
+            <form @onsubmit="SaveAsync" novalidate>
+                <div class="form-grid">
+                    @if (_form.Id is null)
+                    {
+                        <FormField Label="@L["Admin_Email"]" Required>
+                            <input class="user-email" type="email" maxlength="256" autocomplete="off" @bind="_form.Email" />
+                        </FormField>
+                    }
+                    <FormField Label="@L["Admin_FullName"]" Required>
+                        <input class="user-name" maxlength="200" @bind="_form.FullName" />
+                    </FormField>
+                    <FormField Label="@L["Admin_Role"]" Required Hint="@(_form.IsMe ? L["Admin_OwnAccessHint"] : null)">
+                        <select class="user-role" @bind="_form.Role" disabled="@_form.IsMe">
+                            @foreach (var role in Roles.All)
+                            {
+                                <option value="@role">@L["Role_" + role]</option>
+                            }
+                        </select>
+                    </FormField>
+                    <FormField Label="@L["Admin_Branch"]" Hint="@L["Admin_BranchHint"]">
+                        <select class="user-branch" @bind="_form.BranchId">
+                            <option value="">@L["Admin_AllBranches"]</option>
+                            @foreach (var branch in _branches)
+                            {
+                                <option value="@branch.Id">@branch.Name</option>
+                            }
+                        </select>
+                    </FormField>
+                    @if (_form.Id is null)
+                    {
+                        <FormField Label="@L["Admin_Password"]" Required Hint="@L["Admin_PasswordHint"]">
+                            <input class="user-password" type="password" autocomplete="new-password" maxlength="128" @bind="_form.Password" />
+                        </FormField>
+                    }
+                    else
+                    {
+                        <label class="check">
+                            <input class="user-active" type="checkbox" @bind="_form.IsActive" disabled="@_form.IsMe" />
+                            @L["Admin_Active"]
+                        </label>
+                    }
+                </div>
+                @if (_formError is not null)
+                {
+                    <div class="alert alert-error" role="alert">@_formError</div>
+                }
+                <div class="form-buttons">
+                    <button type="button" class="btn cancel" @onclick="() => _form = null">@L["Admin_Cancel"]</button>
+                    <button type="submit" class="btn btn-primary save" disabled="@_busy">@L["Admin_Save"]</button>
+                </div>
+            </form>
+        </section>
+    }
+
+    @if (_reset is not null)
+    {
+        <section class="card password-form" aria-labelledby="password-title">
+            <h2 id="password-title">@L["Admin_ResetTitle", _reset.FullName]</h2>
+            <p class="card-hint">@L["Admin_ResetHint"]</p>
+            <form @onsubmit="ResetAsync" novalidate>
+                <div class="form-grid">
+                    <FormField Label="@L["Admin_NewPassword"]" Required Hint="@L["Admin_PasswordHint"]">
+                        <input class="new-password" type="password" autocomplete="new-password" maxlength="128" @bind="_newPassword" />
+                    </FormField>
+                    <FormField Label="@L["Admin_ConfirmPassword"]" Required>
+                        <input class="confirm-password" type="password" autocomplete="new-password" maxlength="128" @bind="_confirmPassword" />
+                    </FormField>
+                </div>
+                @if (_formError is not null)
+                {
+                    <div class="alert alert-error" role="alert">@_formError</div>
+                }
+                <div class="form-buttons">
+                    <button type="button" class="btn cancel" @onclick="() => _reset = null">@L["Admin_Cancel"]</button>
+                    <button type="submit" class="btn btn-primary save-password" disabled="@_busy">@L["Admin_ResetButton"]</button>
+                </div>
+            </form>
+        </section>
+    }
+
+    @if (_message is not null)
+    {
+        <div class="alert alert-success admin-message" role="status">@_message</div>
+    }
+
+    <section class="card admin-card">
+        <div class="admin-toolbar">
+            <div class="tabs" role="tablist">
+                <button type="button" role="tab" class="tab users-tab" aria-selected="@(_tab == UsersTab ? "true" : "false")" @onclick="() => _tab = UsersTab">
+                    @L["Admin_TabUsers", _users.Count]
+                </button>
+                <button type="button" role="tab" class="tab roles-tab" aria-selected="@(_tab == RolesTab ? "true" : "false")" @onclick="() => _tab = RolesTab">
+                    @L["Admin_TabRoles"]
+                </button>
+            </div>
+            @if (_tab == UsersTab)
+            {
+                <div class="filters">
+                    <input class="user-search" type="search" placeholder="@L["Admin_Search"]" aria-label="@L["Admin_Search"]" @bind="_search" @bind:event="oninput" />
+                    <select class="role-filter" aria-label="@L["Admin_Role"]" @bind="_roleFilter">
+                        <option value="">@L["Admin_AllRoles"]</option>
+                        @foreach (var role in Roles.All)
+                        {
+                            <option value="@role">@L["Role_" + role]</option>
+                        }
+                    </select>
+                    <label class="check">
+                        <input class="show-inactive" type="checkbox" @bind="_showInactive" />
+                        @L["Admin_ShowInactive"]
+                    </label>
+                </div>
+            }
+        </div>
+
+        @if (_tab == UsersTab)
+        {
+            @if (Visible.Count == 0)
+            {
+                <p class="muted empty">@L["Admin_NoUsers"]</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="data-table users-table">
+                        <thead>
+                            <tr>
+                                <th>@L["Admin_FullName"]</th>
+                                <th>@L["Admin_Role"]</th>
+                                <th>@L["Admin_Branch"]</th>
+                                <th>@L["Admin_State"]</th>
+                                <th><span class="visually-hidden">@L["Treatment_Action"]</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var user in Visible)
+                            {
+                                <tr class="@(user.IsActive ? null : "inactive")" data-user="@user.Email">
+                                    <td>
+                                        <strong>@user.FullName</strong>
+                                        @if (user.Id == _myId)
+                                        {
+                                            <span class="badge badge-muted me">@L["Admin_You"]</span>
+                                        }
+                                        <div class="muted email">@user.Email</div>
+                                    </td>
+                                    <td><span class="badge role-badge role-@user.Role.ToLowerInvariant()">@L["Role_" + user.Role]</span></td>
+                                    <td>@BranchName(user.BranchId)</td>
+                                    <td><span class="badge state @StateClass(user)">@L[StateKey(user)]</span></td>
+                                    <td class="row-action">
+                                        <button type="button" class="btn btn-small edit" @onclick="() => StartEdit(user)">@L["Admin_Edit"]</button>
+                                        <button type="button" class="btn btn-small reset" @onclick="() => StartReset(user)">@L["Admin_ResetButton"]</button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        }
+        else
+        {
+            <p class="card-hint matrix-hint">@L["Admin_RolesHint"]</p>
+            <div class="table-wrap">
+                <table class="data-table permission-matrix">
+                    <thead>
+                        <tr>
+                            <th>@L["Admin_Permission"]</th>
+                            @foreach (var role in Roles.All)
+                            {
+                                <th class="role-col">@L["Role_" + role]</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var permission in Permissions.All)
+                        {
+                            <tr data-permission="@permission">
+                                <td>@L[AdminErrors.PermissionKey(permission)]</td>
+                                @foreach (var role in Roles.All)
+                                {
+                                    var granted = Permissions.IsGranted(role, permission);
+                                    <td class="role-col @(granted ? "granted" : "denied")" data-role="@role">
+                                        @if (granted)
+                                        {
+                                            <span aria-label="@L["Admin_Granted"]">✓</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="muted" aria-label="@L["Admin_Denied"]">—</span>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    private const string UsersTab = "users";
+    private const string RolesTab = "roles";
+
+    private List<UserDto>? _users;
+    private List<BranchDto> _branches = [];
+    private Guid? _myId;
+    private string? _loadError;
+    private string _tab = UsersTab;
+    private string? _search;
+    private string _roleFilter = string.Empty;
+    private bool _showInactive;
+    private UserForm? _form;
+    private UserDto? _reset;
+    private string? _newPassword;
+    private string? _confirmPassword;
+    private string? _formError;
+    private string? _message;
+    private bool _busy;
+
+    /// <summary>The users that match the search, role filter and the inactive switch.</summary>
+    private List<UserDto> Visible => [.. _users!
+        .Where(u => _showInactive || u.IsActive)
+        .Where(u => _roleFilter.Length == 0 || u.Role == _roleFilter)
+        .Where(u => string.IsNullOrWhiteSpace(_search)
+            || u.FullName.Contains(_search.Trim(), StringComparison.CurrentCultureIgnoreCase)
+            || u.Email.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase))];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await Auth.GetAuthenticationStateAsync();
+        _myId = Guid.TryParse(state.User.FindFirst("sub")?.Value, out var id) ? id : null;
+
+        var users = await Api.GetAllAsync();
+        var branches = await Api.GetBranchesAsync();
+        if ((users.Error ?? branches.Error) is { } error)
+        {
+            _loadError = error.IsNetwork ? L["Common_NetworkError"] : L["Common_LoadError"];
+            return;
+        }
+
+        _users = users.Value!;
+        _branches = branches.Value!;
+    }
+
+    private void ToggleRoleFilter(string role)
+    {
+        _roleFilter = _roleFilter == role ? string.Empty : role;
+        _tab = UsersTab;
+    }
+
+    private string BranchName(Guid? branchId)
+        => branchId is { } id ? _branches.FirstOrDefault(b => b.Id == id)?.Name ?? "—" : L["Admin_AllBranches"];
+
+    private static string StateKey(UserDto user) => user switch
+    {
+        { IsActive: false } => "Admin_StateInactive",
+        { IsLockedOut: true } => "Admin_StateLocked",
+        _ => "Admin_StateActive",
+    };
+
+    private static string StateClass(UserDto user) => user switch
+    {
+        { IsActive: false } => "badge-muted",
+        { IsLockedOut: true } => "badge-severe",
+        _ => "badge-ok",
+    };
+
+    private void StartCreate()
+    {
+        Clear();
+        _form = new UserForm { Role = Roles.Receptionist, IsActive = true };
+    }
+
+    private void StartEdit(UserDto user)
+    {
+        Clear();
+        _form = new UserForm
+        {
+            Id = user.Id,
+            FullName = user.FullName,
+            Role = user.Role,
+            BranchId = user.BranchId?.ToString() ?? string.Empty,
+            IsActive = user.IsActive,
+            IsMe = user.Id == _myId,
+        };
+    }
+
+    private void StartReset(UserDto user)
+    {
+        Clear();
+        _reset = user;
+    }
+
+    private void Clear()
+    {
+        _form = null;
+        _reset = null;
+        _newPassword = null;
+        _confirmPassword = null;
+        _formError = null;
+        _message = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        var form = _form!;
+        _formError = Validate(form);
+        if (_formError is not null)
+        {
+            return;
+        }
+
+        Guid? branchId = Guid.TryParse(form.BranchId, out var parsed) ? parsed : null;
+        _busy = true;
+        var result = form.Id is { } id
+            ? await Api.UpdateAsync(id, new UpdateUserRequest { FullName = form.FullName!.Trim(), Role = form.Role, BranchId = branchId, IsActive = form.IsActive })
+            : await Api.CreateAsync(new CreateUserRequest { Email = form.Email!.Trim(), FullName = form.FullName!.Trim(), Role = form.Role, BranchId = branchId, Password = form.Password! });
+        _busy = false;
+        if (result.Error is { } error)
+        {
+            _formError = AdminErrors.Text(L, error);
+            return;
+        }
+
+        var saved = result.Value!;
+        _users = [.. _users!.Where(u => u.Id != saved.Id).Append(saved).OrderBy(u => u.FullName, StringComparer.CurrentCulture)];
+        _form = null;
+        _message = form.Id is null ? L["Admin_Created", saved.FullName] : L["Admin_Updated", saved.FullName];
+    }
+
+    private string? Validate(UserForm form)
+    {
+        if (form.Id is null && (string.IsNullOrWhiteSpace(form.Email) || !form.Email.Contains('@', StringComparison.Ordinal)))
+        {
+            return L["Admin_EmailRequired"];
+        }
+
+        if (string.IsNullOrWhiteSpace(form.FullName))
+        {
+            return L["Admin_NameRequired"];
+        }
+
+        return form.Id is null && !IsStrong(form.Password) ? L["AdminError_weak_password"] : null;
+    }
+
+    private async Task ResetAsync()
+    {
+        _formError = null;
+        if (!IsStrong(_newPassword))
+        {
+            _formError = L["AdminError_weak_password"];
+            return;
+        }
+
+        if (_newPassword != _confirmPassword)
+        {
+            _formError = L["Admin_PasswordMismatch"];
+            return;
+        }
+
+        _busy = true;
+        var result = await Api.ResetPasswordAsync(_reset!.Id, new ResetPasswordRequest { NewPassword = _newPassword! });
+        _busy = false;
+        if (result.Error is { } error)
+        {
+            _formError = AdminErrors.Text(L, error);
+            return;
+        }
+
+        var saved = result.Value!;
+        _users = [.. _users!.Select(u => u.Id == saved.Id ? saved : u)];
+        _reset = null;
+        _newPassword = null;
+        _confirmPassword = null;
+        _message = L["Admin_PasswordReset", saved.FullName];
+    }
+
+    /// <summary>Same rule as the API: 8+ characters with letters and digits.</summary>
+    private static bool IsStrong(string? password)
+        => password is { Length: >= 8 } && password.Any(char.IsLetter) && password.Any(char.IsDigit);
+
+    private sealed class UserForm
+    {
+        public Guid? Id { get; init; }
+
+        public string? Email { get; set; }
+
+        public string? FullName { get; set; }
+
+        public string Role { get; set; } = Roles.Receptionist;
+
+        public string BranchId { get; set; } = string.Empty;
+
+        public string? Password { get; set; }
+
+        public bool IsActive { get; set; }
+
+        public bool IsMe { get; init; }
+    }
+}

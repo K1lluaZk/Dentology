@@ -408,7 +408,7 @@ else
     private Guid? MyId => Guid.TryParse(_user.FindFirst("sub")?.Value, out var id) ? id : null;
 
     /// <summary>Only the appointment's dentist writes its note.</summary>
-    private bool CanWrite => _note is not null && _user.Can(Permissions.ClinicalRecordsEdit) && MyId == _note.DentistId;
+    private bool CanWrite => _note is not null && _user.Can(Permissions.ClinicalRecordsEdit) && (MyId == _note.DentistId || _user.IsInRole(Roles.Admin));
 
     private bool Editable => CanWrite && _note!.Status == "Draft" && _appointment?.Status == "InTreatment";
 

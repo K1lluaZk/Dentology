@@ -433,8 +433,8 @@ All entities inherit from `BaseEntity` (`Id`, `ClinicId`, audit fields, `IsDelet
 | View / manage schedule | ✔ | ✔ (own) | ✔ | ✔ |
 | Check-in / change appointment status | ✔ | ✔ | ✔ | ✔ |
 | View clinical notes and odontogram | ✔ | ✔ | ✖ | Read-only |
-| Edit clinical note / odontogram | ✖ | ✔ | ✖ | ✖ |
-| Create treatment plan | ✖ | ✔ | ✖ | ✖ |
+| Edit clinical note / odontogram | ✔ | ✔ | ✖ | ✖ |
+| Create treatment plan | ✔ | ✔ | ✖ | ✖ |
 | Present quote / sign consent | ✔ | ✔ | ✔ | ✖ |
 | Upload images | ✔ | ✔ | ✖ | ✔ |
 | Record payments | ✔ | ✖ | ✔ | ✖ |
@@ -442,6 +442,9 @@ All entities inherit from `BaseEntity` (`Id`, `ClinicId`, audit fields, `IsDelet
 | Cash closing | ✔ | ✖ | ✔ | ✖ |
 | Inventory and sterilization | ✔ | ✖ | ✖ | ✔ |
 | Settings and reports | ✔ | Partial | ✖ | ✖ |
+
+> 2026-12-13 (owner decision): the Admin holds **every** permission. Users and roles are managed in the admin console
+> (`/administracion`). See `docs/decisions.md` "Admin console".
 
 ---
 

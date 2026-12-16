@@ -410,9 +410,17 @@ public class TreatmentPageTests : SpanishTestContext
         Assert.Empty(_clinical.Closes);
     }
 
+    [Fact]
+    public void TheAdmin_CanWriteAnyDentistsNote()
+    {
+        var cut = RenderAs(Roles.Admin, Guid.NewGuid());
+
+        Assert.NotEmpty(cut.FindAll("textarea"));
+        Assert.DoesNotContain("Solo lectura", cut.Markup, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(Roles.Assistant)]
-    [InlineData(Roles.Admin)]
     public void OtherClinicalRoles_ReadOnly(string role)
     {
         _clinical.Note = _clinical.Note! with { Id = Guid.NewGuid(), Version = 1, TreatmentDone = "Resina en 46" };

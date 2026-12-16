@@ -24,7 +24,11 @@ public static class Permissions
     public const string Settings = "settings";
     public const string Reports = "reports";
 
-    /// <summary>Roles that hold each permission. "Own only" and "read-only" limits are checked per endpoint.</summary>
+    /// <summary>
+    /// Roles that hold each permission. "Own only" and "read-only" limits are checked per endpoint.
+    /// The admin holds every permission (owner decision, docs/decisions.md "Admin console"); the lists below name
+    /// the other roles and <see cref="RolesByPermission"/> adds the admin to each.
+    /// </summary>
     public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> RolesByPermission =
         new Dictionary<string, IReadOnlyList<string>>
         {
@@ -50,7 +54,15 @@ public static class Permissions
             [Inventory] = [Roles.Admin, Roles.Assistant],
             [Settings] = [Roles.Admin],
             [Reports] = [Roles.Admin, Roles.Dentist],
-        };
+        }.ToDictionary(p => p.Key, p => (IReadOnlyList<string>)[Roles.Admin, .. p.Value.Where(r => r != Roles.Admin)]);
+
+    /// <summary>Every permission, in the order of the matrix shown to the admin.</summary>
+    public static readonly IReadOnlyList<string> All =
+    [
+        PatientsManage, MedicalAlertsAdd, MedicalAlertsDeactivate, ScheduleManage, AppointmentStatusChange,
+        ClinicalRecordsView, ClinicalRecordsEdit, TreatmentPlansView, TreatmentPlansCreate, QuotesPresent,
+        ImagesUpload, PaymentsRecord, PaymentsVoid, CashClosing, Inventory, Settings, Reports,
+    ];
 
     public static bool IsGranted(string role, string permission)
         => RolesByPermission.TryGetValue(permission, out var roles) && roles.Contains(role);

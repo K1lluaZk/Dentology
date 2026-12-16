@@ -2880,4 +2880,214 @@
   <data name="Void_Voided" xml:space="preserve">
     <value>Anulado</value>
   </data>
+  <data name="Nav_Admin" xml:space="preserve">
+    <value>Administración</value>
+  </data>
+  <data name="Admin_Title" xml:space="preserve">
+    <value>Usuarios y roles</value>
+  </data>
+  <data name="Admin_Subtitle" xml:space="preserve">
+    <value>Crea cuentas del personal, asigna su rol y sede, desactívalas o restablece su contraseña.</value>
+  </data>
+  <data name="Admin_NewUser" xml:space="preserve">
+    <value>Nuevo usuario</value>
+  </data>
+  <data name="Admin_EditUser" xml:space="preserve">
+    <value>Editar a {0}</value>
+  </data>
+  <data name="Admin_Email" xml:space="preserve">
+    <value>Correo</value>
+  </data>
+  <data name="Admin_FullName" xml:space="preserve">
+    <value>Nombre completo</value>
+  </data>
+  <data name="Admin_Role" xml:space="preserve">
+    <value>Rol</value>
+  </data>
+  <data name="Admin_Branch" xml:space="preserve">
+    <value>Sede</value>
+  </data>
+  <data name="Admin_BranchHint" xml:space="preserve">
+    <value>Vacío: trabaja en todas las sedes.</value>
+  </data>
+  <data name="Admin_AllBranches" xml:space="preserve">
+    <value>Todas las sedes</value>
+  </data>
+  <data name="Admin_Password" xml:space="preserve">
+    <value>Contraseña inicial</value>
+  </data>
+  <data name="Admin_PasswordHint" xml:space="preserve">
+    <value>Mínimo 8 caracteres, con letras y números.</value>
+  </data>
+  <data name="Admin_Active" xml:space="preserve">
+    <value>Cuenta activa (puede iniciar sesión)</value>
+  </data>
+  <data name="Admin_OwnAccessHint" xml:space="preserve">
+    <value>No puedes cambiar tu propio rol ni desactivar tu cuenta.</value>
+  </data>
+  <data name="Admin_Cancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="Admin_Save" xml:space="preserve">
+    <value>Guardar</value>
+  </data>
+  <data name="Admin_Edit" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="Admin_ResetButton" xml:space="preserve">
+    <value>Restablecer contraseña</value>
+  </data>
+  <data name="Admin_ResetTitle" xml:space="preserve">
+    <value>Nueva contraseña para {0}</value>
+  </data>
+  <data name="Admin_ResetHint" xml:space="preserve">
+    <value>También desbloquea la cuenta y cierra su sesión en todos sus dispositivos. Comunícale la nueva contraseña en persona.</value>
+  </data>
+  <data name="Admin_NewPassword" xml:space="preserve">
+    <value>Nueva contraseña</value>
+  </data>
+  <data name="Admin_ConfirmPassword" xml:space="preserve">
+    <value>Repite la contraseña</value>
+  </data>
+  <data name="Admin_PasswordMismatch" xml:space="preserve">
+    <value>Las contraseñas no coinciden.</value>
+  </data>
+  <data name="Admin_PasswordReset" xml:space="preserve">
+    <value>Contraseña de {0} actualizada. Su sesión se cerró en todos sus dispositivos.</value>
+  </data>
+  <data name="Admin_Created" xml:space="preserve">
+    <value>Se creó la cuenta de {0}.</value>
+  </data>
+  <data name="Admin_Updated" xml:space="preserve">
+    <value>Se guardaron los cambios de {0}.</value>
+  </data>
+  <data name="Admin_EmailRequired" xml:space="preserve">
+    <value>Escribe un correo válido.</value>
+  </data>
+  <data name="Admin_NameRequired" xml:space="preserve">
+    <value>Escribe el nombre completo.</value>
+  </data>
+  <data name="Admin_TabUsers" xml:space="preserve">
+    <value>Usuarios ({0})</value>
+  </data>
+  <data name="Admin_TabRoles" xml:space="preserve">
+    <value>Roles y permisos</value>
+  </data>
+  <data name="Admin_Search" xml:space="preserve">
+    <value>Buscar por nombre o correo</value>
+  </data>
+  <data name="Admin_AllRoles" xml:space="preserve">
+    <value>Todos los roles</value>
+  </data>
+  <data name="Admin_ShowInactive" xml:space="preserve">
+    <value>Mostrar inactivos</value>
+  </data>
+  <data name="Admin_NoUsers" xml:space="preserve">
+    <value>No hay usuarios con ese filtro.</value>
+  </data>
+  <data name="Admin_State" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="Admin_StateActive" xml:space="preserve">
+    <value>Activo</value>
+  </data>
+  <data name="Admin_StateInactive" xml:space="preserve">
+    <value>Inactivo</value>
+  </data>
+  <data name="Admin_StateLocked" xml:space="preserve">
+    <value>Bloqueado</value>
+  </data>
+  <data name="Admin_You" xml:space="preserve">
+    <value>Tú</value>
+  </data>
+  <data name="Admin_RolesHint" xml:space="preserve">
+    <value>Qué puede hacer cada rol. El administrador tiene todos los permisos. Para cambiar lo que puede hacer una persona, cambia su rol en la pestaña Usuarios.</value>
+  </data>
+  <data name="Admin_Permission" xml:space="preserve">
+    <value>Permiso</value>
+  </data>
+  <data name="Admin_Granted" xml:space="preserve">
+    <value>Permitido</value>
+  </data>
+  <data name="Admin_Denied" xml:space="preserve">
+    <value>No permitido</value>
+  </data>
+  <data name="Admin_RolePlural_Admin" xml:space="preserve">
+    <value>Administradores</value>
+  </data>
+  <data name="Admin_RolePlural_Dentist" xml:space="preserve">
+    <value>Dentistas</value>
+  </data>
+  <data name="Admin_RolePlural_Receptionist" xml:space="preserve">
+    <value>Recepcionistas</value>
+  </data>
+  <data name="Admin_RolePlural_Assistant" xml:space="preserve">
+    <value>Asistentes</value>
+  </data>
+  <data name="AdminError_email_taken" xml:space="preserve">
+    <value>Ya existe un usuario con ese correo.</value>
+  </data>
+  <data name="AdminError_weak_password" xml:space="preserve">
+    <value>La contraseña necesita al menos 8 caracteres, con letras y números.</value>
+  </data>
+  <data name="AdminError_invalid_role" xml:space="preserve">
+    <value>Elige un rol de la lista.</value>
+  </data>
+  <data name="AdminError_invalid_branch" xml:space="preserve">
+    <value>La sede elegida no existe.</value>
+  </data>
+  <data name="AdminError_cannot_change_own_access" xml:space="preserve">
+    <value>No puedes cambiar tu propio rol ni desactivar tu cuenta.</value>
+  </data>
+  <data name="Permission_patients_manage" xml:space="preserve">
+    <value>Registrar y editar pacientes</value>
+  </data>
+  <data name="Permission_medical_alerts_add" xml:space="preserve">
+    <value>Agregar alertas médicas</value>
+  </data>
+  <data name="Permission_medical_alerts_deactivate" xml:space="preserve">
+    <value>Desactivar alertas médicas</value>
+  </data>
+  <data name="Permission_schedule_manage" xml:space="preserve">
+    <value>Agendar, mover y cancelar citas</value>
+  </data>
+  <data name="Permission_appointments_status" xml:space="preserve">
+    <value>Cambiar el estado de las citas (llegada, atención…)</value>
+  </data>
+  <data name="Permission_clinical_view" xml:space="preserve">
+    <value>Ver historia clínica, notas y odontograma</value>
+  </data>
+  <data name="Permission_clinical_edit" xml:space="preserve">
+    <value>Escribir historia clínica, notas y odontograma</value>
+  </data>
+  <data name="Permission_treatment_plans_view" xml:space="preserve">
+    <value>Ver planes de tratamiento y presupuestos</value>
+  </data>
+  <data name="Permission_treatment_plans_create" xml:space="preserve">
+    <value>Crear y editar planes de tratamiento</value>
+  </data>
+  <data name="Permission_quotes_present" xml:space="preserve">
+    <value>Registrar la aprobación del presupuesto</value>
+  </data>
+  <data name="Permission_images_upload" xml:space="preserve">
+    <value>Subir imágenes clínicas</value>
+  </data>
+  <data name="Permission_payments_record" xml:space="preserve">
+    <value>Cobrar y emitir facturas</value>
+  </data>
+  <data name="Permission_payments_void" xml:space="preserve">
+    <value>Anular pagos y facturas</value>
+  </data>
+  <data name="Permission_cash_closing" xml:space="preserve">
+    <value>Cerrar la caja y ver los turnos</value>
+  </data>
+  <data name="Permission_inventory" xml:space="preserve">
+    <value>Inventario</value>
+  </data>
+  <data name="Permission_settings" xml:space="preserve">
+    <value>Configuración, usuarios y comprobantes fiscales</value>
+  </data>
+  <data name="Permission_reports" xml:space="preserve">
+    <value>Reportes</value>
+  </data>
 </root>
