@@ -392,12 +392,14 @@ Decided while reviewing the first designs. Design canvas: https://claude.ai/arti
   install, small and long maintained. Rejected: ClosedXML (bigger, built for writing), the OpenXML SDK (no `.xls`,
   much more code), and asking the clinic to save as CSV (they get Excel files from their old systems).
 - **Selenium end-to-end test** (`Tests/Dentology.E2E.Tests`, work plan §15): one test walks a full visit in a real
-  browser: book → check in → start care → clinical note with a procedure → close → open the cash shift → collect →
-  PDF receipt → cash closing that balances, then checks balance 0, appointment Completed and difference 0 through
-  the API.
-  - The fixture starts the API (port 5114, temporary SQLite database, random seed password) and the client (5044)
-    with `dotnet run`, and removes both afterwards. Setting `E2E_API_URL` and `E2E_APP_URL` points it at running
-    servers instead (QA later).
+  browser: book → check in → start care → clinical note with a procedure → close → open the cash shift → collect with
+  an NCF B02 invoice → PDF receipt and invoice → cash closing that balances, then checks the invoice, balance 0,
+  appointment Completed and invoice totals through the API.
+  - The fixture starts the built API without restore (port 5114, temporary SQLite database, random seed password)
+    and the Blazor development server (port 5044), then removes both afterwards. It refuses occupied local ports
+    and verifies the temporary database exists before sending demo credentials. Setting `E2E_API_URL` and
+    `E2E_APP_URL` points it at running servers instead (QA later); that mode requires `E2E_PASSWORD` so the test
+    cannot submit an unknown password to an existing account.
   - It does **not** run in the PR pipeline (too slow, needs a browser); `e2e.yml` runs it every night and on demand,
     uploading screenshots. Locally it needs Chrome and a matching ChromeDriver (`E2E_CHROME_BINARY`,
     `E2E_CHROMEDRIVER`, `E2E_HEADED=1` to watch it).
