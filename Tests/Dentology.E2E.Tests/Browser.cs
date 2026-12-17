@@ -27,6 +27,7 @@ public sealed class Browser : IDisposable
         options.AddArguments("--no-sandbox", "--disable-dev-shm-usage", "--window-size=1440,1000", "--lang=es-DO");
         options.AddUserProfilePreference("download.default_directory", downloads);
         options.AddUserProfilePreference("download.prompt_for_download", false);
+        options.AddUserProfilePreference("profile.default_content_setting_values.automatic_downloads", 1);
         if (Environment.GetEnvironmentVariable("E2E_CHROME_BINARY") is { } binary)
         {
             options.BinaryLocation = binary;
@@ -134,7 +135,11 @@ public sealed class Browser : IDisposable
 
     /// <summary>JavaScript errors the page logged (Blazor's unhandled exceptions end up here).</summary>
     public IReadOnlyList<string> SevereLogs()
-        => [.. _driver.Manage().Logs.GetLog(LogType.Browser).Where(l => l.Level == LogLevel.Severe && !l.Message.Contains("401", StringComparison.Ordinal)).Select(l => l.Message)];
+        => [.. _driver.Manage().Logs.GetLog(LogType.Browser)
+            .Where(l => l.Level == LogLevel.Severe
+                && !l.Message.Contains("401", StringComparison.Ordinal)
+                && !l.Message.Contains("dotnet-browser-tools/hot-reload-settings.json", StringComparison.Ordinal))
+            .Select(l => l.Message)];
 
     public void Screenshot(string path) => _driver.GetScreenshot().SaveAsFile(path);
 

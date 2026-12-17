@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net.Http.Json;
+using System.Net.NetworkInformation;
 
 namespace Dentology.E2E.Tests;
 
@@ -15,6 +17,7 @@ public sealed class DentologyApp : IAsyncLifetime
     private const string LocalApp = "http://localhost:5044";
 
     private readonly List<Process> _processes = [];
+    private readonly ConcurrentQueue<string> _processOutput = new();
     private string? _databasePath;
 
     public Uri Api { get; private set; } = null!;
@@ -27,27 +30,44 @@ public sealed class DentologyApp : IAsyncLifetime
     {
         var api = Environment.GetEnvironmentVariable("E2E_API_URL");
         var app = Environment.GetEnvironmentVariable("E2E_APP_URL");
-        Password = Environment.GetEnvironmentVariable("E2E_PASSWORD") ?? $"E2e-{Guid.NewGuid():N}";
+        var configuredPassword = Environment.GetEnvironmentVariable("E2E_PASSWORD");
+        if ((api is null) != (app is null))
+        {
+            throw new InvalidOperationException("Set both E2E_API_URL and E2E_APP_URL, or neither.");
+        }
+
         if (api is not null && app is not null)
         {
+            Password = !string.IsNullOrWhiteSpace(configuredPassword)
+                ? configuredPassword
+                : throw new InvalidOperationException("Set E2E_PASSWORD when testing an already-running API and SPA.");
             (Api, App) = (new Uri(api), new Uri(app));
             return;
         }
 
+        Password = configuredPassword ?? $"E2e-{Guid.NewGuid():N}";
         (Api, App) = (new Uri(LocalApi), new Uri(LocalApp));
+        EnsurePortIsAvailable(Api);
+        EnsurePortIsAvailable(App);
         var root = RepositoryRoot();
         _databasePath = Path.Combine(Path.GetTempPath(), $"dentology-e2e-{Guid.NewGuid():N}.db");
-        Start(Path.Combine(root, "Src", "Dentology", "Dentology.API"), LocalApi, new Dictionary<string, string>
+        Start(Path.Combine(root, "Src", "Dentology", "Dentology.API"), LocalApi, true, true, new Dictionary<string, string>
         {
             ["ASPNETCORE_ENVIRONMENT"] = "Development",
             ["ConnectionStrings__Dentology"] = $"Data Source={_databasePath}",
             ["DevSeed__Password"] = Password,
+            ["Logging__EventLog__LogLevel__Default"] = "None",
         });
-        Start(Path.Combine(root, "Src", "Dentology", "Dentology.Client"), LocalApp, new Dictionary<string, string>
+        Start(Path.Combine(root, "Src", "Dentology", "Dentology.Client"), LocalApp, false, false, new Dictionary<string, string>
         {
             ["ASPNETCORE_ENVIRONMENT"] = "Development",
         });
         await WaitUntilUpAsync(new Uri(Api, "health"));
+        if (!File.Exists(_databasePath))
+        {
+            throw new InvalidOperationException("The E2E API did not create its temporary SQLite database; refusing to send demo credentials to another app.");
+        }
+
         await WaitUntilUpAsync(App);
     }
 
@@ -80,15 +100,32 @@ public sealed class DentologyApp : IAsyncLifetime
     {
         var client = new HttpClient { BaseAddress = Api };
         var response = await client.PostAsJsonAsync("api/auth/login", new { email, password = Password });
-        response.EnsureSuccessStatusCode();
+        if (!response.IsSuccessStatusCode)
+        {
+            var details = await response.Content.ReadAsStringAsync();
+            throw new HttpRequestException($"Sign-in for '{email}' failed with {(int)response.StatusCode}: {details}");
+        }
+
         var token = (await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("accessToken").GetString();
         client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
         return client;
     }
 
-    private void Start(string project, string url, Dictionary<string, string> environment)
+    private void Start(string project, string url, bool noBuild, bool noRestore, Dictionary<string, string> environment)
     {
-        var info = new ProcessStartInfo("dotnet", ["run", "--project", project, "--no-launch-profile", "--urls", url])
+        var arguments = new List<string> { "run", "--project", project, "--no-launch-profile" };
+        if (noBuild)
+        {
+            arguments.Add("--no-build");
+        }
+
+        if (noRestore)
+        {
+            arguments.Add("--no-restore");
+        }
+
+        arguments.AddRange(["--urls", url]);
+        var info = new ProcessStartInfo("dotnet", arguments)
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -100,11 +137,29 @@ public sealed class DentologyApp : IAsyncLifetime
         }
 
         var process = Process.Start(info) ?? throw new InvalidOperationException($"Could not start {project}.");
-        process.OutputDataReceived += (_, _) => { };
-        process.ErrorDataReceived += (_, _) => { };
+        process.OutputDataReceived += (_, line) => AddProcessOutput(project, line.Data);
+        process.ErrorDataReceived += (_, line) => AddProcessOutput(project, line.Data);
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
         _processes.Add(process);
+    }
+
+    private void AddProcessOutput(string project, string? line)
+    {
+        if (line is not null)
+        {
+            _processOutput.Enqueue($"[{Path.GetFileName(project)}] {line}");
+        }
+    }
+
+    private static void EnsurePortIsAvailable(Uri endpoint)
+    {
+        var port = endpoint.Port;
+        if (IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(listener => listener.Port == port))
+        {
+            throw new InvalidOperationException(
+                $"Cannot start the local E2E app because port {port} is already in use. Stop that app, or set both E2E_API_URL and E2E_APP_URL with E2E_PASSWORD to test a running app.");
+        }
     }
 
     private async Task WaitUntilUpAsync(Uri url)
@@ -115,7 +170,9 @@ public sealed class DentologyApp : IAsyncLifetime
         {
             if (_processes.FirstOrDefault(p => p.HasExited) is { } stopped)
             {
-                throw new InvalidOperationException($"A process of the app stopped with exit code {stopped.ExitCode}.");
+                var output = string.Join(Environment.NewLine, _processOutput.ToArray().TakeLast(20));
+                throw new InvalidOperationException(
+                    $"A process of the app stopped with exit code {stopped.ExitCode} while waiting for {url}.{Environment.NewLine}{output}");
             }
 
             try

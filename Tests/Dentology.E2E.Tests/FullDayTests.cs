@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net.Http.Json;
 using Dentology.Contracts.Dtos.Billing;
+using Dentology.Contracts.Dtos.Clinics;
 using Dentology.Contracts.Dtos.Patients;
 using Dentology.Contracts.Dtos.Scheduling;
 
@@ -53,6 +54,18 @@ public sealed class FullDayTests(DentologyApp app) : IClassFixture<DentologyApp>
         var run = DateTime.UtcNow.ToString("HHmmssfff", CultureInfo.InvariantCulture);
         using var admin = await app.SignedInAsync(Admin);
         using var reception = await app.SignedInAsync(Receptionist);
+        (await admin.PutAsJsonAsync("api/clinic", new UpdateClinicRequest
+        {
+            Name = "Clínica E2E",
+            TaxId = "101000001",
+        })).EnsureSuccessStatusCode();
+        (await admin.PostAsJsonAsync("api/fiscal-sequences", new AddFiscalSequenceRequest
+        {
+            Type = FiscalReceiptTypeNames.Consumo,
+            From = 1,
+            To = 100,
+            ExpiresOn = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(1),
+        })).EnsureSuccessStatusCode();
         var dentist = (await admin.GetFromJsonAsync<List<DentistDto>>("api/dentists"))!.First(d => d.FullName.Contains("Carlos", StringComparison.Ordinal));
         var register = (await reception.GetFromJsonAsync<CashRegisterDto>("api/cash-register"))!;
         var branchId = register.BranchId;
@@ -124,12 +137,18 @@ public sealed class FullDayTests(DentologyApp app) : IClassFixture<DentologyApp>
         desk.Find("section[aria-label='Por cobrar'] tbody tr", patientName).FindElement(OpenQA.Selenium.By.CssSelector(".row-action a")).Click();
         var amount = decimal.Parse(desk.WaitFor(() => desk.Find(".payment-form input").GetDomProperty("value") is { Length: > 0 } v ? v : null, "amount"), CultureInfo.InvariantCulture);
         Assert.True(amount > 0);
+        desk.Click("input.with-invoice");
+        desk.Find(".fiscal-fields");
         desk.Click(".form-buttons .btn-primary", "Registrar pago");
         var paid = desk.Text(".payment-done h2");
         Assert.StartsWith("Pago registrado · RC-", paid, StringComparison.Ordinal);
+        desk.Find(".payment-done .done-ncf", "B0200000001");
         var receipt = $"recibo-{paid.Split("· ")[1].Trim()}.pdf";
         desk.WaitUntil(() => File.Exists(Path.Combine(_downloads, receipt)), "the PDF receipt download");
         Assert.StartsWith("%PDF", await File.ReadAllTextAsync(Path.Combine(_downloads, receipt)), StringComparison.Ordinal);
+        var invoice = "factura-B0200000001.pdf";
+        desk.WaitUntil(() => File.Exists(Path.Combine(_downloads, invoice)), "the PDF invoice download");
+        Assert.StartsWith("%PDF", await File.ReadAllTextAsync(Path.Combine(_downloads, invoice)), StringComparison.Ordinal);
 
         // 5. Cierre de caja: the counted cash matches; the shift closes.
         desk.Go("caja/cierre");
@@ -141,13 +160,17 @@ public sealed class FullDayTests(DentologyApp app) : IClassFixture<DentologyApp>
         // What the screens did, as the API sees it.
         var account = (await reception.GetFromJsonAsync<PatientAccountDto>($"api/patients/{patient.Id}/account"))!;
         Assert.Equal(0m, account.Balance);
+        var issuedInvoice = Assert.Single(account.Invoices);
+        Assert.Equal(("B0200000001", "Issued", amount), (issuedInvoice.Ncf, issuedInvoice.Status, issuedInvoice.Total));
         var visit = Assert.Single(account.Charges);
         Assert.Equal(("RES-01", 46, "O", amount), (visit.Code, visit.Tooth, visit.Surfaces, visit.Amount));
+        Assert.Equal("B0200000001", visit.InvoiceNcf);
         var appointment = (await reception.GetFromJsonAsync<AppointmentDto>($"api/appointments/{visit.AppointmentId}"))!;
         Assert.Equal("Completed", appointment.Status);
         var closed = (await reception.GetFromJsonAsync<CashRegisterDto>($"api/cash-register?branchId={branchId}"))!.LastClosed!;
         Assert.Equal((0m, OpeningFloat + amount), (closed.Difference, closed.ExpectedCash));
-        Assert.Empty(desk.SevereLogs());
-        Assert.Empty(chairside.SevereLogs());
+        Assert.Equal((1, amount), (closed.InvoiceCount, closed.InvoiceTotal));
+        var severeLogs = desk.SevereLogs().Concat(chairside.SevereLogs()).ToList();
+        Assert.True(severeLogs.Count == 0, string.Join(Environment.NewLine, severeLogs));
     }
 }
